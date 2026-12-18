@@ -9,3 +9,7 @@
 ## Phase 0 · Foundation
 
 Locked toolchain, MIT, original icons, localized metadata, MV3 builds, restricted permissions, deterministic archives and pinned read-only CI configured. Local checks passed. The first audit with web-ext surfaced five moderate transitive advisories, resolved by overrides. The initial Vite preload polyfill used fetch, so it was removed. Remote creation remains blocked. Next: engine and deterministic tests.
+
+## Phase 1 · Engine
+
+Implemented strict bounded model and validation, fractional CPS conversion, active-time scheduler and cancellable sessions with independent progress and statistics. The core accepts multi-target and track instructions so later editors share one executor. No browser dispatch is claimed yet. Next: page identity, event semantics, manual injection, popup and lifecycle.

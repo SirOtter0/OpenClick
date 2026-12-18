@@ -3,3 +3,5 @@
 Initial environment inspection on 2026-12-18 found Debian 13 amd64, Node 24.22.3, pnpm 11.25.0, Git 2.56.1, Chromium 156.0.8078.79, 2 CPU quota and 8 GiB cgroup memory. Firefox needs a local test install. No product tests had run at planning time.
 
 Phase 0: frozen install, formatting, ESLint, TypeScript, 3 localization checks, both WXT builds, manifest inspection and strict Mozilla lint passed. pnpm audit returned zero findings after dev tool overrides. These checks cover scaffolding only.
+
+Phase 1: strict compilation and ESLint passed. 49 tests passed in 3 files. Core line coverage at this checkpoint was 95%. Cases include early and late callbacks, cancellation, reentrancy, duplicate starts, invalid numbers, fractional conversion, bounded runtime, independent counter reset and cursor waiting.
