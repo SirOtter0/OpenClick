@@ -174,6 +174,9 @@ export function clicker(app: Popup) {
     'summary',
     first?.spec.kind === 'cursor' ? 'cursor' : 'aim',
   );
+  summary.title = title;
+  const text = summary.lastChild;
+  if (text?.nodeType === Node.TEXT_NODE) text.replaceWith(el('span', 'truncate', title));
   if (p.targets.length > 1) summary.append(el('span', 'count', '+' + (p.targets.length - 1)));
   const targetBlock = el(
     'div',
@@ -186,7 +189,7 @@ export function clicker(app: Popup) {
         'span',
         'profile-name',
         icon('profiles', 14),
-        p.name === 'Default' ? t('defaultName') : p.name,
+        el('span', 'truncate', p.name === 'Default' ? t('defaultName') : p.name),
       ),
     ),
     group(summary, pick, manage),
@@ -206,7 +209,7 @@ export function controls(app: Popup) {
   );
   const shortcut = app.keys.find((k) => k.name === 'toggle')?.shortcut;
   if (shortcut) main.append(el('kbd', '', shortcut));
-  main.disabled = !app.canRun;
+  main.disabled = !app.canRun || (action === 'start' && !app.hasProgram);
   const stop = identify(
     'stop',
     btn(t('stop'), () => app.act({ op: 'stop' }), 'stop', 'stop'),
@@ -232,7 +235,7 @@ export function controls(app: Popup) {
   const cell = (key: Key) =>
     el('span', 'metric', el('span', '', t(key)), identify('stat-' + key, el('b')));
   summary.replaceChildren(cell('actions'), cell('effective'), cell('elapsed'), icon('next', 16));
-  return el('footer', '', info, bar, actions, summary);
+  return el('footer', '', el('div', 'run-progress', info, bar), actions, summary);
 }
 
 const detailKeys = [

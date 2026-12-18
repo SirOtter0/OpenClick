@@ -1,5 +1,5 @@
 import { browser } from 'wxt/browser';
-import { getActive, newLibrary, problem, requireThat } from '../core/model';
+import { getActive, getMacro, newLibrary, problem, requireThat } from '../core/model';
 import type { Library, ErrorCode, Profile, Mode } from '../core/model';
 import { checkLibrary } from '../core/validate';
 import { detect } from '../i18n/page';
@@ -73,6 +73,12 @@ export class Popup {
   }
   get canRun() {
     return Boolean(this.status && !this.loadIssue);
+  }
+  get hasProgram() {
+    const p = this.profile;
+    if (p.mode === 'click') return p.targets.length > 0;
+    const steps = p.mode === 'sequence' ? p.sequence.steps : getMacro(p)?.steps;
+    return Boolean(steps?.some((step) => step.kind === 'click'));
   }
   get mode(): Mode {
     return this.profile.mode;
@@ -366,17 +372,13 @@ export class Popup {
     );
     tabs.classList.add('tabs');
     for (const b of tabs.querySelectorAll('button')) b.disabled = this.busy;
-    const content = el(
-      'fieldset',
-      'configuration',
-      this.mode === 'click' ? clicker(this) : trackEditor(this),
-    );
+    const content = el('fieldset', '', this.mode === 'click' ? clicker(this) : trackEditor(this));
     content.disabled = this.busy;
-    return el('div', 'main', tabs, content, controls(this));
+    return el('div', 'main', tabs, el('div', 'configuration', content), controls(this));
   }
 
   draw(keep = false) {
-    const old = this.shell.querySelector('.scroll');
+    const old = this.shell.querySelector('.scroll') ?? this.shell.querySelector('.configuration');
     const pos = keep ? (old?.scrollTop ?? 0) : 0;
     const focus =
       keep && document.activeElement instanceof HTMLElement ? document.activeElement.id : '';
@@ -398,7 +400,7 @@ export class Popup {
     const body = pages[this.screen]();
     this.errorText();
     this.shell.replaceChildren(this.header(), this.alert, body);
-    const area = this.shell.querySelector('.scroll');
+    const area = this.shell.querySelector('.scroll') ?? this.shell.querySelector('.configuration');
     if (area) area.scrollTop = pos;
     if (focus) document.getElementById(focus)?.focus({ preventScroll: true });
     else if (choice)

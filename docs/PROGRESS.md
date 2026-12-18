@@ -41,3 +41,7 @@ Profile CRUD, strict JSON transfer, per-profile timings, local theme and languag
 ## Phase 6 · Timing primitives
 
 Added a loopback-only event counter and disposable, protected browser harness. Captured 72 timer-only trials in Linux with the default browser scheduling policies. Archived aggregate JSON and compressed timestamps under docs/evidence. Both engines have postTask and the high-rate timer results support testing it with absolute deadlines. The full pipeline, stress scenarios and sustained runs still need measurement. Actions 50348016445 passed on 9f35876.
+
+## Phase 7 · First compatibility findings
+
+Native limited-run screenshots exposed clipped controls. A smaller rate card for extra settings and a separate scrolling wrapper now keep the picker and start/stop controls visible in both engines. The modal can grow beyond a short underlying list. Empty tracks cannot start. Popup, settings, sequence, recording and picker surfaces were inspected in Linux. Real tab deactivation needs unmodified browser focus, so native runs now use direct CDP for Chromium and BiDi for Firefox. Playwright remains available for targeted UI checks.

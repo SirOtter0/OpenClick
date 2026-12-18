@@ -908,3 +908,65 @@ dialog form > .row > * {
     transition: none !important;
   }
 }
+
+/* Keep the start/stop row in view inside the browser's 600px popup. */
+.main > .tabs,
+footer {
+  flex-shrink: 0;
+}
+.run-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.run-progress:has(.run-info[hidden]):has(progress[hidden]) {
+  display: none;
+}
+.run-info {
+  flex-shrink: 0;
+  max-width: 100%;
+  margin: auto;
+}
+.run-progress progress {
+  min-width: 0;
+}
+.truncate {
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+body:has(dialog[open]) .shell {
+  min-height: 402px;
+}
+.main:has(.limits:not(:empty)) {
+  gap: 10px;
+}
+.clicker:has(.limits:not(:empty)) {
+  gap: 8px;
+}
+.clicker:has(.limits:not(:empty)) .field {
+  gap: 3px;
+}
+.clicker:has(.limits:not(:empty)) .speed {
+  padding: 8px 16px 5px;
+}
+.clicker:has(.limits:not(:empty)) .adjustments {
+  padding: 0;
+}
+.clicker:has(.limits:not(:empty)) #speed {
+  height: 39px;
+  font-size: 35px;
+}
+.clicker:has(.limits:not(:empty)) #speed:is(.medium, .long) {
+  font-size: 24px;
+}
+.limits .field:only-child {
+  grid-column: span 2;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+.limits .field:only-child input {
+  width: calc(50% - 6px);
+}
