@@ -9,7 +9,6 @@ import { pageText } from '../i18n/page';
 import type { Action, Command, Report, Status, Tool } from '../platform/protocol';
 import { Overlay } from './overlay';
 import { Resolver, pointAt } from './targets';
-import type { Position } from './targets';
 import { dispatchClick } from './dispatch';
 import { Recorder } from './recorder';
 
@@ -44,7 +43,6 @@ export class PageSession {
   private lastMark = 0;
   private marks = false;
   private watch: ReturnType<typeof setInterval> | undefined;
-  private track: Target[] = [];
   private epoch = 0;
   private disposed = false;
 
@@ -80,7 +78,11 @@ export class PageSession {
         if (
           e.isTrusted &&
           e.key === 'Escape' &&
-          (this.tool !== 'none' || this.engine.active || this.issue)
+          (this.tool !== 'none' ||
+            this.engine.active ||
+            this.issue ||
+            this.engine.snapshot().error ||
+            this.overlay.connected)
         ) {
           this.halt();
           e.preventDefault();
@@ -202,7 +204,6 @@ export class PageSession {
       this.badge(paused ? 'pause' : 'on');
     } else {
       this.overlay.clear();
-      this.track = [];
       this.badge(state === 'ERROR' ? 'error' : 'off');
       if (state === 'ERROR' && this.bridge.valid()) this.errorBar();
     }
@@ -236,7 +237,6 @@ export class PageSession {
     this.recording?.recorder.discard();
     this.pick = undefined;
     this.recording = undefined;
-    this.track = [];
     this.tool = 'none';
     this.issue = null;
     this.overlay.clear();
@@ -354,15 +354,9 @@ export class PageSession {
       ],
       this.text.moveBar,
     );
-    const layout = () => {
-      const hits: Position[] = [];
-      for (const hit of review.hits) {
-        const rect = hit.node.getBoundingClientRect();
-        hits.push({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
-      }
-      this.overlay.mark(hits);
-    };
+    const layout = () => this.safe(() => this.overlay.mark(review.hits));
     layout();
+    if (this.tool !== 'review') return true;
     this.overlay.follow(layout);
     this.badge('pick');
     this.watchdog();
@@ -388,9 +382,8 @@ export class PageSession {
     if (action.op === 'start') {
       const targets = programTargets(action.profile);
       if (this.review(targets)) return;
-      this.track = targets;
       this.marks = action.profile.markers;
-      const wait = !this.resolver.hasPointer && this.track.some((t) => t.spec.kind === 'cursor');
+      const wait = !this.resolver.hasPointer && targets.some((t) => t.spec.kind === 'cursor');
       this.engine.start(action.profile, wait);
     } else if (action.op === 'pick') {
       this.tool = 'pick';

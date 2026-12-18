@@ -46,6 +46,17 @@ describe('mouse timeline', () => {
     expect(macro.targets).toHaveLength(2);
     expect(timeline.count).toBe(2);
   });
+  it('distinguishes relative click positions after the same node moves', () => {
+    timeline.append(start, 'left', 1, false);
+    first.getBoundingClientRect = () => new DOMRect(0, 10, 100, 60);
+    timeline.append(start, 'left', 60, false);
+    timeline.append({ ...start, x: 10 }, 'left', 120, false);
+    const macro = timeline.save('Moved');
+    expect(macro.targets).toHaveLength(2);
+    expect(macro.targets[0]?.spec).toMatchObject({ u: 0.1 });
+    expect(macro.targets[1]?.spec).toMatchObject({ u: 0.2 });
+    expect(macro.steps[4]).toMatchObject({ targetId: macro.targets[0]?.id });
+  });
   it('does not trust synthetic activity and cannot save an empty recording', () => {
     const r = new Recorder(resolver);
     r.capture(new MouseEvent('click', { detail: 1, button: 0 }), 10);

@@ -6,7 +6,7 @@ import type { Hit } from './targets';
 export class Timeline {
   private readonly targets: Target[] = [];
   private readonly steps: Step[] = [];
-  private readonly positions = new WeakMap<Element, { x: number; y: number; target: Target }[]>();
+  private readonly positions = new WeakMap<Element, Target[]>();
   private previous: number | undefined;
   private total = 0;
   private sealed = false;
@@ -22,7 +22,13 @@ export class Timeline {
     if (this.sealed) return;
     const { node, x, y } = hit;
     const matches = this.positions.get(node) ?? [];
-    const known = matches.find((pos) => Math.abs(pos.x - x) < 3 && Math.abs(pos.y - y) < 3)?.target;
+    const rect = node.getBoundingClientRect();
+    const known = matches.find(
+      ({ spec }) =>
+        spec.kind === 'element' &&
+        Math.abs(rect.left + spec.u * rect.width - x) < 3 &&
+        Math.abs(rect.top + spec.v * rect.height - y) < 3,
+    );
     const previous = this.steps.at(-1);
     if (
       double &&
@@ -45,7 +51,7 @@ export class Timeline {
     const target = known ?? newTarget(this.resolver.identify(hit));
     if (!known) {
       this.targets.push(target);
-      matches.push({ x, y, target });
+      matches.push(target);
       this.positions.set(node, matches);
     }
     if (this.previous !== undefined) {

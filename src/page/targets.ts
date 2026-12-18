@@ -20,13 +20,24 @@ export function pointAt({ x, y }: Position): Point {
   return spec;
 }
 
-const inputs =
-  'input, textarea, select, option, [contenteditable]:not([contenteditable=false]), [role=textbox], [role=searchbox], [role=combobox]';
+const inputs = [
+  'input, textarea, select, option, optgroup, fieldset, form, [form], label, [autocomplete], [data-private]',
+  '[contenteditable]:not([contenteditable=false i])',
+  ...[
+    'textbox',
+    'searchbox',
+    'combobox',
+    'listbox',
+    'checkbox',
+    'radio',
+    'slider',
+    'switch',
+    'spinbutton',
+    'option',
+  ].map((role) => '[role~=' + role + ' i]'),
+].join(', ');
 export function sensitive(node: Element): boolean {
-  return Boolean(
-    node.closest(inputs + ', form, label, [autocomplete], [data-private]') ||
-    (node instanceof HTMLElement && node.isContentEditable),
-  );
+  return Boolean(node.closest(inputs) || (node instanceof HTMLElement && node.isContentEditable));
 }
 
 function visible(node: Element) {
@@ -151,17 +162,21 @@ export class Resolver {
   // a click. A trusted review action binds the exact nodes shown to the user.
   review(targets: Target[]): { hits: Hit[]; accept: () => void } | null {
     const proposed = new Map<string, { spec: ElementSpec; node: Element }>();
-    const hits: Hit[] = [];
+    const entries: { node: Element; spec: ElementSpec }[] = [];
     for (const { spec } of targets) {
       if (spec.kind !== 'element' || this.bindings.has(spec.ref)) continue;
       const node = candidate(spec);
       requireThat(!proposed.has(spec.ref) || proposed.get(spec.ref)?.node === node, 'invalid');
       proposed.set(spec.ref, { spec, node });
-      hits.push(this.onNode(spec, node));
+      entries.push({ spec, node });
     }
     if (!proposed.size) return null;
+    const current = () => entries.map(({ node, spec }) => this.onNode(spec, node));
+    current();
     return {
-      hits,
+      get hits() {
+        return current();
+      },
       accept: () => {
         for (const { spec, node } of proposed.values()) {
           requireThat(candidate(spec) === node, 'missing');

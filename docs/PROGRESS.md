@@ -59,3 +59,7 @@ Both profiles received events at each of seven configured rates. Short, single-r
 ## Phase 8 · Protocol and UI review
 
 Remote Verify run 50402241925 passed for 41015ae. Both native profile imports, dark Spanish and light Catalan persistence passed in corrected tests. The long-track pilot completed 3 runs of at least 2,000 actions in order in each browser. A stale popup could have started a newer profile from another window. UI requests now carry their accepted storage revision. The coordinator checks it before starting, picking or recording. Stops still bypass storage. Added integration tests for the coordinator and popup, including a stop during an unfinished read. Current local suite passes 112 cases. Further work covers defensive checks, release assets, final measurements and a second pass.
+
+## Phases 7–8 · Recording and review
+
+The recorder now distinguishes relative positions when the layout moves and excludes external form controls and ARIA input ancestors. Review markers use the stored offsets, with the original node checked again at acceptance. Both installed browsers ignored a physical form click, saved two ordinary clicks, replayed them, edited the first step to repeat twice, and required both confirmation and a separate start after navigating. Two Chromium driver issues were corrected. A follow-up identified an Escape failure after a live Chromium extension reload. Treating that as a release blocker until resolved and retested.

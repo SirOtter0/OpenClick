@@ -58,7 +58,9 @@ describe('precise target selection', () => {
     const spec = page.identify({ ...coords, node });
     const next = new Resolver();
     const review = next.review([newTarget(spec)]);
-    expect(review?.hits[0]?.node).toBe(node);
+    expect(review?.hits[0]).toEqual({ node, ...coords });
+    node.getBoundingClientRect = () => rectangle(100, 50);
+    expect(review?.hits[0]).toEqual({ node, x: 120, y: 80 });
     expect(() => next.resolve(spec)).toThrow('confirm');
     review?.accept();
     expect(next.resolve(spec).node).toBe(node);
@@ -96,6 +98,26 @@ describe('precise target selection', () => {
     expect(() => page.hit(coords)).toThrow('frame');
     at.mockReturnValue(null);
     expect(() => page.hit(coords)).toThrow('blocked');
+  });
+  it('excludes detached form controls and custom widgets from recording', () => {
+    node.setAttribute('form', 'outside');
+    expect(sensitive(node)).toBe(true);
+    node.removeAttribute('form');
+    for (const role of [
+      'checkbox',
+      'slider',
+      'SPINBUTTON',
+      'radio',
+      'option',
+      'switch',
+      'combobox',
+      'textbox',
+    ]) {
+      node.setAttribute('role', role);
+      expect(sensitive(node)).toBe(true);
+    }
+    node.setAttribute('role', 'button');
+    expect(sensitive(node)).toBe(false);
   });
   it('detects sensitive ancestors including editable content', () => {
     expect(sensitive(node)).toBe(false);
