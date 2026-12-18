@@ -36,6 +36,8 @@ export class Popup {
   private failedSave = false;
   private dirty = false;
   private acting = false;
+  private refreshTimer: number | undefined;
+  private readonly events = new AbortController();
   private epoch = 0;
   private loaded = false;
   private readonly box = el('dialog');
@@ -48,12 +50,22 @@ export class Popup {
     this.alert.setAttribute('role', 'alert');
     this.alert.hidden = true;
     this.root.append(this.shell, this.box);
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !this.box.open && this.busy) {
-        e.preventDefault();
-        this.act({ op: 'stop' });
-      }
-    });
+    document.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.key === 'Escape' && !this.box.open && (this.busy || this.acting)) {
+          e.preventDefault();
+          this.act({ op: 'stop' });
+        }
+      },
+      { signal: this.events.signal },
+    );
+    window.addEventListener('pagehide', () => this.dispose(), { signal: this.events.signal });
+  }
+  dispose() {
+    this.events.abort();
+    this.epoch++;
+    window.clearTimeout(this.refreshTimer);
   }
   get profile(): Profile {
     return getActive(this.data);
@@ -146,7 +158,9 @@ export class Popup {
     const epoch = this.epoch;
     try {
       if (!this.acting && !this.box.open) {
-        const value = await control(this.tab, status.documentId, { op: 'status' });
+        const value = await control(this.tab, status.documentId, this.data.revision, {
+          op: 'status',
+        });
         if (epoch === this.epoch && !this.acting) {
           if (stateKey(value) !== stateKey(status)) {
             this.status = value;
@@ -164,7 +178,12 @@ export class Popup {
         this.draw();
       }
     }
-    if (!document.hidden) window.setTimeout(() => void this.poll(), this.busy ? 250 : 1000);
+    if (epoch === this.epoch) this.scheduleRefresh();
+  }
+  private scheduleRefresh() {
+    window.clearTimeout(this.refreshTimer);
+    if (!this.events.signal.aborted && !document.hidden && !this.loadIssue)
+      this.refreshTimer = window.setTimeout(() => void this.poll(), this.busy ? 250 : 1000);
   }
   private async refresh() {
     await this.flush();
@@ -248,7 +267,7 @@ export class Popup {
       try {
         if (!['stop', 'pause', 'reset'].includes(intent.op)) await this.flush();
         if (epoch !== this.epoch) return;
-        const result = await control(this.tab, before.documentId, intent);
+        const result = await control(this.tab, before.documentId, this.data.revision, intent);
         if (epoch !== this.epoch) return;
         this.status = result;
         if (intent.op === 'pick' || intent.op === 'record' || result.tool === 'review') {
@@ -257,9 +276,12 @@ export class Popup {
         }
         this.draw(true);
       } catch (error) {
-        this.showError(problem(error));
+        if (epoch === this.epoch) this.showError(problem(error));
       } finally {
-        if (epoch === this.epoch) this.acting = false;
+        if (epoch === this.epoch) {
+          this.acting = false;
+          this.scheduleRefresh();
+        }
       }
     };
     void run();
@@ -334,7 +356,8 @@ export class Popup {
   }
   private errorText() {
     const code = this.notice ?? this.loadIssue ?? this.status?.issue;
-    const recover = this.failedSave || (this.loadIssue && this.loadIssue !== 'restricted');
+    const recover =
+      this.failedSave || code === 'conflict' || (this.loadIssue && this.loadIssue !== 'restricted');
     this.alert.hidden = !code;
     this.message.textContent = code ? this.t(code) : '';
     this.alert.replaceChildren(

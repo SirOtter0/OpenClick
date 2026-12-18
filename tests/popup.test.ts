@@ -1,0 +1,275 @@
+// @vitest-environment jsdom
+import { beforeEach, afterEach, describe, it, expect, vi } from 'vitest';
+import { browser, env, reset } from './webextension';
+import { coordinate } from '../src/platform/coordinator';
+import { getActive, newTarget, uid } from '../src/core/model';
+import { Popup } from '../src/ui/popup';
+
+vi.mock('wxt/browser', async () => ({ browser: (await import('./webextension')).browser }));
+coordinate();
+let app: Popup;
+const settle = () => new Promise<void>((r) => setTimeout(r, 0));
+function node<T extends HTMLElement = HTMLButtonElement>(selector: string): T {
+  const item = document.querySelector<T>(selector);
+  if (!item) throw Error('Control missing ' + selector);
+  return item;
+}
+const click = async (selector: string) => {
+  node(selector).click();
+  await settle();
+};
+const type = async (selector: string, value: string) => {
+  const field = node<HTMLInputElement>(selector);
+  field.value = value;
+  field.dispatchEvent(new Event('input', { bubbles: true }));
+  await settle();
+};
+const choose = async (selector: string, value: string) => {
+  const sel = node<HTMLSelectElement>(selector);
+  sel.value = value;
+  sel.dispatchEvent(new Event('change'));
+  await settle();
+};
+const tab = (id: string) => click('[data-option="' + id + '"]');
+const submit = () => click('dialog button[type=submit]');
+const back = () => click('header button:first-child');
+const saved = () => getActive(env.data);
+async function open() {
+  const mount = document.createElement('main');
+  document.body.replaceChildren(mount);
+  app = new Popup(mount);
+  // jsdom provides the dialog DOM but lacks the two top-layer methods.
+  // Native input and modal focus are exercised in the browser suite.
+  const box = node<HTMLDialogElement>('dialog');
+  box.showModal ??= () => {
+    box.open = true;
+  };
+  box.close ??= () => {
+    box.open = false;
+  };
+  await app.start();
+  await settle();
+}
+beforeEach(async () => {
+  reset();
+  vi.stubGlobal('__OPENCLICK_VERSION__', 'test');
+  await open();
+});
+afterEach(() => {
+  app.dispose();
+  vi.unstubAllGlobals();
+});
+
+describe('popup, actual coordinator and simulated WebExtension transport', () => {
+  it('changes speed, preserves unit precision and blocks invalid runs', async () => {
+    expect(node<HTMLInputElement>('#speed').value).toBe('10');
+    await type('#speed', '25');
+    expect(saved().intervalMs).toBe(40);
+    await tab('ms');
+    expect(node<HTMLInputElement>('#speed').value).toBe('40');
+    await click('#minus');
+    expect(saved().intervalMs).toBe(39);
+    await click('#plus');
+    await tab('cps');
+    await type('#speed', '0');
+    await click('#primary');
+    expect(env.frames.some((f) => f.action.op === 'start')).toBe(false);
+    expect(saved().intervalMs).toBe(40);
+    await type('#rate-slider', '300');
+    expect(saved().intervalMs).toBe(1);
+    expect(node('#speed').getAttribute('aria-invalid')).not.toBe('true');
+    expect(node<HTMLInputElement>('#speed').value).toBe('1000');
+    await type('#speed', '2.5');
+    expect(saved().intervalMs).toBe(400);
+  });
+  it('saves count, duration and delay, then starts, pauses, resumes and stops', async () => {
+    await choose('#button', 'middle');
+    await choose('#limit', 'count');
+    await type('#limit-value', '11');
+    expect(saved().limit).toEqual({ kind: 'count', value: 11 });
+    await choose('#limit', 'duration');
+    await type('#limit-value', '555');
+    await click('#settings');
+    await type('#delay', '120');
+    await choose('#default-pick', 'element');
+    await click('#markers');
+    await back();
+    expect(saved()).toMatchObject({
+      delayMs: 120,
+      pick: 'element',
+      markers: false,
+      limit: { kind: 'duration', value: 555 },
+      button: 'middle',
+    });
+    await type('#delay-main', '60');
+    await click('#primary');
+    expect(app.busy).toBe(true);
+    expect(node<HTMLFieldSetElement>('fieldset').disabled).toBe(true);
+    await click('#primary');
+    expect(app.statusKey).toBe('PAUSED');
+    await click('#primary');
+    expect(app.statusKey).toBe('RUNNING');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await settle();
+    expect(app.statusKey).toBe('IDLE');
+    await click('#statistics');
+    expect(document.querySelectorAll('.detail')).toHaveLength(12);
+    await click('section button');
+    expect(env.frames.at(-1)?.action.op).toBe('reset');
+  });
+  it('keeps preferences, localized help and command settings after a reopen', async () => {
+    await click('#settings');
+    await choose('#language', 'ca');
+    await choose('#theme', 'dark');
+    await click('.links .nav:nth-child(3)');
+    expect(document.body.textContent).toContain('Fast. Free. Open Source.');
+    await click('section .nav');
+    expect(document.body.textContent).toContain('Alt+Shift+K');
+    await click('section .primary');
+    expect(browser.tabs.create).toHaveBeenCalledOnce();
+    app.dispose();
+    await open();
+    expect(document.documentElement.lang).toBe('ca');
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(node('#primary').textContent).toContain('Inicia');
+  });
+  it('manages profiles, preserves harmless names as plain text, and restores defaults', async () => {
+    await click('#profiles');
+    await click('#new-profile');
+    await type('dialog input', '<b>Example</b>');
+    await submit();
+    expect(saved().name).toBe('<b>Example</b>');
+    expect(document.querySelector('button.profile b')).toBeNull();
+    await click('fieldset .grid button:first-child');
+    await type('dialog input', 'Updated');
+    await submit();
+    expect(saved().name).toBe('Updated');
+    await click('fieldset .grid button:nth-child(2)');
+    await submit();
+    expect(env.data.profiles).toHaveLength(3);
+    expect(saved().name).toContain('Updated');
+    await back();
+    await type('#speed', '22');
+    await click('#profiles');
+    await click('.grid:last-of-type button:first-child');
+    await submit();
+    expect(saved().intervalMs).toBe(100);
+    await click('.grid:last-of-type button:nth-child(2)');
+    await submit();
+    expect(env.data.profiles).toHaveLength(2);
+    await click('.profile-list .profile:nth-child(2)');
+    expect(saved().name).toBe('Updated');
+  });
+  it('edits points, timings, target order and removes linked steps', async () => {
+    app.edit(() => {
+      app.profile.targets.push(newTarget({ kind: 'point', x: 10, y: 15 }));
+    });
+    await settle();
+    await click('#targets');
+    await click('#up-2');
+    await click('#edit-1');
+    await type('#x', '25');
+    await type('#y', '30');
+    await choose('#timing', 'custom');
+    await type('#edit-ms', '15');
+    await choose('#edit-button', 'right');
+    await submit();
+    expect(saved().targets[0]).toMatchObject({
+      spec: { x: 25, y: 30 },
+      button: 'right',
+      intervalMs: 15,
+    });
+    await back();
+    await tab('sequence');
+    expect(node('#primary').disabled).toBe(true);
+    await click('#add-click');
+    await type('#repeat-step', '4');
+    await submit();
+    expect(saved().sequence.steps[0]).toMatchObject({ kind: 'click', repeat: 4 });
+    await click('#add-wait');
+    await type('#wait', '220');
+    await submit();
+    await click('#up-2');
+    await click('#edit-1');
+    await type('#wait', '310');
+    await submit();
+    await choose('#loops', 'times');
+    await type('#loop-count', '5');
+    expect(saved().sequence).toMatchObject({
+      loops: 5,
+      steps: [{ kind: 'wait', ms: 310 }, { repeat: 4 }],
+    });
+    await choose('#loops', 'infinite');
+    expect(saved().sequence.loops).toBe(0);
+    await click('.track .row .outline');
+    await click('.list-row .delete');
+    await submit();
+    expect(saved().sequence.steps).toEqual([{ kind: 'wait', ms: 310 }]);
+    await back();
+    expect(node('#primary').disabled).toBe(true);
+    await click('.list-row .delete');
+    expect(saved().sequence.steps).toEqual([]);
+  });
+  it('switches between macro and sequence targets and edits a macro without changing the base track', async () => {
+    const target = newTarget({ kind: 'point', x: 9, y: 11 });
+    const id = uid();
+    app.edit(() => {
+      app.profile.macros.push({
+        id,
+        name: 'M',
+        targets: [target],
+        steps: [
+          { kind: 'click', targetId: target.id, repeat: 1, button: 'left', intervalMs: null },
+        ],
+        loops: 1,
+      });
+      app.profile.macroId = id;
+    });
+    await settle();
+    await tab('macro');
+    await click('#edit-1');
+    await type('#repeat-step', '7');
+    await submit();
+    await click('.track .row button:first-of-type');
+    await type('dialog input', 'Edited macro');
+    await submit();
+    expect(saved().macros[0]).toMatchObject({ name: 'Edited macro', steps: [{ repeat: 7 }] });
+    expect(saved().sequence.steps).toHaveLength(0);
+    await click('#primary');
+    const start = env.frames.at(-1)?.action;
+    if (start?.op !== 'start') throw Error('macro not started');
+    expect(start.profile.targets).toHaveLength(0);
+    expect(start.profile.macros[0]?.targets).toEqual([target]);
+    await click('#stop');
+    await click('.track .row .delete');
+    await submit();
+    expect(saved().macros).toHaveLength(0);
+    expect(node('#primary').disabled).toBe(true);
+    expect(node('#record').disabled).toBe(false);
+  });
+  it('refuses stale starts and recovers after reloading the library', async () => {
+    env.data.revision++;
+    await click('#primary');
+    expect(app.statusKey).toBe('IDLE');
+    expect(node('.alert').hidden).toBe(false);
+    expect(node('.alert button').textContent).toMatch(/Reload/i);
+    app.dispose();
+    await open();
+    await click('#primary');
+    expect(app.statusKey).toBe('RUNNING');
+  });
+  it('keeps profiles available on restricted tabs and disables page actions', async () => {
+    app.dispose();
+    env.installed = false;
+    browser.scripting.executeScript.mockRejectedValueOnce(Error('restricted'));
+    await open();
+    expect(node('#primary').disabled).toBe(true);
+    expect(node('.alert').hidden).toBe(false);
+    await click('#pick');
+    expect(node('#pick-point').disabled).toBe(true);
+    expect(node('#pick-element').disabled).toBe(true);
+    await click('#pick-cursor');
+    await click('#profiles');
+    expect(node('#new-profile').disabled).toBe(false);
+  });
+});

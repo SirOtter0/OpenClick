@@ -55,3 +55,7 @@ Chromium's worker actually stopped while the test continued receiving clicks. Bo
 ## Phase 6 · End-to-end pilot
 
 Both profiles received events at each of seven configured rates. Short, single-run pilots informed the new delay choice. They are separate from the final repeated results. Verified the new behavior with two more deterministic tests. Extended the scenario harness to ingest a 2,000-step sequence via the production JSON importer and check every observed target. Next measure the finished builds without other browser suites running.
+
+## Phase 8 · Protocol and UI review
+
+Remote Verify run 50402241925 passed for 41015ae. Both native profile imports, dark Spanish and light Catalan persistence passed in corrected tests. The long-track pilot completed 3 runs of at least 2,000 actions in order in each browser. A stale popup could have started a newer profile from another window. UI requests now carry their accepted storage revision. The coordinator checks it before starting, picking or recording. Stops still bypass storage. Added integration tests for the coordinator and popup, including a stop during an unfinished read. Current local suite passes 112 cases. Further work covers defensive checks, release assets, final measurements and a second pass.

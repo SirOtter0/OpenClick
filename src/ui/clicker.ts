@@ -83,6 +83,7 @@ export function speed(app: Popup) {
       p.intervalMs = fromCps(rate);
     }, false);
     value.value = String(rounded(cps ? rate : p.intervalMs));
+    value.setAttribute('aria-invalid', String(!value.validity.valid));
     refresh();
   };
   const units = segmented<Unit>(

@@ -95,7 +95,13 @@ function invalidate(tabId: number) {
   epochs.set(tabId, epoch(tabId) + 1);
 }
 
-async function route(tabId: number, documentId: string, intent: Intent, initial = epoch(tabId)) {
+async function route(
+  tabId: number,
+  documentId: string,
+  intent: Intent,
+  initial = epoch(tabId),
+  expectedRevision?: number,
+) {
   if (intent.op === 'stop') {
     invalidate(tabId);
     return send(tabId, documentId, { op: 'stop' });
@@ -108,7 +114,14 @@ async function route(tabId: number, documentId: string, intent: Intent, initial 
     intent.op === 'finish'
   )
     return send(tabId, documentId, { op: intent.op });
+  if (intent.op === 'resume') {
+    requireThat(tabId === (await active()), 'inactive');
+    requireThat(epoch(tabId) === initial, 'cancelled');
+    return send(tabId, documentId, { op: 'resume' });
+  }
   const data = await store.read();
+  // Never run a different profile if a second window changed the library.
+  requireThat(expectedRevision === undefined || data.revision === expectedRevision, 'conflict');
   const p = getActive(data);
   const locale = detect(data.language, browser.i18n.getUILanguage());
   const stamp = { revision: data.revision, profileId: p.id, macroId: null };
@@ -132,7 +145,7 @@ async function route(tabId: number, documentId: string, intent: Intent, initial 
     requireThat(p.macros.length < LIMITS.macros, 'capacity');
     action = { op: 'record', locale, stamp };
   } else if (intent.op === 'start') action = { op: 'start', profile: forPage(p), locale };
-  else action = { op: 'resume' };
+  else throw new Fault('invalid');
   requireThat(tabId === (await active()), 'inactive');
   requireThat(epoch(tabId) === initial, 'cancelled');
   return send(tabId, documentId, action);
@@ -149,7 +162,7 @@ async function ui(msg: Ui) {
     case 'recover':
       return store.recover();
     case 'control':
-      return route(msg.tabId, msg.documentId, msg.intent);
+      return route(msg.tabId, msg.documentId, msg.intent, epoch(msg.tabId), msg.revision);
   }
 }
 
@@ -196,14 +209,17 @@ async function shortcut(command: string, id?: number) {
   const initial = epoch(tabId);
   try {
     const status = await ensure(tabId);
+    if (status.tool !== 'none') return;
     if (command === 'pick') {
-      const p = getActive(await store.read());
+      const data = await store.read();
+      const p = getActive(data);
       const primary = p.targets[0];
       await route(
         tabId,
         status.documentId,
         { op: 'pick', kind: p.pick, replace: primary?.id ?? null, macroId: null },
         initial,
+        data.revision,
       );
     } else {
       const op =

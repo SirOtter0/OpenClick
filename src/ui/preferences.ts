@@ -50,6 +50,11 @@ export function preferences(app: Popup) {
         data.theme = v;
       }),
   );
+  // Preference writes also change the library revision used by captures.
+  for (const wrapper of [locale, theme]) {
+    const input = wrapper.querySelector('select');
+    if (input) input.disabled = Boolean(app.status && app.status.tool !== 'none');
+  }
   const delay = app.number(
     numeric('delay', t('delay'), profile.delayMs, 0, LIMITS.interval),
     (v) => {
@@ -160,10 +165,11 @@ export function keySettings(app: Popup) {
 
 function addProfile(app: Popup, p: Profile) {
   requireThat(app.data.profiles.length < LIMITS.profiles, 'capacity');
-  app.edit(() => {
+  const changed = app.edit(() => {
     app.data.profiles.push(p);
     app.data.active = p.id;
   });
+  if (changed && app.status) app.act({ op: 'clear' });
 }
 
 function nameEditor(app: Popup, kind: 'create' | 'rename' | 'duplicate') {

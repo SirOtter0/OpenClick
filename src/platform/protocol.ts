@@ -37,7 +37,7 @@ export type Intent = { op: Control } | Selection;
 export type Ui =
   | { type: 'open' | 'load' | 'recover' }
   | { type: 'save'; data: Library }
-  | { type: 'control'; tabId: number; documentId: string; intent: Intent };
+  | { type: 'control'; tabId: number; documentId: string; revision: number; intent: Intent };
 export type Action =
   | { op: 'status' | 'pause' | 'resume' | 'stop' | 'reset' | 'clear' | 'finish' }
   | { op: 'start'; profile: Profile; locale: Locale }
@@ -114,7 +114,8 @@ export function checkUi(value: unknown): asserts value is Ui {
       checkLibrary(value.data);
       break;
     case 'control': {
-      exact(value, 'type tabId documentId intent');
+      exact(value, 'type tabId documentId revision intent');
+      range(value.revision, 0, Number.MAX_SAFE_INTEGER, true);
       range(value.tabId, 0, Number.MAX_SAFE_INTEGER, true);
       checkId(value.documentId);
       const intent = value.intent;

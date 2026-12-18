@@ -29,8 +29,8 @@ export async function openTab() {
   checkView(view);
   return view;
 }
-export async function control(tabId: number, documentId: string, intent: Intent) {
-  const status = await request('ui', { type: 'control', tabId, documentId, intent });
+export async function control(tabId: number, documentId: string, revision: number, intent: Intent) {
+  const status = await request('ui', { type: 'control', tabId, documentId, revision, intent });
   checkStatus(status);
   return status;
 }

@@ -163,10 +163,21 @@ describe('runtime validation', () => {
     checkReport({ type: 'picked', stamp, replace: null, spec: { kind: 'cursor' } });
     checkUi({
       type: 'control',
+      revision: 42,
       tabId: 2,
       documentId: uid(),
       intent: { op: 'pick', kind: 'point', replace: null, macroId: null },
     });
+    for (const revision of [undefined, -1, 0.1, NaN, false, '1'])
+      expect(() =>
+        checkUi({
+          type: 'control',
+          tabId: 2,
+          documentId: uid(),
+          revision,
+          intent: { op: 'start' },
+        }),
+      ).toThrow();
     for (const malformed of [null, undefined, 1, 'bad', [], {}, { type: 'load', extra: 1 }]) {
       for (const check of [checkStatus, checkView, checkReport, checkUi, checkCommand, unwrap])
         expect(() => check(malformed)).toThrow();
@@ -174,7 +185,13 @@ describe('runtime validation', () => {
     expect(() => checkCommand({ ...command(start()), documentId: null })).toThrow();
     expect(() => checkCommand({ ...command(start()), action: { op: 'script' } })).toThrow();
     expect(() =>
-      checkUi({ type: 'control', tabId: NaN, documentId: uid(), intent: { op: 'stop' } }),
+      checkUi({
+        type: 'control',
+        revision: 0,
+        tabId: NaN,
+        documentId: uid(),
+        intent: { op: 'stop' },
+      }),
     ).toThrow();
     expect(() => checkStatus({ ...page.status(), recorded: Infinity })).toThrow();
     expect(() => checkReport({ type: 'badge', value: 'RUN' })).toThrow();
