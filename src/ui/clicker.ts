@@ -230,7 +230,6 @@ export function controls(app: Popup) {
     'statistics',
     btn(t('stats'), () => app.go('stats'), 'summary-stats'),
   );
-  summary.setAttribute('aria-label', t('stats'));
   summary.title = t('stats');
   const cell = (key: Key) =>
     el('span', 'metric', el('span', '', t(key)), identify('stat-' + key, el('b')));
