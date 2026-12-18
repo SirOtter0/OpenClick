@@ -1,0 +1,12 @@
+# OpenClick engineering guide
+
+Keep this repository private. Never publish packages, change visibility, enroll in a store, or sign a release without the owner's explicit instruction. Check the remote identity and visibility before pushing. Preserve history and existing edits. Use small descriptive commits.
+
+Start by reading docs/ROADMAP.md, docs/PROGRESS.md, docs/DECISIONS.md, docs/KNOWN_ISSUES.md and the latest Git log. Update the progress and verification records after each phase. Record blockers separately from implementation work.
+
+- Use strict TypeScript, WXT, HTML, CSS and pinned pnpm dependencies. Keep runtime code small and locally bundled.
+- Inject only in a user-authorized active tab. Keep session clocks in the document. Never self-start after navigation, update or browser restart. Stop must be available independently of the popup.
+- Treat page input, persisted data, messages and imports as untrusted. Never log page content, record form input, forge trust, bypass protections, collect analytics or execute imported code.
+- Changes to scheduling, targeting, recording, storage and messaging need focused regression tests. Exercise real installs against loopback fixtures only. Do not change throttling, trust or security protections for benchmarks.
+- Check keyboard use, focus, layouts, EN/ES/CA strings, contrast, light and dark themes. Keep the principal technical documentation in English.
+- Use the locked install and project scripts. Verify formatting, lint, type checking, tests, both packages, manifest permissions and dependency audit before release. Document actual runs and unresolved platform gaps. Never label unmeasured rates, untested behaviors, CI or signing as verified.
