@@ -1,10 +1,14 @@
 import { spawnSync } from 'node:child_process';
 const [, , selection = 'integration', target = 'both', ...args] = process.argv;
 const tests =
-  selection === 'integration' ? ['check', 'e2e', 'profiles', 'lifecycle'] : selection.split(',');
+  selection === 'integration'
+    ? ['check', 'e2e', 'profiles', 'surfaces', 'lifecycle']
+    : selection.split(',');
 if (
   !tests.every((t) =>
-    ['check', 'e2e', 'profiles', 'benchmark', 'screens', 'lifecycle', 'audit'].includes(t),
+    ['check', 'e2e', 'profiles', 'benchmark', 'surfaces', 'screens', 'lifecycle', 'audit'].includes(
+      t,
+    ),
   ) ||
   !['both', 'chrome', 'firefox'].includes(target)
 )

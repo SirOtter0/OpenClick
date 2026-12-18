@@ -19,6 +19,12 @@ export async function serve(port = 0) {
     res.writeHead(200, {
       'Content-Type': file[0] + '; charset=utf-8',
       'Cache-Control': 'no-store',
+      ...(req.url === '/?strict'
+        ? {
+            'Content-Security-Policy':
+              "default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'",
+          }
+        : {}),
     });
     res.end(readFileSync(file[1]));
   });

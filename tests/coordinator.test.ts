@@ -44,6 +44,12 @@ describe('extension coordinator', () => {
     expect(await openTab()).toEqual({ tabId: 8, status: null, issue: 'restricted' });
     expect(env.frames).toHaveLength(0);
   });
+  it('handles a resolved injection with no receiver on a restricted Firefox document', async () => {
+    env.installed = false;
+    browser.scripting.executeScript.mockResolvedValueOnce([{}]);
+    expect(await openTab()).toEqual({ tabId: 8, status: null, issue: 'restricted' });
+    expect(env.frames).toHaveLength(0);
+  });
   it('rejects sender ID, wrong view, foreign frame, malformed payload and disconnection', async () => {
     const request = { channel: 'ui', body: { type: 'load' } };
     for (const sender of [viewer, {}, { ...uiSender, id: 'fake' }]) {
@@ -79,6 +85,17 @@ describe('extension coordinator', () => {
     await run({ op: 'resume' }, 0);
     await run({ op: 'stop' }, 0);
     expect(env.status.stats.state).toBe('IDLE');
+  });
+  it('ignores unrelated tab updates and forgets a tab after removal', async () => {
+    const changed = browser.tabs.onUpdated.get();
+    changed(53, { status: 'loading' });
+    expect(browser.tabs.sendMessage).not.toHaveBeenCalled();
+    expect(browser.action.setBadgeText).not.toHaveBeenCalled();
+    await run({ op: 'start' });
+    browser.tabs.onRemoved.get()(8);
+    changed(8, { status: 'loading' });
+    expect(browser.tabs.sendMessage).toHaveBeenCalledOnce();
+    expect(browser.action.setBadgeText).not.toHaveBeenCalled();
   });
   it('lets a stop overtake a pending start and revokes start on navigation', async () => {
     for (const cancel of ['stop', 'navigation']) {

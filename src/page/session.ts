@@ -381,7 +381,6 @@ export class PageSession {
   }
 
   private begin(action: Extract<Action, { op: 'start' | 'pick' | 'record' }>) {
-    requireThat(!this.engine.active && this.tool === 'none', 'busy');
     requireThat(!document.hidden, 'inactive');
     this.halt();
     this.locale = action.locale;
@@ -444,7 +443,15 @@ export class PageSession {
       case 'start':
       case 'pick':
       case 'record':
-        this.begin(action);
+        requireThat(!this.engine.active && this.tool === 'none', 'busy');
+        try {
+          this.begin(action);
+        } catch (error) {
+          // A shortcut has no caller UI. Keep the specific preparation
+          // failure in status and clear any partially mounted session.
+          this.fail(problem(error));
+          throw error;
+        }
         break;
       case 'resume':
         this.resume();

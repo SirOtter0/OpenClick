@@ -942,26 +942,28 @@ footer {
 body:has(dialog[open]) .shell {
   min-height: 402px;
 }
+.shell:has(.alert:not([hidden])) .main,
 .main:has(.limits:not(:empty)) {
   gap: 10px;
 }
-.clicker:has(.limits:not(:empty)) {
+.clicker:is(:has(.limits:not(:empty)), .shell:has(.alert:not([hidden])) *) {
   gap: 8px;
 }
-.clicker:has(.limits:not(:empty)) .field {
+.clicker:is(:has(.limits:not(:empty)), .shell:has(.alert:not([hidden])) *) .field {
   gap: 3px;
 }
-.clicker:has(.limits:not(:empty)) .speed {
+.clicker:is(:has(.limits:not(:empty)), .shell:has(.alert:not([hidden])) *) .speed {
   padding: 8px 16px 5px;
 }
-.clicker:has(.limits:not(:empty)) .adjustments {
+.clicker:is(:has(.limits:not(:empty)), .shell:has(.alert:not([hidden])) *) .adjustments {
   padding: 0;
 }
-.clicker:has(.limits:not(:empty)) #speed {
+.clicker:is(:has(.limits:not(:empty)), .shell:has(.alert:not([hidden])) *) #speed {
   height: 39px;
   font-size: 35px;
 }
-.clicker:has(.limits:not(:empty)) #speed:is(.medium, .long) {
+.clicker:is(:has(.limits:not(:empty)), .shell:has(.alert:not([hidden])) *)
+  #speed:is(.medium, .long) {
   font-size: 24px;
 }
 .limits .field:only-child {

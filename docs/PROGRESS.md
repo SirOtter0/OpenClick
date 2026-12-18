@@ -67,3 +67,7 @@ The recorder now distinguishes relative positions when the layout moves and excl
 ## Phase 8 · Emergency stop after a reload
 
 Resolved the previous blocker. In Chromium, invalidating a context during a click could leave a detached listener able to consume the next session's first Escape. The old instance now aborts its listeners when the context fails, including on dispatch failure and before processing Escape. A deterministic regression checks disposal before the watchdog. Three consecutive native extension reloads with a new start each stopped on the first Escape.
+
+## Phase 8 · Restricted surfaces
+
+Added an installed-browser check for strict page policies, a disabled target, and the internal extension manager. Firefox could complete the scripting request without an eligible receiver on about:addons. The first connection now reports the page restriction, while an established session can still report a lost connection. Shortcut preparation errors remain available in the popup. Unrelated tab updates do not cause messaging or badge writes. The error layout keeps controls in view.

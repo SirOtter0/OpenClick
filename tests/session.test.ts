@@ -147,6 +147,19 @@ describe('per-document lifecycle', () => {
     window.dispatchEvent(new Event('pagehide'));
     expect(page.status().documentId).toBe(before);
   });
+  it('reports the reason for a rejected shortcut start and recovers after a correction', () => {
+    const action = start();
+    if (action.op === 'start') action.profile.mode = 'sequence';
+    expect(() => run(action)).toThrow('empty');
+    expect(page.status().issue).toBe('empty');
+    expect(clock.pending.size).toBe(0);
+    run(start());
+    expect(page.status().issue).toBeNull();
+    clock.advance(10);
+    expect(page.status().stats.actions).toBe(1);
+    expect(() => run(start())).toThrow('busy');
+    expect(page.status().stats.state).toBe('RUNNING');
+  });
   it('never sends on a disabled target and exposes a useful reason', () => {
     target.disabled = true;
     run(start());

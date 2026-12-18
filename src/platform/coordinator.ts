@@ -52,7 +52,15 @@ async function install(tabId: number): Promise<Status> {
   } catch {
     throw new Fault('restricted');
   }
-  return send(tabId, null, { op: 'status' });
+  try {
+    return await send(tabId, null, { op: 'status' });
+  } catch (error) {
+    // Firefox can resolve executeScript for a browser-owned document
+    // without installing a receiver. Distinguish initial lack of access
+    // from a later loss of an established tab connection.
+    if (problem(error) === 'disconnected') throw new Fault('restricted');
+    throw error;
+  }
 }
 
 function ensure(tabId: number) {
@@ -89,7 +97,10 @@ function forPage(p: Profile): Profile {
 }
 
 function epoch(tabId: number) {
-  return epochs.get(tabId) ?? 0;
+  const prior = epochs.get(tabId);
+  if (prior !== undefined) return prior;
+  epochs.set(tabId, 0);
+  return 0;
 }
 function invalidate(tabId: number) {
   epochs.set(tabId, epoch(tabId) + 1);
@@ -244,6 +255,10 @@ export function coordinate() {
     void shortcut(command, tab?.id).catch(() => {});
   });
   browser.tabs.onUpdated.addListener((id, changes) => {
+    // Browser tab events also cover tabs the owner never selected. Ignore
+    // them. A fresh worker has no pending commands. The document continues
+    // to enforce navigation and visibility independently.
+    if (!epochs.has(id) && !installing.has(id)) return;
     if (changes.status === 'loading' || changes.url !== undefined) {
       invalidate(id);
       void send(id, null, { op: 'clear' }).catch(() => {});
