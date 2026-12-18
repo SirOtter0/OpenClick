@@ -78,6 +78,7 @@ export class PageSession {
         if (
           e.isTrusted &&
           e.key === 'Escape' &&
+          this.live() &&
           (this.tool !== 'none' ||
             this.engine.active ||
             this.issue ||
@@ -120,6 +121,13 @@ export class PageSession {
     window.addEventListener('hashchange', this.navigated, options);
   }
 
+  // A Chromium content world can keep DOM listeners after an extension
+  // reload. Retire the entire old instance before it can consume input
+  // intended for the new session, especially a trusted emergency Escape.
+  private live(): boolean {
+    if (!this.disposed && !this.bridge.valid()) this.dispose();
+    return !this.disposed;
+  }
   private guard() {
     requireThat(!this.disposed && this.bridge.valid(), 'disconnected');
     requireThat(!document.hidden, 'inactive');
@@ -139,10 +147,7 @@ export class PageSession {
       return;
     // A long wait may outlive an extension update. No worker heartbeat needed.
     this.watch = setInterval(() => {
-      if (!this.bridge.valid()) {
-        this.dispose();
-        return;
-      }
+      if (!this.live()) return;
       if (this.href !== location.href) this.navigated();
       else if (!this.overlay.connected) this.lostIndicator();
       else {
@@ -186,7 +191,7 @@ export class PageSession {
     );
   }
   private changed(state: State) {
-    if (state === 'STOPPING') return;
+    if (state === 'STOPPING' || !this.live()) return;
     if (state === 'RUNNING' || state === 'PAUSED') {
       const paused = state === 'PAUSED';
       this.overlay.show(
@@ -247,6 +252,7 @@ export class PageSession {
   private move = (e: PointerEvent) => {
     if (!e.isTrusted || (e.target instanceof Element && this.overlay.owns(e.target))) return;
     const point = { x: e.clientX, y: e.clientY };
+    if ((this.pick || this.engine.active) && !this.live()) return;
     this.resolver.move(point);
     this.engine.cursorReady();
     if (this.pick) {
@@ -269,6 +275,7 @@ export class PageSession {
       (e.target instanceof Element && this.overlay.owns(e.target))
     )
       return;
+    if (this.tool !== 'none' && !this.live()) return;
     if (this.pick) {
       e.preventDefault();
       e.stopImmediatePropagation();

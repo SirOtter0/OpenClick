@@ -63,3 +63,7 @@ Remote Verify run 50402241925 passed for 41015ae. Both native profile imports, d
 ## Phases 7–8 · Recording and review
 
 The recorder now distinguishes relative positions when the layout moves and excludes external form controls and ARIA input ancestors. Review markers use the stored offsets, with the original node checked again at acceptance. Both installed browsers ignored a physical form click, saved two ordinary clicks, replayed them, edited the first step to repeat twice, and required both confirmation and a separate start after navigating. Two Chromium driver issues were corrected. A follow-up identified an Escape failure after a live Chromium extension reload. Treating that as a release blocker until resolved and retested.
+
+## Phase 8 · Emergency stop after a reload
+
+Resolved the previous blocker. In Chromium, invalidating a context during a click could leave a detached listener able to consume the next session's first Escape. The old instance now aborts its listeners when the context fails, including on dispatch failure and before processing Escape. A deterministic regression checks disposal before the watchdog. Three consecutive native extension reloads with a new start each stopped on the first Escape.

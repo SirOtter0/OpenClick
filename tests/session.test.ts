@@ -130,6 +130,23 @@ describe('per-document lifecycle', () => {
     expect(clock.pending.size).toBe(0);
     expect(() => run(start())).toThrow('disconnected');
   });
+  it('retires the entire old session on a disconnected dispatch before the next watchdog tick', () => {
+    vi.useFakeTimers();
+    run(start());
+    clock.advance(10);
+    expect(page.status().stats.actions).toBe(1);
+    valid = false;
+    clock.advance(110);
+    vi.advanceTimersByTime(0); // Drain jsdom's pending zero-delay work, well before the 1s health check.
+    expect(page.status().stats.actions).toBe(1);
+    expect(clock.pending.size).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(document.documentElement.lastElementChild).toBe(document.body);
+    expect(() => run({ op: 'status' })).toThrow('disconnected');
+    const before = page.status().documentId;
+    window.dispatchEvent(new Event('pagehide'));
+    expect(page.status().documentId).toBe(before);
+  });
   it('never sends on a disabled target and exposes a useful reason', () => {
     target.disabled = true;
     run(start());

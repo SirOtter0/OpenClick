@@ -150,8 +150,13 @@ async function invalidation() {
     assert.equal(await steady(400), last);
     await start();
     key('Escape');
+    await until(() => d.page('lab.state.esc!==null'), 'Escape reached the authorized page');
     await stopped(d);
-    console.log('✓ reload and manual restart');
+    assert(
+      await d.page('lab.state.times.at(-1)<=lab.state.esc'),
+      'first Escape stops the new session',
+    );
+    console.log('✓ reload, manual restart and first Escape');
   }
 }
 try {
