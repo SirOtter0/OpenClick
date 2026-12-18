@@ -13,3 +13,5 @@ Popup checkpoint: 70 tests, both manifests and builds, type checking, lint and s
 Phase 3: 77 tests in 6 files, no failures. The new sequence tests used a simulated monotonic clock and checked exact action times and identities. Initial browser shortcut enumeration found empty Chrome bindings for Alt+Shift+A and Alt+Shift+T. Replacement defaults need runtime verification.
 
 Phase 4: five recorder tests passed with no simulated trust flags. Timeline tests feed coordinates directly. A separate DOM case confirmed that a real synthetic MouseEvent is ignored. Native keyboard and pointer checks in the controlled lab produced seven received click events in each browser in a short pilot. Firefox did not stop on the proposed Alt+Shift+S combination in that pilot. Track the replacement separately.
+
+Phase 5: 92 tests passed across 8 files. Local transaction concurrency, corrupted stores, revision conflict, migration, import size and format, storage errors, locale detection and string parity were exercised. Native picker, start and stop were retested successfully on both Linux browsers using the revised defaults.

@@ -16,9 +16,18 @@ export default defineConfig({
     action: { default_title: 'OpenClick', default_icon: icon },
     permissions: ['activeTab', 'scripting', 'storage'],
     commands: {
-      toggle: { suggested_key: { default: 'Alt+Shift+A' }, description: '__MSG_toggle__' },
-      stop: { suggested_key: { default: 'Alt+Shift+S' }, description: '__MSG_stop__' },
-      pick: { suggested_key: { default: 'Alt+Shift+T' }, description: '__MSG_pick__' },
+      toggle: {
+        suggested_key: { default: browser === 'firefox' ? 'Alt+Shift+A' : 'Alt+Shift+K' },
+        description: '__MSG_toggle__',
+      },
+      stop: {
+        suggested_key: { default: browser === 'firefox' ? 'Ctrl+Shift+8' : 'Alt+Shift+S' },
+        description: '__MSG_stop__',
+      },
+      pick: {
+        suggested_key: { default: 'Ctrl+Shift+7' },
+        description: '__MSG_pick__',
+      },
       _execute_action: { suggested_key: { default: 'Alt+Shift+O' } },
     },
     content_security_policy: {

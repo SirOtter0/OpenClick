@@ -33,3 +33,7 @@ Sequence and target editors use the same validated instruction cursor as the eng
 ## Phase 4 · Recorder
 
 Connected the explicit recording indicator and save/cancel buttons, trusted mouse filtering, structural targets, interval capture, double-click grouping, bounded timeline, independent macro targets and editing. Split the timeline from the trust check for deterministic tests. Five recorder tests passed, including synthetic rejection, discard, storage bounds and privacy. Native capture and replay remain part of the browser gate.
+
+## Phase 5 · Local profiles and preferences
+
+Profile CRUD, strict JSON transfer, per-profile timings, local theme and language, keyboard navigation, shortcuts and localized help are wired. 92 tests passed. Real Linux browser checks confirmed the revised keyboard defaults. Further coverage for native UI, import/export, accessibility and display sizing is tracked with compatibility. Next: measure performance in the loopback lab and exercise shipped UI paths.
