@@ -9,3 +9,5 @@ Phase 1: strict compilation and ESLint passed. 49 tests passed in 3 files. Core 
 Session checkpoint: the 9 protocol and lifecycle tests passed, including duplicate commands, stale documents, hidden tabs, disabled targets, missing indicators and synthetic input rejection.
 
 Popup checkpoint: 70 tests, both manifests and builds, type checking, lint and strict web-ext passed locally before the real browser pass. The bundled lab opened with both temporary installations. Native Alt+Shift+O opened the action in both engines. The managed system Chromium instance did not expose a test endpoint. The dedicated Playwright distribution worked with its browser sandbox intact.
+
+Phase 3: 77 tests in 6 files, no failures. The new sequence tests used a simulated monotonic clock and checked exact action times and identities. Initial browser shortcut enumeration found empty Chrome bindings for Alt+Shift+A and Alt+Shift+T. Replacement defaults need runtime verification.

@@ -25,3 +25,7 @@ The GitHub repository became available. Verified SirOtter0/OpenClick is empty, p
 ## Phase 2 · Popup
 
 The first push to the private main branch succeeded and Actions run 50344678530 passed. Basic popup controls, three locales and the visible toolbar loaded in Firefox 162.0.1 and Chrome for Testing 160.0.8195.19 on Linux. An initial narrow Firefox popup clipped a repeat label, so the root now declares the intrinsic width. The next checkpoints exercise the connected editors, session flows and persistence.
+
+## Phase 3 · Ordered playback
+
+Sequence and target editors use the same validated instruction cursor as the engine. Verified nested repeats, per-step overrides, consecutive waits, stopping mid-cycle, infinite loops and a 2,000-step input. Clearing an idle marker now preserves the popup's document identity. Next: review the recorder and run cross-browser workflows.
