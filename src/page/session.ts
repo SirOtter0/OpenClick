@@ -300,6 +300,7 @@ export class PageSession {
       this.safe(() => {
         this.guard();
         recorder.capture(e, this.clock.now());
+        if (recorder.count === 1) this.overlay.enableSave(true);
         this.overlay.label(
           recorder.full ? this.text.full : this.text.record + ' · ' + recorder.count,
         );

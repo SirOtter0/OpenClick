@@ -210,6 +210,19 @@ describe('popup, actual coordinator and simulated WebExtension transport', () =>
     await click('.list-row .delete');
     expect(saved().sequence.steps).toEqual([]);
   });
+  it('offers cancel while recording and only enables save after an accepted click', async () => {
+    app.dispose();
+    env.status.tool = 'record';
+    await open();
+    expect(node('#finish-recording').disabled).toBe(true);
+    expect(node('footer .solid-danger').disabled).toBe(false);
+    env.status.recorded = 1;
+    app.dispose();
+    await open();
+    expect(node('#finish-recording').disabled).toBe(false);
+    await click('#finish-recording');
+    expect(env.frames.at(-1)?.action.op).toBe('finish');
+  });
   it('switches between macro and sequence targets and edits a macro without changing the base track', async () => {
     const target = newTarget({ kind: 'point', x: 9, y: 11 });
     const id = uid();

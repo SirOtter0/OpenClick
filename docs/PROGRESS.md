@@ -75,3 +75,7 @@ Added an installed-browser check for strict page policies, a disabled target, an
 ## Phase 9 · Archive workflow
 
 Verify run 50404580751 passed on private main at 8e2bd6d. Added an explicit source allowlist, build instructions, local license notices and a platform-specific dependency inventory with all 16 direct and 499 installed versions. The 128px store icon has a 96px drawing and 16px transparent margins. The two candidate packages and source archive passed byte-for-byte extraction checks. All four checksums including the inventory verified locally. Full rebuild and final package checks remain.
+
+## Phase 8 · Empty recording controls
+
+Save remains unavailable on both the page and popup until the recorder accepts the first click. Cancel stays accessible, the toolbar status has a live semantic role and the popup test covers both states. All nine popup integration cases and type checking passed. Enabled ESLint unknown-global checks for the JavaScript tools and fixtures.

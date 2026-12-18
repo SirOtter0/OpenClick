@@ -219,7 +219,12 @@ export function controls(app: Popup) {
   const actions = toolActive
     ? group(
         ...(s.tool === 'record'
-          ? [btn(t('saveRecording'), () => app.act({ op: 'finish' }), 'primary')]
+          ? [
+              identify(
+                'finish-recording',
+                btn(t('saveRecording'), () => app.act({ op: 'finish' }), 'primary'),
+              ),
+            ]
           : []),
         btn(t('cancel'), () => app.act({ op: 'stop' }), 'solid-danger'),
       )
@@ -297,6 +302,8 @@ export function patchStats(app: Popup) {
     bar.hidden = progress === null || !running;
     bar.value = progress ?? 0;
   }
+  const finish = byId('finish-recording');
+  if (finish instanceof HTMLButtonElement) finish.disabled = !status?.recorded;
   const info = byId('run-info');
   if (info) {
     const message =

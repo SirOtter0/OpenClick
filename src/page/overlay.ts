@@ -16,7 +16,8 @@ const css = `
   .rec strong:before{background:#ff6074;border-color:#ffd0d6;width:8px;height:8px}
   span{font-weight:500;color:#e3eafe;padding:0 5px}
   button{border:0;border-radius:9px;min-height:32px;padding:4px 11px;background:#303e60;color:#fff;cursor:pointer}
-  button:hover{filter:brightness(1.2)}
+  button:disabled{opacity:.55;cursor:default}
+  button:hover:not(:disabled){filter:brightness(1.2)}
   button:focus-visible{outline:3px solid #a9d2ff;outline-offset:1px}
   .main{background:#2456db}
   .stop{background:#bd2747}
@@ -132,6 +133,7 @@ export class Overlay {
     const brand = document.createElement('strong');
     brand.textContent = 'OpenClick';
     this.text = document.createElement('span');
+    this.text.setAttribute('role', 'status');
     this.text.textContent = label;
     const move = button({
       label: '↕',
@@ -143,6 +145,11 @@ export class Overlay {
     move.setAttribute('aria-label', moveLabel);
     move.title = moveLabel;
     this.bar.replaceChildren(brand, this.text, ...buttons.map(button), move);
+    if (recording) this.enableSave(false);
+  }
+  enableSave(ready: boolean) {
+    const save = this.bar?.querySelector<HTMLButtonElement>('.main');
+    if (save) save.disabled = !ready;
   }
   label(text: string) {
     if (this.text && this.text.textContent !== text) this.text.textContent = text;
