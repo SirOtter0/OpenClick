@@ -276,6 +276,30 @@ describe('monotonic scheduling', () => {
     fire?.();
     expect(spy).toHaveBeenCalledOnce();
   });
+  it('does not request an immediate task for a sub-millisecond remainder', () => {
+    const clock = new FakeClock();
+    const scheduler = new Scheduler(clock);
+    const fire = vi.fn();
+    clock.time = 7.6;
+    scheduler.at(8, fire);
+    expect([...clock.pending.values()]).toEqual([8.6]);
+    clock.advance(0.39);
+    expect(fire).not.toHaveBeenCalled();
+    clock.advance(1);
+    expect(fire).toHaveBeenCalledOnce();
+  });
+  it('keeps long delays on one cancellable native timer', () => {
+    vi.useFakeTimers();
+    const postTask = vi.fn(async () => {});
+    const clock = pageClock({ scheduler: { postTask } });
+    const run = vi.fn();
+    clock.after(4, run);
+    const cancel = clock.after(15, run);
+    cancel();
+    vi.advanceTimersByTime(40);
+    expect(postTask).not.toHaveBeenCalled();
+    expect(run).toHaveBeenCalledOnce();
+  });
   it('uses a cancellable fallback if delayed tasks are unavailable', async () => {
     vi.useFakeTimers();
     const spy = vi.fn();
@@ -286,7 +310,7 @@ describe('monotonic scheduling', () => {
         },
       },
     });
-    clock.after(10, spy);
+    clock.after(2, spy);
     await vi.advanceTimersByTimeAsync(20);
     expect(spy).toHaveBeenCalledOnce();
     const cancel = pageClock({
@@ -295,7 +319,7 @@ describe('monotonic scheduling', () => {
           throw new Error();
         },
       },
-    }).after(20, spy);
+    }).after(3, spy);
     cancel();
     await vi.advanceTimersByTimeAsync(50);
     expect(spy).toHaveBeenCalledOnce();

@@ -3,10 +3,13 @@ import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { gzipSync } from 'node:zlib';
 import os from 'node:os';
+import path from 'node:path';
+import { upload } from './transfers.mjs';
 import { launch, screenshot, key, delay, until } from './driver.mjs';
 import {
   bindings,
   choose,
+  addElement,
   popup,
   rate,
   waitClicks,
@@ -17,6 +20,10 @@ import {
 import { measure, distribution } from './metrics.mjs';
 
 const [, , family, mode = 'matrix'] = process.argv;
+assert(
+  ['pilot', 'matrix', 'soak', 'scenarios', 'timers', 'tracks'].includes(mode),
+  'benchmark mode',
+);
 const pilot = mode === 'pilot';
 const d = await launch(family);
 const keys = bindings(d);
@@ -86,25 +93,49 @@ async function trial(tag, cps, rep, duration) {
   await d.page('window.lab.reset()');
   key(keys.toggle);
   await waitClicks(d);
-  if (tag === 'popup') await popup(d);
+  if (tag === 'popup') {
+    await popup(d);
+    // Keep popup opening and closing out of the measured interval.
+    await d.page('lab.reset()');
+  }
   const end = measure(d.pid);
   await delay(duration);
   const resources = end();
+  const boundary = tag === 'popup' ? await d.page('lab.state.times.length') : undefined;
   if (tag === 'popup') await dismiss(d);
   key('Escape');
   await stopped(d);
   const sample = await d.page(
-    '(({times,esc,teardown,a,b,aux,double,hidden})=>({times,esc,teardown,a,b,aux,double,hidden}))(lab.state)',
+    '(({times,esc,teardown,a,b,aux,right,double,hidden})=>({times,esc,teardown,a,b,aux,right,double,hidden}))(lab.state)',
   );
   const { times, esc, teardown, ...rest } = sample;
   assert(esc !== null && teardown !== null, 'ESC was delivered');
   assert(times.at(-1) <= esc, 'no events after Escape');
   assert.equal(rest.hidden, 0);
-  const observed = tag === 'double' ? times.filter((_, index) => !(index % 2)) : times;
+  const windowed = times.slice(0, boundary);
+  const observed = tag === 'double' ? windowed.filter((_, index) => !(index % 2)) : windowed;
+  if (tag === 'right' || tag === 'middle') {
+    assert.equal(rest.aux, observed.length);
+    assert.equal(rest.right, tag === 'right' ? rest.aux : 0);
+  }
+  if (tag === 'double') assert.equal(rest.double, observed.length);
+  if (tag === 'multi' || tag === 'track') {
+    const order = await d.page('lab.state.order');
+    assert(
+      order.every((id, i) => id === (i % 2 ? 'b' : 'a')),
+      'alternating order',
+    );
+    assert(Math.abs(rest.a - rest.b) <= 1);
+    if (tag === 'track') assert(observed.length >= 2000, 'at least one full long cycle');
+  }
   const actual = (1000 * (observed.length - 1)) / (observed.at(-1) - observed[0]);
   if (tag === 'visible' && cps <= 50)
     assert(Math.abs(actual / cps - 1) < 0.25, 'configured speed did not match');
-  store(tag, cps, rep, observed, resources, { ...rest, teardownMs: +(teardown - esc).toFixed(3) });
+  store(tag, cps, rep, observed, resources, {
+    ...rest,
+    duration,
+    teardownMs: +(teardown - esc).toFixed(3),
+  });
 }
 async function matrix() {
   await d.authorize();
@@ -153,6 +184,54 @@ async function stress() {
   meta.hidden = { before, after, restored, duration: 4000 };
   key(keys.stop);
   await stopped(d);
+  await tracks();
+}
+async function tracks() {
+  await d.page('lab.reset()');
+  await addElement(d);
+  for (let i = 1; i <= 3; i++) await trial('multi', 100, i, 4000);
+  const points = await d.page(`['a','b'].map(id=>{
+    const r=document.getElementById(id).getBoundingClientRect();
+    return {kind:'point',x:Math.round(r.left+r.width/2+scrollX),y:Math.round(r.top+r.height/2+scrollY)};
+  })`);
+  const targets = points.map((spec, i) => ({
+    spec,
+    id: (i ? 'b' : 'a').repeat(24),
+    button: null,
+    intervalMs: null,
+  }));
+  const steps = Array.from({ length: 2000 }, (_, i) => ({
+    kind: 'click',
+    targetId: targets[i % 2].id,
+    repeat: 1,
+    button: null,
+    intervalMs: null,
+  }));
+  const fixture = {
+    format: 'OpenClick',
+    schema: 1,
+    profile: {
+      id: '9'.repeat(24),
+      name: 'Long sequence',
+      mode: 'sequence',
+      intervalMs: 5,
+      unit: 'cps',
+      button: 'left',
+      limit: { kind: 'infinite' },
+      delayMs: 0,
+      pick: 'point',
+      markers: true,
+      targets,
+      sequence: { steps, loops: 0 },
+      macros: [],
+      macroId: null,
+    },
+  };
+  const source = path.join(d.downloads, 'long.json');
+  writeFileSync(source, JSON.stringify(fixture));
+  await upload(d, source, 1);
+  // Inspectable count check prevents a failed import from becoming a timing result.
+  for (let i = 1; i <= 3; i++) await trial('track', 200, i, 14500);
 }
 async function soak() {
   await d.authorize();
@@ -165,7 +244,12 @@ try {
   if (mode === 'timers') await primitive();
   else if (mode === 'scenarios') await stress();
   else if (mode === 'soak') await soak();
-  else await matrix();
+  else if (mode === 'tracks') {
+    await d.authorize();
+    await choose(d);
+    await rate(d, 100);
+    await tracks();
+  } else await matrix();
 } catch (error) {
   screenshot(family + '-bench-failure');
   throw error;

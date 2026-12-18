@@ -25,6 +25,9 @@ export function pageClock(
   return {
     now: timeoutClock.now,
     after(ms, run) {
+      // At and above the 4 ms nesting threshold, ordinary timers are cheap
+      // and avoid the coalescing of long task delays seen in Chromium.
+      if (ms >= 4) return timeoutClock.after(ms, run);
       const abort = new AbortController();
       let fallback: Cancel | undefined;
       let started = false;
@@ -67,10 +70,12 @@ export class Scheduler {
       if (epoch !== this.generation) return;
       this.cancel = undefined;
       const left = deadline - this.clock.now();
-      if (left > 0) this.cancel = this.clock.after(Math.max(1, Math.floor(left)), wake);
+      if (left > 0) this.cancel = this.clock.after(Math.max(1, Math.round(left)), wake);
       else run();
     };
-    this.cancel = this.clock.after(Math.max(0, Math.floor(deadline - this.clock.now())), wake);
+    const left = deadline - this.clock.now();
+    // Never queue a redundant immediate callback for a future fractional deadline.
+    this.cancel = this.clock.after(left > 0 ? Math.max(1, Math.round(left)) : 0, wake);
   }
 }
 

@@ -51,3 +51,7 @@ Native limited-run screenshots exposed clipped controls. A smaller rate card for
 Both temporary installations passed native cursor movement, exact count, duration, unlimited start, closing a running popup, pause, resume, stop, mixed targets, sequence editing, target replacement, cancellation, trusted macro recording and ordered replay. The real file choosers exported and restored the test profile in both browsers. Calibrating the theme pixel assertion revealed an ImageMagick canvas offset and an experiment with a viewport-relative root narrowed the native Chrome panel. Kept the explicit 394px root. Rechecking complete UI flows on the adjusted build.
 
 Chromium's worker actually stopped while the test continued receiving clicks. Both browsers handled tab switches, navigation, reload, tab close and repeated stop. A Chromium reload and a Firefox uninstall ended playback. Firefox's background lifetime was not directly observed.
+
+## Phase 6 · End-to-end pilot
+
+Both profiles received events at each of seven configured rates. Short, single-run pilots informed the new delay choice. They are separate from the final repeated results. Verified the new behavior with two more deterministic tests. Extended the scenario harness to ingest a 2,000-step sequence via the production JSON importer and check every observed target. Next measure the finished builds without other browser suites running.
