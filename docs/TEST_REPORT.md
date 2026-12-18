@@ -5,3 +5,5 @@ Initial environment inspection on 2026-12-18 found Debian 13 amd64, Node 24.22.3
 Phase 0: frozen install, formatting, ESLint, TypeScript, 3 localization checks, both WXT builds, manifest inspection and strict Mozilla lint passed. pnpm audit returned zero findings after dev tool overrides. These checks cover scaffolding only.
 
 Phase 1: strict compilation and ESLint passed. 49 tests passed in 3 files. Core line coverage at this checkpoint was 95%. Cases include early and late callbacks, cancellation, reentrancy, duplicate starts, invalid numbers, fractional conversion, bounded runtime, independent counter reset and cursor waiting.
+
+Session checkpoint: the 9 protocol and lifecycle tests passed, including duplicate commands, stale documents, hidden tabs, disabled targets, missing indicators and synthetic input rejection.

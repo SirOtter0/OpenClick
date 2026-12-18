@@ -1,0 +1,222 @@
+import { codes, LIMITS, problem, requireThat, Fault } from '../core/model';
+import type { ErrorCode, Library, Locale, Macro, Profile, TargetSpec } from '../core/model';
+import {
+  checkId,
+  checkLibrary,
+  checkMacro,
+  checkProfile,
+  checkSpec,
+  exact,
+  object,
+  oneOf,
+  range,
+} from '../core/validate';
+import type { Stamp } from '../core/library';
+import { states } from '../core/engine';
+import type { Snapshot } from '../core/engine';
+
+const tools = ['none', 'pick', 'record', 'review', 'saving'] as const;
+export type Tool = (typeof tools)[number];
+export interface Status {
+  stats: Snapshot;
+  tool: Tool;
+  recorded: number;
+  issue: ErrorCode | null;
+  documentId: string;
+}
+
+export type Control =
+  'start' | 'pause' | 'resume' | 'stop' | 'reset' | 'record' | 'finish' | 'status' | 'clear';
+export type Selection = {
+  op: 'pick';
+  kind: 'point' | 'element';
+  replace: string | null;
+  macroId: string | null;
+};
+export type Intent = { op: Control } | Selection;
+export type Ui =
+  | { type: 'open' | 'load' | 'recover' }
+  | { type: 'save'; data: Library }
+  | { type: 'control'; tabId: number; documentId: string; intent: Intent };
+export type Action =
+  | { op: 'status' | 'pause' | 'resume' | 'stop' | 'reset' | 'clear' | 'finish' }
+  | { op: 'start'; profile: Profile; locale: Locale }
+  | { op: 'record'; stamp: Stamp; locale: Locale }
+  | {
+      op: 'pick';
+      stamp: Stamp;
+      locale: Locale;
+      kind: 'point' | 'element';
+      replace: string | null;
+      markers: boolean;
+    };
+export type Report =
+  | { type: 'badge'; value: 'on' | 'off' | 'pause' | 'rec' | 'pick' | 'error' }
+  | { type: 'picked'; stamp: Stamp; spec: TargetSpec; replace: string | null }
+  | { type: 'recorded'; stamp: Stamp; macro: Macro };
+export interface Command {
+  channel: 'page';
+  id: string;
+  documentId: string | null;
+  action: Action;
+}
+export interface View {
+  tabId: number;
+  status: Status | null;
+  issue: ErrorCode | null;
+}
+export type Reply<T> = { ok: true; value: T } | { ok: false; error: ErrorCode };
+
+export async function respond<T>(fn: () => T | Promise<T>): Promise<Reply<T>> {
+  try {
+    return { ok: true, value: await fn() };
+  } catch (error) {
+    return { ok: false, error: problem(error) };
+  }
+}
+export function unwrap(raw: unknown): unknown {
+  object(raw);
+  if (raw.ok === false) {
+    exact(raw, 'ok error');
+    oneOf(raw.error, codes);
+    throw new Fault(raw.error);
+  }
+  exact(raw, 'ok value');
+  requireThat(raw.ok === true);
+  return raw.value;
+}
+function maybeId(id: unknown) {
+  if (id !== null) checkId(id);
+}
+function maybeIssue(issue: unknown) {
+  if (issue !== null) oneOf(issue, codes);
+}
+function stamp(value: unknown) {
+  exact(value, 'revision profileId macroId');
+  range(value.revision, 0, Number.MAX_SAFE_INTEGER, true);
+  checkId(value.profileId);
+  maybeId(value.macroId);
+}
+function pick(raw: Record<string, unknown>) {
+  oneOf(raw.kind, ['point', 'element']);
+  maybeId(raw.replace);
+}
+export function checkUi(value: unknown): asserts value is Ui {
+  object(value);
+  switch (value.type) {
+    case 'open':
+    case 'recover':
+    case 'load':
+      exact(value, 'type');
+      break;
+    case 'save':
+      exact(value, 'type data');
+      checkLibrary(value.data);
+      break;
+    case 'control': {
+      exact(value, 'type tabId documentId intent');
+      range(value.tabId, 0, Number.MAX_SAFE_INTEGER, true);
+      checkId(value.documentId);
+      const intent = value.intent;
+      object(intent);
+      if (intent.op === 'pick') {
+        exact(intent, 'op kind replace macroId');
+        pick(intent);
+        maybeId(intent.macroId);
+      } else {
+        exact(intent, 'op');
+        oneOf(intent.op, [
+          'start',
+          'pause',
+          'resume',
+          'stop',
+          'reset',
+          'clear',
+          'record',
+          'finish',
+          'status',
+        ]);
+      }
+      break;
+    }
+    default:
+      throw new Fault('invalid');
+  }
+}
+export function checkCommand(raw: unknown): asserts raw is Command {
+  exact(raw, 'channel id documentId action');
+  requireThat(raw.channel === 'page');
+  checkId(raw.id);
+  maybeId(raw.documentId);
+  const a = raw.action;
+  object(a);
+  requireThat(raw.documentId !== null || a.op === 'status' || a.op === 'stop' || a.op === 'clear');
+  switch (a.op) {
+    case 'start':
+      exact(a, 'op profile locale');
+      checkProfile(a.profile);
+      break;
+    case 'pick':
+      exact(a, 'op stamp locale kind replace markers');
+      pick(a);
+      stamp(a.stamp);
+      requireThat(typeof a.markers === 'boolean');
+      break;
+    case 'record':
+      exact(a, 'op stamp locale');
+      stamp(a.stamp);
+      break;
+    default:
+      exact(a, 'op');
+      oneOf(a.op, ['status', 'pause', 'resume', 'stop', 'reset', 'clear', 'finish']);
+      return;
+  }
+  oneOf(a.locale, ['en', 'es', 'ca']);
+}
+export function checkReport(value: unknown): asserts value is Report {
+  object(value);
+  switch (value.type) {
+    case 'badge':
+      exact(value, 'type value');
+      oneOf(value.value, ['on', 'off', 'pause', 'rec', 'pick', 'error']);
+      break;
+    case 'picked':
+      exact(value, 'type stamp spec replace');
+      stamp(value.stamp);
+      checkSpec(value.spec);
+      maybeId(value.replace);
+      break;
+    case 'recorded':
+      exact(value, 'type stamp macro');
+      stamp(value.stamp);
+      checkMacro(value.macro);
+      break;
+    default:
+      throw new Fault('invalid');
+  }
+}
+export function checkStatus(value: unknown): asserts value is Status {
+  exact(value, 'tool stats recorded issue documentId');
+  oneOf(value.tool, tools);
+  range(value.recorded, 0, LIMITS.steps, true);
+  maybeIssue(value.issue);
+  checkId(value.documentId);
+  const s = value.stats;
+  const counters = 'actions events runActions actionIndex actionCount repetition loops';
+  const times =
+    'requestedCps elapsedMs runElapsedMs remainingDelayMs meanLagMs maxLagMs effectiveCps';
+  exact(s, `state mode error awaiting progress ${counters} ${times}`);
+  oneOf(s.state, states);
+  oneOf(s.mode, ['click', 'sequence', 'macro']);
+  maybeIssue(s.error);
+  requireThat(typeof s.awaiting === 'boolean');
+  if (s.progress !== null) range(s.progress, 0, 1);
+  for (const name of counters.split(' ')) range(s[name], 0, Number.MAX_SAFE_INTEGER, true);
+  for (const name of times.split(' ')) range(s[name], 0, Number.MAX_SAFE_INTEGER);
+}
+export function checkView(value: unknown): asserts value is View {
+  exact(value, 'tabId status issue');
+  range(value.tabId, 0, Number.MAX_SAFE_INTEGER, true);
+  if (value.status !== null) checkStatus(value.status);
+  maybeIssue(value.issue);
+}

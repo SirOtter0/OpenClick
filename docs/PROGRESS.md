@@ -17,3 +17,7 @@ Implemented strict bounded model and validation, fractional CPS conversion, acti
 ## Phase 2 · Targets and event dispatch
 
 The page resolver uses document points, viewport cursor positions and weak node references. A structural address restored in another document requires visual confirmation. Removed, covered, hidden or disabled nodes fail closed. Dispatch emits untrusted pointer, mouse, click, auxiliary, context-menu and double-click events. Twelve DOM tests passed including replacement and cancellation. Next: connect the page, background and popup.
+
+## Phase 2 · Document sessions
+
+The GitHub repository became available. Verified SirOtter0/OpenClick is empty, private and writable. The coordinator, local storage transaction queue, typed protocol, per-document session, visible controls and recorder plumbing are connected. Storage and recording still need editor workflows and real browser checks. The popup is next.

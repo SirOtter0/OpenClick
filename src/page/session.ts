@@ -1,0 +1,464 @@
+import { ClickEngine } from '../core/engine';
+import type { State } from '../core/engine';
+import { pageClock } from '../core/clock';
+import type { Clock } from '../core/clock';
+import { compile } from '../core/program';
+import { Fault, problem, requireThat, uid } from '../core/model';
+import type { ErrorCode, Locale, Target, TargetSpec } from '../core/model';
+import { pageText } from '../i18n/page';
+import type { Action, Command, Report, Status, Tool } from '../platform/protocol';
+import { Overlay } from './overlay';
+import { Resolver, pointAt } from './targets';
+import type { Position } from './targets';
+import { dispatchClick } from './dispatch';
+import { Recorder } from './recorder';
+
+type Pick = Extract<Action, { op: 'pick' }>;
+type RecordAction = Extract<Action, { op: 'record' }>;
+type Badge = Extract<Report, { type: 'badge' }>['value'];
+interface Bridge {
+  notify: (report: Report) => Promise<void>;
+  valid: () => boolean;
+}
+
+function programTargets(profile: Extract<Action, { op: 'start' }>['profile']): Target[] {
+  const targets = new Map<string, Target>();
+  for (const item of compile(profile).instructions)
+    if (item.kind === 'click') targets.set(item.target.id, item.target);
+  return [...targets.values()];
+}
+
+export class PageSession {
+  private readonly overlay = new Overlay(() => this.lostIndicator());
+  private readonly resolver = new Resolver(this.overlay.owns);
+  private readonly engine: ClickEngine;
+  private readonly seen = new Set<string>();
+  private readonly listeners = new AbortController();
+  private documentId = uid();
+  private href = location.href;
+  private tool: Tool = 'none';
+  private locale: Locale = 'en';
+  private pick: Pick | undefined;
+  private recording: { recorder: Recorder; action: RecordAction } | undefined;
+  private issue: ErrorCode | null = null;
+  private lastMark = 0;
+  private marks = false;
+  private watch: ReturnType<typeof setInterval> | undefined;
+  private track: Target[] = [];
+  private epoch = 0;
+  private disposed = false;
+
+  constructor(
+    private readonly bridge: Bridge,
+    private readonly clock: Clock = pageClock(),
+  ) {
+    this.engine = new ClickEngine(
+      clock,
+      (action) => {
+        this.guard();
+        const hit = this.resolver.resolve(action.target.spec);
+        const sent = dispatchClick(
+          hit,
+          action.button,
+          () => this.engine.active && location.href === this.href && !document.hidden,
+        );
+        if (this.marks && this.clock.now() - this.lastMark >= 100) {
+          this.lastMark = this.clock.now();
+          this.overlay.mark([hit]);
+        }
+        if (location.href !== this.href) this.navigated();
+        return sent;
+      },
+      (state) => this.changed(state),
+    );
+  }
+  bind() {
+    const options = { capture: true, signal: this.listeners.signal };
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        if (
+          e.isTrusted &&
+          e.key === 'Escape' &&
+          (this.tool !== 'none' || this.engine.active || this.issue)
+        ) {
+          this.halt();
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        }
+      },
+      options,
+    );
+    window.addEventListener('pointermove', this.move, { ...options, passive: true });
+    for (const name of [
+      'pointerdown',
+      'mousedown',
+      'mouseup',
+      'pointerup',
+      'click',
+      'auxclick',
+      'contextmenu',
+    ]) {
+      window.addEventListener(name, this.mouse, options);
+    }
+    document.addEventListener(
+      'visibilitychange',
+      () => {
+        if (!document.hidden) return;
+        if (this.tool !== 'none') this.halt();
+        else this.engine.pause();
+      },
+      options,
+    );
+    window.addEventListener('pagehide', this.navigated, options);
+    window.addEventListener('popstate', this.navigated, options);
+    window.addEventListener('hashchange', this.navigated, options);
+  }
+
+  private guard() {
+    requireThat(!this.disposed && this.bridge.valid(), 'disconnected');
+    requireThat(!document.hidden, 'inactive');
+    requireThat(location.href === this.href, 'navigation');
+    requireThat(this.overlay.connected, 'indicator');
+  }
+  private navigated = () => {
+    this.halt();
+    this.href = location.href;
+    this.documentId = uid();
+    this.resolver.clearPointer();
+  };
+  private watchdog() {
+    if (this.watch !== undefined) clearInterval(this.watch);
+    this.watch = undefined;
+    if (this.disposed || (!this.engine.active && this.tool === 'none' && !this.overlay.connected))
+      return;
+    // A long wait may outlive an extension update. No worker heartbeat needed.
+    this.watch = setInterval(() => {
+      if (!this.bridge.valid()) {
+        this.dispose();
+        return;
+      }
+      if (this.href !== location.href) this.navigated();
+      else if (!this.overlay.connected) this.lostIndicator();
+      else if (this.engine.active) this.label();
+    }, 1000);
+  }
+  dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.listeners.abort();
+    this.halt();
+  }
+  private lostIndicator() {
+    if (!this.engine.active && this.tool === 'none') return;
+    this.halt();
+    this.issue = 'indicator';
+    this.badge('error');
+  }
+  private get text() {
+    return pageText[this.locale];
+  }
+  private badge(value: Badge) {
+    if (!this.disposed) void this.bridge.notify({ type: 'badge', value }).catch(() => {});
+  }
+
+  private label() {
+    const s = this.engine.snapshot();
+    this.overlay.label(
+      s.state === 'PAUSED'
+        ? this.text.paused
+        : s.awaiting
+          ? this.text.move
+          : s.remainingDelayMs > 0
+            ? this.text.delay
+            : this.text.running,
+    );
+  }
+  private changed(state: State) {
+    if (state === 'STOPPING') return;
+    if (state === 'RUNNING' || state === 'PAUSED') {
+      const paused = state === 'PAUSED';
+      this.overlay.show(
+        '',
+        [
+          {
+            label: paused ? this.text.resume : this.text.pause,
+            run: () => this.safe(() => (paused ? this.resume() : this.engine.pause())),
+          },
+          { label: this.text.stop, kind: 'stop', run: () => this.halt() },
+        ],
+        this.text.moveBar,
+      );
+      this.label();
+      this.badge(paused ? 'pause' : 'on');
+    } else {
+      this.overlay.clear();
+      this.track = [];
+      this.badge(state === 'ERROR' ? 'error' : 'off');
+      if (state === 'ERROR' && this.bridge.valid()) this.errorBar();
+    }
+    this.watchdog();
+  }
+  private errorBar() {
+    this.overlay.show(
+      this.text.error,
+      [{ label: this.text.dismiss, run: () => this.halt() }],
+      this.text.moveBar,
+    );
+  }
+
+  private safe(fn: () => void) {
+    try {
+      fn();
+    } catch (e) {
+      this.fail(problem(e));
+    }
+  }
+  private fail(code: ErrorCode) {
+    this.halt();
+    this.issue = code;
+    this.badge('error');
+    if (this.bridge.valid()) this.errorBar();
+    this.watchdog();
+  }
+  private halt() {
+    this.epoch++;
+    this.engine.stop();
+    this.recording?.recorder.discard();
+    this.pick = undefined;
+    this.recording = undefined;
+    this.track = [];
+    this.tool = 'none';
+    this.issue = null;
+    this.overlay.clear();
+    this.badge('off');
+    this.watchdog();
+  }
+
+  private move = (e: PointerEvent) => {
+    if (!e.isTrusted || (e.target instanceof Element && this.overlay.owns(e.target))) return;
+    const point = { x: e.clientX, y: e.clientY };
+    this.resolver.move(point);
+    this.engine.cursorReady();
+    if (this.pick) {
+      try {
+        const hit = this.resolver.hit(point);
+        this.overlay.mark(
+          [point],
+          this.pick.kind === 'element' ? hit.node.getBoundingClientRect() : undefined,
+        );
+      } catch {
+        this.overlay.mark([]);
+      }
+    }
+  };
+
+  private mouse = (e: Event) => {
+    if (
+      !e.isTrusted ||
+      !(e instanceof MouseEvent) ||
+      (e.target instanceof Element && this.overlay.owns(e.target))
+    )
+      return;
+    if (this.pick) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const config = this.pick;
+      if (e.type === 'click' && e.button === 0)
+        this.safe(() => {
+          this.guard();
+          const hit = this.resolver.hit({ x: e.clientX, y: e.clientY });
+          const spec = config.kind === 'point' ? pointAt(hit) : this.resolver.identify(hit);
+          this.pick = undefined;
+          this.commit(
+            { type: 'picked', stamp: config.stamp, spec, replace: config.replace },
+            config.markers ? spec : undefined,
+          );
+        });
+    } else if (
+      this.recording &&
+      this.tool === 'record' &&
+      (e.type === 'click' || e.type === 'auxclick')
+    ) {
+      const { recorder } = this.recording;
+      this.safe(() => {
+        this.guard();
+        recorder.capture(e, this.clock.now());
+        this.overlay.label(
+          recorder.full ? this.text.full : this.text.record + ' · ' + recorder.count,
+        );
+      });
+    }
+  };
+
+  private commit(report: Report, spec?: TargetSpec) {
+    const epoch = this.epoch;
+    this.tool = 'saving';
+    this.overlay.show(this.text.saving, [], this.text.moveBar);
+    void this.bridge
+      .notify(report)
+      .then(() => {
+        if (epoch !== this.epoch) return;
+        this.recording = undefined;
+        this.halt();
+        if (spec) {
+          this.overlay.mark([]);
+          this.overlay.hideBar();
+          this.overlay.follow(() => {
+            try {
+              this.overlay.mark([this.resolver.resolve(spec)]);
+            } catch {
+              this.overlay.mark([]);
+            }
+          });
+        }
+      })
+      .catch((e) => {
+        if (epoch === this.epoch) this.fail(problem(e));
+      });
+  }
+
+  private resume() {
+    this.guard();
+    this.engine.resume();
+  }
+
+  private review(targets: Target[]): boolean {
+    const review = this.resolver.review(targets);
+    if (!review) return false;
+    this.tool = 'review';
+    this.overlay.show(
+      this.text.review,
+      [
+        {
+          label: this.text.confirm,
+          kind: 'main',
+          run: () =>
+            this.safe(() => {
+              this.guard();
+              review.accept();
+              this.halt();
+            }),
+        },
+        { label: this.text.cancel, run: () => this.halt() },
+      ],
+      this.text.moveBar,
+    );
+    const layout = () => {
+      const hits: Position[] = [];
+      for (const hit of review.hits) {
+        const rect = hit.node.getBoundingClientRect();
+        hits.push({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+      }
+      this.overlay.mark(hits);
+    };
+    layout();
+    this.overlay.follow(layout);
+    this.badge('pick');
+    this.watchdog();
+    return true;
+  }
+
+  private finish() {
+    const r = this.recording;
+    requireThat(this.tool === 'record' && r, 'empty');
+    this.guard();
+    const macro = r.recorder.save(
+      this.text.macro + ' ' + new Date().toLocaleTimeString(this.locale),
+    );
+    this.commit({ type: 'recorded', stamp: r.action.stamp, macro });
+  }
+
+  private begin(action: Extract<Action, { op: 'start' | 'pick' | 'record' }>) {
+    requireThat(!this.engine.active && this.tool === 'none', 'busy');
+    requireThat(!document.hidden, 'inactive');
+    this.halt();
+    this.locale = action.locale;
+    this.href = location.href;
+    if (action.op === 'start') {
+      const targets = programTargets(action.profile);
+      if (this.review(targets)) return;
+      this.track = targets;
+      this.marks = action.profile.markers;
+      const wait = !this.resolver.hasPointer && this.track.some((t) => t.spec.kind === 'cursor');
+      this.engine.start(action.profile, wait);
+    } else if (action.op === 'pick') {
+      this.tool = 'pick';
+      this.pick = action;
+      this.overlay.show(
+        this.text[action.kind],
+        [{ label: this.text.cancel, run: () => this.halt() }],
+        this.text.moveBar,
+      );
+      this.badge('pick');
+    } else {
+      this.tool = 'record';
+      this.recording = { recorder: new Recorder(this.resolver), action };
+      this.overlay.show(
+        this.text.record + ' · 0',
+        [
+          { label: this.text.finish, run: () => this.safe(() => this.finish()), kind: 'main' },
+          { label: this.text.cancel, run: () => this.halt() },
+        ],
+        this.text.moveBar,
+        true,
+      );
+      this.badge('rec');
+    }
+    this.watchdog();
+  }
+
+  status(): Status {
+    const stats = this.engine.snapshot();
+    return {
+      documentId: this.documentId,
+      stats,
+      issue: this.issue ?? stats.error,
+      tool: this.tool,
+      recorded: this.recording?.recorder.count ?? 0,
+    };
+  }
+
+  run(message: Command): Status {
+    requireThat(!this.disposed, 'disconnected');
+    if (location.href !== this.href) this.navigated();
+    const { id, action, documentId } = message;
+    requireThat(documentId === null || documentId === this.documentId, 'navigation');
+    if (this.seen.has(id)) return this.status();
+    if (this.seen.size >= 128) {
+      const first = this.seen.values().next().value;
+      if (first) this.seen.delete(first);
+    }
+    this.seen.add(id);
+    switch (action.op) {
+      case 'start':
+      case 'pick':
+      case 'record':
+        this.begin(action);
+        break;
+      case 'resume':
+        this.resume();
+        break;
+      case 'pause':
+        this.engine.pause();
+        break;
+      case 'stop':
+        this.halt();
+        break;
+      case 'clear':
+        this.navigated();
+        break;
+      case 'reset':
+        this.engine.reset();
+        break;
+      case 'finish':
+        this.finish();
+        break;
+      case 'status':
+        break;
+      default:
+        throw new Fault('invalid');
+    }
+    return this.status();
+  }
+}

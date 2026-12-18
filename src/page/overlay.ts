@@ -1,0 +1,180 @@
+import type { Position } from './targets';
+
+interface Button {
+  label: string;
+  run: () => void;
+  kind?: 'stop' | 'main';
+}
+
+const css = `
+  :host{color-scheme:light}
+  *{box-sizing:border-box;font:600 13px/1.35 system-ui,sans-serif;letter-spacing:normal}
+  section{pointer-events:auto;background:#111b36;color:#fff;box-shadow:0 6px 26px #0e143447,0 0 0 1px #ffffff3d;
+    border-radius:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;padding:7px;max-width:calc(100vw - 24px)}
+  strong{padding:0 3px 0 7px;font-size:14px;display:flex;align-items:center;gap:6px}
+  strong:before{content:'';border:3px solid #6c9dff;border-right-color:transparent;width:10px;height:10px;border-radius:50%;transform:rotate(35deg)}
+  .rec strong:before{background:#ff6074;border-color:#ffd0d6;width:8px;height:8px}
+  span{font-weight:500;color:#e3eafe;padding:0 5px}
+  button{border:0;border-radius:9px;min-height:32px;padding:4px 11px;background:#303e60;color:#fff;cursor:pointer}
+  button:hover{filter:brightness(1.2)}
+  button:focus-visible{outline:3px solid #a9d2ff;outline-offset:1px}
+  .main{background:#2456db}
+  .stop{background:#bd2747}
+  i{position:fixed;pointer-events:none;transform:translate(-50%,-50%);display:grid;place-items:center;
+    width:24px;height:24px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #1955ec,0 1px 9px #0c173c77;
+    background:#1648cbe8;color:white;font:700 11px/1 system-ui,sans-serif;}
+  i:empty{background:#3167ff33;width:20px;height:20px}
+  i:empty:after{content:'';width:5px;height:5px;background:#fff;border-radius:50%;box-shadow:0 0 0 1px #1648cb}
+  .box{pointer-events:none;position:fixed;border-radius:4px;box-shadow:inset 0 0 0 2px #1a5bfc,0 0 0 1px #fff;background:#2666ff19;}
+`;
+function button({ label, run, kind }: Button) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = label;
+  b.className = kind ?? '';
+  b.addEventListener('click', (e) => {
+    if (e.isTrusted) {
+      e.stopPropagation();
+      run();
+    }
+  });
+  return b;
+}
+
+export class Overlay {
+  private host: HTMLElement | undefined;
+  private bar: HTMLElement | undefined;
+  private layer: HTMLElement | undefined;
+  private text: HTMLElement | undefined;
+  private top = false;
+  private frame: number | undefined;
+  private layout: (() => void) | undefined;
+  private observer: MutationObserver | undefined;
+  constructor(private readonly lost: () => void) {}
+  owns = (node: Element) => node === this.host;
+  get connected() {
+    return Boolean(this.host?.isConnected && this.bar?.isConnected);
+  }
+
+  private mount() {
+    if (this.host?.isConnected) return;
+    const host = document.createElement('div');
+    this.host = host;
+    const rules = {
+      all: 'initial',
+      position: 'fixed',
+      display: 'block',
+      left: '0',
+      transform: 'none',
+      'z-index': '2147483647',
+      'pointer-events': 'none',
+      width: '100%',
+      height: 'auto',
+      visibility: 'visible',
+      opacity: '1',
+      direction: 'ltr',
+    };
+    for (const [key, value] of Object.entries(rules))
+      host.style.setProperty(key, value, 'important');
+    this.position();
+    const root = host.attachShadow({ mode: 'closed' });
+    const style = document.createElement('style');
+    style.textContent = css;
+    this.layer = document.createElement('div');
+    this.bar = document.createElement('section');
+    this.bar.style.margin = 'auto';
+    this.bar.style.width = 'max-content';
+    root.append(style, this.layer, this.bar);
+    document.documentElement.append(host);
+    this.observer = new MutationObserver(() => {
+      if (!host.isConnected || host.hidden || host.style.getPropertyValue('display') === 'none') {
+        this.clear();
+        this.lost();
+      }
+    });
+    this.observer.observe(document.documentElement, { childList: true });
+    this.observer.observe(host, { attributes: true });
+  }
+  private position() {
+    this.host?.style.setProperty('top', this.top ? '14px' : 'auto', 'important');
+    this.host?.style.setProperty('bottom', this.top ? 'auto' : '14px', 'important');
+  }
+  show(label: string, buttons: Button[], moveLabel: string, recording = false) {
+    this.mount();
+    if (!this.bar) return;
+    this.bar.style.display = 'flex';
+    this.bar.className = recording ? 'rec' : '';
+    const brand = document.createElement('strong');
+    brand.textContent = 'OpenClick';
+    this.text = document.createElement('span');
+    this.text.textContent = label;
+    const move = button({
+      label: '↕',
+      run: () => {
+        this.top = !this.top;
+        this.position();
+      },
+    });
+    move.setAttribute('aria-label', moveLabel);
+    move.title = moveLabel;
+    this.bar.replaceChildren(brand, this.text, ...buttons.map(button), move);
+  }
+  label(text: string) {
+    if (this.text) this.text.textContent = text;
+  }
+  hideBar() {
+    if (this.bar) {
+      this.bar.replaceChildren();
+      this.bar.style.display = 'none';
+    }
+    this.text = undefined;
+  }
+  mark(points: Position[], box?: DOMRect) {
+    this.mount();
+    if (!this.layer) return;
+    const dots = points.map(({ x, y }, i) => {
+      const dot = document.createElement('i');
+      if (points.length > 1) dot.textContent = String(i + 1);
+      dot.style.left = x + 'px';
+      dot.style.top = y + 'px';
+      return dot;
+    });
+    this.layer.replaceChildren(...dots);
+    if (box) {
+      const shape = document.createElement('div');
+      shape.className = 'box';
+      Object.assign(shape.style, {
+        left: box.left + 'px',
+        top: box.top + 'px',
+        width: box.width + 'px',
+        height: box.height + 'px',
+      });
+      this.layer.prepend(shape);
+    }
+  }
+
+  private redraw = () => {
+    if (this.frame !== undefined) return;
+    this.frame = requestAnimationFrame(() => {
+      this.frame = undefined;
+      this.layout?.();
+    });
+  };
+  follow(layout: () => void) {
+    this.layout = layout;
+    window.addEventListener('scroll', this.redraw, true);
+    window.addEventListener('resize', this.redraw);
+    this.redraw();
+  }
+  clear() {
+    this.observer?.disconnect();
+    this.observer = undefined;
+    if (this.frame !== undefined) cancelAnimationFrame(this.frame);
+    this.frame = undefined;
+    this.layout = undefined;
+    window.removeEventListener('scroll', this.redraw, true);
+    window.removeEventListener('resize', this.redraw);
+    this.host?.remove();
+    this.host = this.bar = this.text = this.layer = undefined;
+  }
+}

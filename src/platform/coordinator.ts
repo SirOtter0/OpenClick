@@ -1,0 +1,244 @@
+import { browser } from 'wxt/browser';
+import type { Browser } from 'wxt/browser';
+import { Fault, getActive, getMacro, LIMITS, problem, requireThat, uid } from '../core/model';
+import type { Profile } from '../core/model';
+import { exact } from '../core/validate';
+import { LibraryStore } from '../core/library';
+import { detect } from '../i18n/page';
+import { checkReport, checkStatus, checkUi, respond, unwrap } from './protocol';
+import type { Action, Command, Intent, Report, Status, Ui, View } from './protocol';
+
+const store = new LibraryStore({
+  read: async () => (await browser.storage.local.get('library')).library,
+  write: async (library) => browser.storage.local.set({ library }),
+});
+const installing = new Map<number, Promise<Status>>();
+const epochs = new Map<number, number>();
+
+async function active(): Promise<number> {
+  const [tab] = await browser.tabs.query({ active: true, lastFocusedWindow: true });
+  requireThat(tab?.id !== undefined && tab.id >= 0, 'inactive');
+  return tab.id;
+}
+
+async function send(tabId: number, documentId: string | null, action: Action): Promise<Status> {
+  const cmd: Command = { channel: 'page', documentId, action, id: uid() };
+  let raw: unknown;
+  try {
+    raw = await browser.tabs.sendMessage(tabId, cmd, { frameId: 0 });
+  } catch {
+    throw new Fault('disconnected');
+  }
+  requireThat(raw, 'disconnected');
+  const status = unwrap(raw);
+  checkStatus(status);
+  requireThat(documentId === null || documentId === status.documentId, 'navigation');
+  return status;
+}
+
+async function install(tabId: number): Promise<Status> {
+  try {
+    return await send(tabId, null, { op: 'status' });
+  } catch (error) {
+    if (problem(error) !== 'disconnected') throw error;
+  }
+  try {
+    requireThat((await active()) === tabId, 'inactive');
+    const injection = await browser.scripting.executeScript({
+      target: { tabId, frameIds: [0] },
+      files: ['/engine.js'],
+    });
+    requireThat(injection.length, 'restricted');
+  } catch {
+    throw new Fault('restricted');
+  }
+  return send(tabId, null, { op: 'status' });
+}
+
+function ensure(tabId: number) {
+  const prior = installing.get(tabId);
+  if (prior) return prior;
+  const job = install(tabId).finally(() => {
+    installing.delete(tabId);
+  });
+  installing.set(tabId, job);
+  return job;
+}
+
+async function open(): Promise<View> {
+  const tabId = await active();
+  try {
+    return { tabId, status: await ensure(tabId), issue: null };
+  } catch (error) {
+    return { tabId, status: null, issue: problem(error) };
+  }
+}
+
+// Only send the chosen program to the content script. Other profiles and
+// unrelated recordings stay in trusted extension contexts.
+function forPage(p: Profile): Profile {
+  const macro = p.mode === 'macro' ? getMacro(p) : undefined;
+  return {
+    ...p,
+    name: 'Run',
+    targets: macro ? [] : p.targets,
+    sequence: p.mode === 'sequence' ? p.sequence : { steps: [], loops: 1 },
+    macroId: macro?.id ?? null,
+    macros: macro ? [{ ...macro, name: 'Run' }] : [],
+  };
+}
+
+function epoch(tabId: number) {
+  return epochs.get(tabId) ?? 0;
+}
+function invalidate(tabId: number) {
+  epochs.set(tabId, epoch(tabId) + 1);
+}
+
+async function route(tabId: number, documentId: string, intent: Intent, initial = epoch(tabId)) {
+  if (intent.op === 'stop') {
+    invalidate(tabId);
+    return send(tabId, documentId, { op: 'stop' });
+  }
+  if (
+    intent.op === 'status' ||
+    intent.op === 'reset' ||
+    intent.op === 'pause' ||
+    intent.op === 'clear' ||
+    intent.op === 'finish'
+  )
+    return send(tabId, documentId, { op: intent.op });
+  const data = await store.read();
+  const p = getActive(data);
+  const locale = detect(data.language, browser.i18n.getUILanguage());
+  const stamp = { revision: data.revision, profileId: p.id, macroId: null };
+  let action: Action;
+  if (intent.op === 'pick') {
+    const track = intent.macroId === null ? p : p.macros.find((m) => m.id === intent.macroId);
+    requireThat(
+      track && (intent.replace === null || track.targets.some((t) => t.id === intent.replace)),
+      'conflict',
+    );
+    requireThat(intent.replace !== null || track.targets.length < LIMITS.targets, 'capacity');
+    action = {
+      op: 'pick',
+      stamp: { ...stamp, macroId: intent.macroId },
+      locale,
+      kind: intent.kind,
+      markers: p.markers,
+      replace: intent.replace,
+    };
+  } else if (intent.op === 'record') {
+    requireThat(p.macros.length < LIMITS.macros, 'capacity');
+    action = { op: 'record', locale, stamp };
+  } else if (intent.op === 'start') action = { op: 'start', profile: forPage(p), locale };
+  else action = { op: 'resume' };
+  requireThat(tabId === (await active()), 'inactive');
+  requireThat(epoch(tabId) === initial, 'cancelled');
+  return send(tabId, documentId, action);
+}
+
+async function ui(msg: Ui) {
+  switch (msg.type) {
+    case 'open':
+      return open();
+    case 'load':
+      return store.read();
+    case 'save':
+      return store.save(msg.data);
+    case 'recover':
+      return store.recover();
+    case 'control':
+      return route(msg.tabId, msg.documentId, msg.intent);
+  }
+}
+
+async function badge(tabId: number, value: Extract<Report, { type: 'badge' }>['value']) {
+  const text = { on: 'ON', pause: 'II', off: '', rec: 'REC', pick: '+', error: '!' }[value];
+  const color = value === 'error' || value === 'rec' ? '#bc1e3c' : '#1746c9';
+  await Promise.all([
+    browser.action.setBadgeBackgroundColor({ tabId, color }),
+    browser.action.setBadgeText({ tabId, text }),
+  ]);
+}
+async function fromPage(tabId: number, msg: Report) {
+  if (msg.type === 'badge') await badge(tabId, msg.value);
+  else if (msg.type === 'picked')
+    await store.capture(msg.stamp, { spec: msg.spec, replace: msg.replace });
+  else await store.capture(msg.stamp, { macro: msg.macro });
+  return null;
+}
+
+function receive(raw: unknown, sender: Browser.runtime.MessageSender) {
+  requireThat(sender.id === browser.runtime.id, 'restricted');
+  exact(raw, 'channel body');
+  if (raw.channel === 'ui') {
+    requireThat(sender.url === browser.runtime.getURL('/popup.html'), 'restricted');
+    checkUi(raw.body);
+    return ui(raw.body);
+  }
+  requireThat(
+    raw.channel === 'report' && sender.tab?.id !== undefined && sender.frameId === 0,
+    'restricted',
+  );
+  checkReport(raw.body);
+  return fromPage(sender.tab.id, raw.body);
+}
+
+async function shortcut(command: string, id?: number) {
+  const tabId = id ?? (await active());
+  if (command === 'stop') {
+    invalidate(tabId);
+    await send(tabId, null, { op: 'stop' }).catch(() => badge(tabId, 'off'));
+    return;
+  }
+  if (command !== 'toggle' && command !== 'pick') return;
+  const initial = epoch(tabId);
+  try {
+    const status = await ensure(tabId);
+    if (command === 'pick') {
+      const p = getActive(await store.read());
+      const primary = p.targets[0];
+      await route(
+        tabId,
+        status.documentId,
+        { op: 'pick', kind: p.pick, replace: primary?.id ?? null, macroId: null },
+        initial,
+      );
+    } else {
+      const op =
+        status.stats.state === 'RUNNING'
+          ? 'pause'
+          : status.stats.state === 'PAUSED'
+            ? 'resume'
+            : 'start';
+      await route(tabId, status.documentId, { op }, initial);
+    }
+  } catch (error) {
+    if (problem(error) !== 'cancelled') await badge(tabId, 'error');
+  }
+}
+
+export function coordinate() {
+  browser.runtime.onMessage.addListener((raw: unknown, sender, reply) => {
+    void respond(() => receive(raw, sender)).then(reply);
+    return true;
+  });
+  browser.commands.onCommand.addListener((command, tab) => {
+    void shortcut(command, tab?.id).catch(() => {});
+  });
+  browser.tabs.onUpdated.addListener((id, changes) => {
+    if (changes.status === 'loading' || changes.url !== undefined) {
+      invalidate(id);
+      void send(id, null, { op: 'clear' }).catch(() => {});
+      void badge(id, 'off').catch(() => {});
+    }
+  });
+  browser.tabs.onRemoved.addListener((id) => {
+    epochs.delete(id);
+    installing.delete(id);
+  });
+  if (typeof browser.storage.local.setAccessLevel === 'function') {
+    void browser.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' }).catch(() => {});
+  }
+}

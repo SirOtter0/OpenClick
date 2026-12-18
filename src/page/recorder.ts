@@ -1,0 +1,88 @@
+import { LIMITS, newTarget, requireThat, uid } from '../core/model';
+import type { Button, Macro, Step, Target } from '../core/model';
+import { sensitive, type Resolver } from './targets';
+import type { Hit } from './targets';
+
+export class Recorder {
+  private readonly targets: Target[] = [];
+  private readonly steps: Step[] = [];
+  private readonly positions = new WeakMap<Element, { x: number; y: number; target: Target }[]>();
+  private previous: number | undefined;
+  private total = 0;
+  private sealed = false;
+  constructor(private readonly resolver: Resolver) {}
+  get count() {
+    return this.total;
+  }
+  get full() {
+    return this.sealed;
+  }
+
+  capture(event: MouseEvent, now: number) {
+    if (
+      !event.isTrusted ||
+      this.sealed ||
+      !['click', 'auxclick'].includes(event.type) ||
+      event.detail < 1 ||
+      event.button < 0 ||
+      event.button > 2
+    )
+      return;
+    const node = event.target;
+    if (
+      !(node instanceof Element) ||
+      event.composedPath().some((el) => el instanceof Element && sensitive(el))
+    )
+      return;
+    const hit = this.resolver.hit({ x: event.clientX, y: event.clientY });
+    if (hit.node !== node) return;
+    const button: Button = event.button === 2 ? 'right' : event.button === 1 ? 'middle' : 'left';
+    this.append(hit, button, now, event.detail === 2);
+  }
+
+  private append(hit: Hit, button: Button, now: number, double: boolean) {
+    const { node, x, y } = hit;
+    const matches = this.positions.get(node) ?? [];
+    const known = matches.find((pos) => Math.abs(pos.x - x) < 3 && Math.abs(pos.y - y) < 3)?.target;
+    const previous = this.steps.at(-1);
+    if (
+      double &&
+      button === 'left' &&
+      known &&
+      previous?.kind === 'click' &&
+      previous.button === 'left' &&
+      previous.targetId === known.id
+    ) {
+      previous.button = 'double';
+      return;
+    }
+    if (
+      this.steps.length + 2 > LIMITS.steps ||
+      (!known && this.targets.length === LIMITS.targets)
+    ) {
+      this.sealed = true;
+      return;
+    }
+    const target = known ?? newTarget(this.resolver.identify(hit));
+    if (!known) {
+      this.targets.push(target);
+      matches.push({ x, y, target });
+      this.positions.set(node, matches);
+    }
+    if (this.previous !== undefined) {
+      const ms = Math.round(now - this.previous);
+      requireThat(ms <= LIMITS.interval, 'range');
+      this.steps.push({ kind: 'wait', ms: Math.max(1, ms) });
+    }
+    this.steps.push({ kind: 'click', targetId: target.id, button, intervalMs: null, repeat: 1 });
+    this.previous = now;
+    this.total++;
+  }
+  save(name: string): Macro {
+    requireThat(this.total > 0, 'empty');
+    return { id: uid(), name, steps: this.steps, targets: this.targets, loops: 1 };
+  }
+  discard() {
+    for (const t of this.targets) this.resolver.forget(t.spec);
+  }
+}
