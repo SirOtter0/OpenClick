@@ -12,6 +12,8 @@ function reset() {
     order: [],
     kinds: [],
     trusted: 0,
+    formTrusted: 0,
+    formSynthetic: 0,
     hidden: 0,
     esc: null,
     teardown: null,
@@ -49,6 +51,9 @@ for (const name of ['click', 'auxclick', 'contextmenu', 'dblclick']) {
     true,
   );
 }
+byId('private').addEventListener('click', (event) => {
+  state[event.isTrusted ? 'formTrusted' : 'formSynthetic']++;
+});
 byId('reset').onclick = reset;
 byId('change').onclick = () => byId('a').replaceWith(byId('a').cloneNode(true));
 byId('hidden').onclick = () => {

@@ -117,9 +117,13 @@ async function invalidation() {
   } else {
     const ctx = await d.create(d.popup);
     await until(() => d.evaluate(ctx, '!!document.querySelector("h1")'), 'extension view');
-    await d.evaluate(ctx, 'chrome.runtime.reload()').catch((e) => {
-      if (!/closed|destroyed/.test(e.message)) throw e;
-    });
+    // Reload destroys the caller. A synchronous reload can tear down the CDP
+    // target before it sends its reply. Also verify the actual disappearance.
+    await d.evaluate(ctx, 'setTimeout(() => chrome.runtime.reload(), 50)');
+    await until(
+      async () => !(await d.contexts()).some((t) => t.targetId === ctx.targetId),
+      'old extension context removed',
+    );
   }
   await delay(2900);
   const last = await steady(700);

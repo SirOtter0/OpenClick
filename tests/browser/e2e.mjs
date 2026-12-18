@@ -141,6 +141,7 @@ async function record() {
   await d.page('document.querySelector("details").open=true');
   const form = await center(d, 'private');
   mouse(...form);
+  assert.equal(await d.page('lab.state.formTrusted'), 1, 'form fixture actually clicked');
   mouse(...(await center(d)));
   await delay(180);
   mouse(...(await center(d, 'b')));
@@ -159,7 +160,39 @@ async function record() {
   assert.equal(await order(), 'ab');
   const times = await d.page('lab.state.times');
   assert(times[1] - times[0] >= 160);
-  console.log('✓ cancel, trusted recording, save, ordered replay with measured gap');
+  assert.equal(await d.page('lab.state.formSynthetic'), 0, 'no form replay');
+  console.log(
+    '✓ cancel, trusted recording, form exclusion, save, ordered replay with measured gap',
+  );
+  await reset();
+  await popup(d);
+  await press(d, 90, 284);
+  panel(d, 'macro-edit');
+  await setField(d, 102, 360, 2);
+  key('Return');
+  await delay(240);
+  panel(d, 'macro-edited');
+  await dismiss(d);
+  key(keys.toggle);
+  await waitClicks(d, 3);
+  assert.equal(await stopped(d), 3);
+  assert.equal(await order(), 'aab');
+  console.log('✓ edited recorded step replayed twice');
+  await d.navigate(d.main, d.url + '?restored');
+  await d.focusMain();
+  await d.authorize();
+  key(keys.toggle);
+  await until(() => hud(d), 'saved target review');
+  assert.equal(await steady(), 0);
+  screenshot(d.family + '-review-targets');
+  await toolbar(d, 122);
+  assert.equal(await stopped(d), 0);
+  assert.equal(await steady(), 0);
+  key(keys.toggle);
+  await waitClicks(d, 3);
+  assert.equal(await stopped(d), 3);
+  assert.equal(await order(), 'aab');
+  console.log('✓ new document requires confirmation and independent start');
 }
 try {
   console.log(d.version);

@@ -27,7 +27,7 @@ export async function choose(d, id = 'a') {
   assert.equal(await d.page('lab.state.trusted'), 0, 'picking must consume the confirmation click');
 }
 
-function locate(d) {
+function locate(d, fallback) {
   // Firefox exposes a native child window. Chromium draws the popup inside
   // its own window. Locate the logo on every open as toolbar buttons can move.
   assert.match(process.env.XAUTHORITY ?? '', /xvfb-run/);
@@ -36,12 +36,14 @@ function locate(d) {
     const m = lines.match(/"Firefox".+?\s396x(\d+)\+(\d+)\+(\d+)/);
     if (m) return { left: +m[2] + 1, top: +m[3] + 1, height: +m[1] - 2 };
   }
-  const width = 800;
+  // The logo is also visible through the modal backdrop. Exclude the
+  // separate browser download hint at the far right of the testing build.
+  const width = 570;
   const pixels = execFileSync('import', [
     '-window',
     'root',
     '-crop',
-    '800x56+600+90',
+    '570x56+600+90',
     '-depth',
     '8',
     'rgb:-',
@@ -52,7 +54,12 @@ function locate(d) {
   for (let y = 0; y < 56; y++) {
     for (let x = 0; x < width; x++) {
       const i = (y * width + x) * 3;
-      if (pixels[i + 2] > 170 && pixels[i] < 100 && pixels[i + 1] < 150) {
+      if (
+        pixels[i + 2] > 105 &&
+        pixels[i] * 1.8 < pixels[i + 2] &&
+        pixels[i + 1] * 1.35 < pixels[i + 2] &&
+        pixels[i] < 120
+      ) {
         xMin = Math.min(x, xMin);
         yMin = Math.min(y, yMin);
         yMax = Math.max(y, yMax);
@@ -60,6 +67,7 @@ function locate(d) {
     }
   }
   if (yMax - yMin >= 26 && yMax - yMin < 38) return { left: 600 + xMin - 19, top: 90 + yMin - 15 };
+  if (fallback) return fallback; // Settings and profile views have a back button in place of the logo.
   throw new Error('Clicker panel was not visible ' + [xMin, yMin, yMax]);
 }
 export async function popup(d) {
@@ -79,6 +87,9 @@ export async function popup(d) {
 }
 export function click(d, u, v) {
   assert(d.anchor);
+  // A hint also collapses while editing. Recompute the position immediately
+  // before interacting, including when a modal is open.
+  d.anchor = locate(d, d.anchor);
   mouse(d.anchor.left + u, d.anchor.top + v);
 }
 export async function setField(d, u, v, text) {
@@ -119,6 +130,7 @@ export async function stopped(d) {
 
 export function panel(d, name, height = 600) {
   assert.match(process.env.XAUTHORITY ?? '', /xvfb-run/);
+  d.anchor = locate(d, d.anchor);
   const { left, top } = d.anchor;
   const file = 'artifacts/' + d.family + '-' + name + '.png';
   execFileSync('import', [
