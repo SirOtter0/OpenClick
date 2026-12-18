@@ -7,3 +7,5 @@ Phase 0: frozen install, formatting, ESLint, TypeScript, 3 localization checks, 
 Phase 1: strict compilation and ESLint passed. 49 tests passed in 3 files. Core line coverage at this checkpoint was 95%. Cases include early and late callbacks, cancellation, reentrancy, duplicate starts, invalid numbers, fractional conversion, bounded runtime, independent counter reset and cursor waiting.
 
 Session checkpoint: the 9 protocol and lifecycle tests passed, including duplicate commands, stale documents, hidden tabs, disabled targets, missing indicators and synthetic input rejection.
+
+Popup checkpoint: 70 tests, both manifests and builds, type checking, lint and strict web-ext passed locally before the real browser pass. The bundled lab opened with both temporary installations. Native Alt+Shift+O opened the action in both engines. The managed system Chromium instance did not expose a test endpoint. The dedicated Playwright distribution worked with its browser sandbox intact.

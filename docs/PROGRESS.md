@@ -21,3 +21,7 @@ The page resolver uses document points, viewport cursor positions and weak node 
 ## Phase 2 · Document sessions
 
 The GitHub repository became available. Verified SirOtter0/OpenClick is empty, private and writable. The coordinator, local storage transaction queue, typed protocol, per-document session, visible controls and recorder plumbing are connected. Storage and recording still need editor workflows and real browser checks. The popup is next.
+
+## Phase 2 · Popup
+
+The first push to the private main branch succeeded and Actions run 50344678530 passed. Basic popup controls, three locales and the visible toolbar loaded in Firefox 162.0.1 and Chrome for Testing 160.0.8195.19 on Linux. An initial narrow Firefox popup clipped a repeat label, so the root now declares the intrinsic width. The next checkpoints exercise the connected editors, session flows and persistence.

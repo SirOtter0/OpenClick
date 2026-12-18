@@ -446,7 +446,7 @@ export class PageSession {
         this.halt();
         break;
       case 'clear':
-        this.navigated();
+        if (documentId === null) this.navigated(); else this.halt();
         break;
       case 'reset':
         this.engine.reset();
