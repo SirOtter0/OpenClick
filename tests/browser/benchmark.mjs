@@ -42,6 +42,8 @@ const meta = {
     .find((line) => line.includes(d.ff ? 'firefox' : 'chromium'))
     .split(' ')[0],
   os: os.type() + ' ' + os.release() + ' ' + os.arch(),
+  release: JSON.parse(readFileSync('package.json', 'utf8')).version,
+  node: process.version,
   cpu: os.cpus()[0].model,
   logical: os.cpus().length,
   cpuMax: readFileSync('/sys/fs/cgroup/cpu.max', 'utf8').trim(),
@@ -113,6 +115,7 @@ async function trial(tag, cps, rep, duration) {
   assert(times.at(-1) <= esc, 'no events after Escape');
   assert.equal(rest.hidden, 0);
   const windowed = times.slice(0, boundary);
+  assert(windowed.length >= 2 && windowed.length < 500000, 'complete, non-truncated sample');
   const observed = tag === 'double' ? windowed.filter((_, index) => !(index % 2)) : windowed;
   if (tag === 'right' || tag === 'middle') {
     assert.equal(rest.aux, observed.length);
@@ -139,6 +142,15 @@ async function trial(tag, cps, rep, duration) {
 }
 async function matrix() {
   await d.authorize();
+  if (!pilot) {
+    meta.idle = [];
+    for (let n = 0; n < 3; n++) {
+      const idle = measure(d.pid);
+      await delay(4000);
+      meta.idle.push(idle());
+      assert.equal(await d.page('lab.state.times.length'), 0);
+    }
+  }
   await choose(d);
   for (const cps of [1, 10, 50, 100, 250, 500, 1000]) {
     await rate(d, cps);
@@ -167,23 +179,27 @@ async function stress() {
   await popup(d);
   await selectItem(d, 105, 322, 0);
   await dismiss(d);
-  await d.page('lab.reset()');
-  key(keys.toggle);
-  await waitClicks(d, 10);
-  const second = await d.create(d.url + '?background', false);
-  await until(() => d.page('document.hidden'), 'tab hidden');
-  const before = await d.page('lab.state.times.length');
-  await delay(4000);
-  const after = await d.page('lab.state.times.length');
-  await d.drop(second);
-  await d.focusMain();
-  await delay(1000);
-  const restored = await d.page('lab.state.times.length');
-  assert.equal(before, after);
-  assert.equal(before, restored);
-  meta.hidden = { before, after, restored, duration: 4000 };
-  key(keys.stop);
-  await stopped(d);
+  meta.hidden = [];
+  for (let n = 0; n < 3; n++) {
+    await d.page('lab.reset()');
+    key(keys.toggle);
+    await waitClicks(d, 10);
+    const second = await d.create(d.url + '?background', false);
+    await until(() => d.page('document.hidden'), 'tab hidden');
+    const before = await d.page('lab.state.times.length');
+    await delay(4000);
+    const after = await d.page('lab.state.times.length');
+    await d.drop(second);
+    await d.focusMain();
+    await delay(1000);
+    const restored = await d.page('lab.state.times.length');
+    assert.equal(before, after);
+    assert.equal(before, restored);
+    assert.equal(await d.page('lab.state.hidden'), 0);
+    meta.hidden.push({ before, after, restored, duration: 4000 });
+    key(keys.stop);
+    await stopped(d);
+  }
   await tracks();
 }
 async function tracks() {

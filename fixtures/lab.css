@@ -126,3 +126,17 @@ details {
   color: #58678a;
   margin-top: 22px;
 }
+
+@media (max-height: 765px) {
+  header {
+    height: 60px;
+    padding: 0 4vw;
+  }
+  main {
+    width: min(670px, 92vw);
+    margin: 20px 4vw;
+  }
+  .pad {
+    height: 155px;
+  }
+}

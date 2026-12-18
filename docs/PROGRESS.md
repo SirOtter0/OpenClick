@@ -79,3 +79,7 @@ Verify run 50404580751 passed on private main at 8e2bd6d. Added an explicit sour
 ## Phase 8 · Empty recording controls
 
 Save remains unavailable on both the page and popup until the recorder accepts the first click. Cancel stays accessible, the toolbar status has a live semantic role and the popup test covers both states. All nine popup integration cases and type checking passed. Enabled ESLint unknown-global checks for the JavaScript tools and fixtures.
+
+## Phases 6–9 · Staging for final validation
+
+The last candidate passed all 119 tests, strict lint, types, manifests and packaging. Both installed browsers generated native captures, including the updated recording control. Added idle baselines, repeated hidden-tab checks and complete-sample assertions to the performance harness. Stage 1.0.0 for the final evidence run. This version number identifies the binaries under test. Release acceptance still depends on the full verification record, final private CI and repository checks.
