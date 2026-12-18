@@ -3,14 +3,14 @@ import type { Button, Macro, Step, Target } from '../core/model';
 import { sensitive, type Resolver } from './targets';
 import type { Hit } from './targets';
 
-export class Recorder {
+export class Timeline {
   private readonly targets: Target[] = [];
   private readonly steps: Step[] = [];
   private readonly positions = new WeakMap<Element, { x: number; y: number; target: Target }[]>();
   private previous: number | undefined;
   private total = 0;
   private sealed = false;
-  constructor(private readonly resolver: Resolver) {}
+  constructor(protected readonly resolver: Resolver) {}
   get count() {
     return this.total;
   }
@@ -18,29 +18,8 @@ export class Recorder {
     return this.sealed;
   }
 
-  capture(event: MouseEvent, now: number) {
-    if (
-      !event.isTrusted ||
-      this.sealed ||
-      !['click', 'auxclick'].includes(event.type) ||
-      event.detail < 1 ||
-      event.button < 0 ||
-      event.button > 2
-    )
-      return;
-    const node = event.target;
-    if (
-      !(node instanceof Element) ||
-      event.composedPath().some((el) => el instanceof Element && sensitive(el))
-    )
-      return;
-    const hit = this.resolver.hit({ x: event.clientX, y: event.clientY });
-    if (hit.node !== node) return;
-    const button: Button = event.button === 2 ? 'right' : event.button === 1 ? 'middle' : 'left';
-    this.append(hit, button, now, event.detail === 2);
-  }
-
-  private append(hit: Hit, button: Button, now: number, double: boolean) {
+  append(hit: Hit, button: Button, now: number, double: boolean) {
+    if (this.sealed) return;
     const { node, x, y } = hit;
     const matches = this.positions.get(node) ?? [];
     const known = matches.find((pos) => Math.abs(pos.x - x) < 3 && Math.abs(pos.y - y) < 3)?.target;
@@ -84,5 +63,30 @@ export class Recorder {
   }
   discard() {
     for (const t of this.targets) this.resolver.forget(t.spec);
+  }
+}
+
+// The only entry point wired to page events.
+export class Recorder extends Timeline {
+  capture(event: MouseEvent, now: number) {
+    if (
+      !event.isTrusted ||
+      this.full ||
+      !['click', 'auxclick'].includes(event.type) ||
+      event.detail < 1 ||
+      event.button < 0 ||
+      event.button > 2
+    )
+      return;
+    const node = event.target;
+    if (
+      !(node instanceof Element) ||
+      event.composedPath().some((el) => el instanceof Element && sensitive(el))
+    )
+      return;
+    const hit = this.resolver.hit({ x: event.clientX, y: event.clientY });
+    if (hit.node !== node) return;
+    const button: Button = event.button === 2 ? 'right' : event.button === 1 ? 'middle' : 'left';
+    this.append(hit, button, now, event.detail === 2);
   }
 }

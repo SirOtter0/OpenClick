@@ -29,3 +29,7 @@ The first push to the private main branch succeeded and Actions run 50344678530 
 ## Phase 3 · Ordered playback
 
 Sequence and target editors use the same validated instruction cursor as the engine. Verified nested repeats, per-step overrides, consecutive waits, stopping mid-cycle, infinite loops and a 2,000-step input. Clearing an idle marker now preserves the popup's document identity. Next: review the recorder and run cross-browser workflows.
+
+## Phase 4 · Recorder
+
+Connected the explicit recording indicator and save/cancel buttons, trusted mouse filtering, structural targets, interval capture, double-click grouping, bounded timeline, independent macro targets and editing. Split the timeline from the trust check for deterministic tests. Five recorder tests passed, including synthetic rejection, discard, storage bounds and privacy. Native capture and replay remain part of the browser gate.
