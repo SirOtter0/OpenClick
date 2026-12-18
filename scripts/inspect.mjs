@@ -1,0 +1,85 @@
+import { strict as assert } from 'node:assert';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+
+export function filesUnder(dir) {
+  return readdirSync(dir, { recursive: true })
+    .map((name) => name.replaceAll('\\', '/'))
+    .filter((name) => statSync(join(dir, name)).isFile())
+    .sort();
+}
+
+export function inspect(dir, family) {
+  const files = filesUnder(dir);
+  const read = (name) => readFileSync(join(dir, name), 'utf8');
+  const manifest = JSON.parse(read('manifest.json'));
+  assert.equal(manifest.name, 'OpenClick');
+  assert.equal(manifest.manifest_version, 3);
+  assert.deepEqual(manifest.permissions.sort(), ['activeTab', 'scripting', 'storage']);
+  for (const key of [
+    'host_permissions',
+    'optional_host_permissions',
+    'optional_permissions',
+    'content_scripts',
+    'externally_connectable',
+    'web_accessible_resources',
+    'update_url',
+    'sandbox',
+    'oauth2',
+  ])
+    assert(!(key in manifest), key);
+  assert.deepEqual(
+    manifest.background,
+    family === 'firefox' ? { scripts: ['background.js'] } : { service_worker: 'background.js' },
+  );
+  if (family === 'firefox')
+    assert.deepEqual(manifest.browser_specific_settings.gecko.data_collection_permissions, {
+      required: ['none'],
+    });
+  else assert(!manifest.browser_specific_settings);
+  assert.deepEqual(Object.keys(manifest.commands).sort(), [
+    '_execute_action',
+    'pick',
+    'stop',
+    'toggle',
+  ]);
+  assert.equal(manifest.action.default_popup, 'popup.html');
+  assert.equal(manifest.default_locale, 'en');
+  for (const lang of ['en', 'es', 'ca']) {
+    const messages = JSON.parse(read(`_locales/${lang}/messages.json`));
+    for (const name of ['description', 'toggle', 'stop', 'pick']) assert(messages[name].message);
+    assert(messages.description.message.length <= 132);
+  }
+  assert.equal(
+    manifest.content_security_policy.extension_pages,
+    "default-src 'self'; script-src 'self'; object-src 'none'; connect-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'",
+  );
+  for (const item of [
+    'background.js',
+    'engine.js',
+    'popup.html',
+    'licenses/OpenClick.txt',
+    'licenses/Geist.txt',
+  ])
+    assert(files.includes(item), item);
+  for (const [size, path] of Object.entries(manifest.icons)) {
+    const png = readFileSync(join(dir, path));
+    assert.equal(png.readUInt32BE(16), Number(size));
+    assert.equal(png.readUInt32BE(20), Number(size));
+  }
+  for (const file of files) {
+    assert(!/(?:^|\/)\.|\.map$|\.pem$|\.env$|\.ts$/.test(file), file);
+    if (file.endsWith('.js'))
+      assert.doesNotMatch(
+        read(file),
+        /\beval\s*\(|\bnew Function\s*\(|\b(?:fetch|WebSocket|XMLHttpRequest|sendBeacon)\s*\(/,
+        file,
+      );
+    if (file.endsWith('.html'))
+      assert.doesNotMatch(read(file), /<script[^>]+(?:https?:|data:)|\son\w+=/i);
+  }
+  console.log(`${family} ${manifest.version} · ${files.length} files · validated`);
+  return files;
+}
+if (import.meta.main)
+  for (const family of ['chrome', 'firefox']) inspect(`.output/${family}-mv3`, family);

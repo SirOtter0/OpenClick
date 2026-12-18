@@ -1,0 +1,48 @@
+{
+  "name": "openclick",
+  "description": "Fast. Free. Open Source.",
+  "private": true,
+  "license": "MIT",
+  "version": "1.0.0-rc.1",
+  "type": "module",
+  "engines": {
+    "node": ">=24.15 <25"
+  },
+  "packageManager": "pnpm@11.25.0",
+  "scripts": {
+    "dev": "wxt",
+    "dev:firefox": "wxt -b firefox",
+    "prepare:types": "wxt prepare",
+    "build:chrome": "wxt build -b chrome",
+    "build:firefox": "wxt build -b firefox",
+    "build": "pnpm build:chrome && pnpm build:firefox",
+    "check:manifest": "node scripts/inspect.mjs",
+    "typecheck": "wxt prepare && tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage",
+    "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm coverage && pnpm build && pnpm check:manifest && pnpm lint:firefox",
+    "package": "node scripts/package.mjs",
+    "lint:firefox": "web-ext lint --source-dir .output/firefox-mv3 --warnings-as-errors"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@eslint/js": "10.0.1",
+    "@fontsource-variable/geist": "5.3.1",
+    "@types/node": "24.19.5",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "10.17.0",
+    "fflate": "0.8.4",
+    "jsdom": "31.3.0",
+    "playwright": "1.66.0",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0",
+    "vite": "8.4.4",
+    "vitest": "5.1.2",
+    "web-ext": "10.10.0",
+    "wxt": "0.21.5"
+  }
+}

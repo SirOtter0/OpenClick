@@ -1,0 +1,7 @@
+pnpm-lock.yaml
+.wxt
+.output
+artifacts
+dist
+coverage
+docs/evidence

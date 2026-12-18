@@ -1,0 +1,8 @@
+{
+  "description": {
+    "message": "Automatiza clics, secuencias y macros de ratón en la página actual. Gratis, privado y totalmente local."
+  },
+  "toggle": { "message": "Iniciar, pausar o reanudar" },
+  "stop": { "message": "Detener o cancelar" },
+  "pick": { "message": "Elegir un objetivo" }
+}

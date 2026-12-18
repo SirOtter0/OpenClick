@@ -1,0 +1,8 @@
+{
+  "description": {
+    "message": "Automatitza clics, seqüències i macros de ratolí a la pàgina actual. Gratuït, privat i totalment local."
+  },
+  "toggle": { "message": "Inicia, pausa o reprèn" },
+  "stop": { "message": "Atura o cancel·la" },
+  "pick": { "message": "Tria un objectiu" }
+}

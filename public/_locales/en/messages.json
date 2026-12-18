@@ -1,0 +1,8 @@
+{
+  "description": {
+    "message": "Automate clicks, timed sequences and mouse macros on the current page. Free, private and fully local."
+  },
+  "toggle": { "message": "Start, pause or resume" },
+  "stop": { "message": "Stop or cancel" },
+  "pick": { "message": "Pick a target" }
+}

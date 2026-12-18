@@ -1,0 +1,11 @@
+node_modules/
+.wxt/
+.output/
+coverage/
+dist/
+artifacts/
+tmp/
+*.local
+*.log
+.env*
+.DS_Store
