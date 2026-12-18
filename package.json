@@ -3,7 +3,7 @@
   "description": "Fast. Free. Open Source.",
   "private": true,
   "license": "MIT",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0",
   "type": "module",
   "engines": {
     "node": ">=24.15 <25"
