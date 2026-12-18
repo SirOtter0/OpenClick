@@ -71,3 +71,7 @@ Resolved the previous blocker. In Chromium, invalidating a context during a clic
 ## Phase 8 · Restricted surfaces
 
 Added an installed-browser check for strict page policies, a disabled target, and the internal extension manager. Firefox could complete the scripting request without an eligible receiver on about:addons. The first connection now reports the page restriction, while an established session can still report a lost connection. Shortcut preparation errors remain available in the popup. Unrelated tab updates do not cause messaging or badge writes. The error layout keeps controls in view.
+
+## Phase 9 · Archive workflow
+
+Verify run 50404580751 passed on private main at 8e2bd6d. Added an explicit source allowlist, build instructions, local license notices and a platform-specific dependency inventory with all 16 direct and 499 installed versions. The 128px store icon has a 96px drawing and 16px transparent margins. The two candidate packages and source archive passed byte-for-byte extraction checks. All four checksums including the inventory verified locally. Full rebuild and final package checks remain.

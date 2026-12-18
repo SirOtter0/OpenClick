@@ -24,8 +24,11 @@
     "test": "vitest run",
     "coverage": "vitest run --coverage",
     "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm coverage && pnpm build && pnpm check:manifest && pnpm lint:firefox",
-    "package": "node scripts/package.mjs",
-    "lint:firefox": "web-ext lint --source-dir .output/firefox-mv3 --warnings-as-errors"
+    "package": "pnpm inventory && node scripts/package.mjs",
+    "lint:firefox": "web-ext lint --source-dir .output/firefox-mv3 --warnings-as-errors",
+    "inventory": "pnpm licenses list --json | node scripts/inventory.mjs",
+    "lab": "node tests/browser/server.mjs",
+    "test:browser": "xvfb-run -a -s '-screen 0 1420x970x24 -nolisten tcp' node tests/browser/run.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

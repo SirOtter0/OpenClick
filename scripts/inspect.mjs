@@ -13,7 +13,17 @@ export function inspect(dir, family) {
   const files = filesUnder(dir);
   const read = (name) => readFileSync(join(dir, name), 'utf8');
   const manifest = JSON.parse(read('manifest.json'));
+  const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
+  const numeric = version.replace(/^1\.0\.0-rc\.(\d+)$/, '0.99.0.$1');
   assert.equal(manifest.name, 'OpenClick');
+  assert.equal(manifest.version, numeric);
+  if (family === 'chrome') {
+    assert.equal(manifest.version_name, version);
+    assert.equal(manifest.minimum_chrome_version, '120');
+  } else {
+    assert.equal(manifest.browser_specific_settings.gecko.strict_min_version, '142.0');
+    assert.equal(manifest.browser_specific_settings.gecko.id, 'openclick@sirotter0.github.io');
+  }
   assert.equal(manifest.manifest_version, 3);
   assert.deepEqual(manifest.permissions.sort(), ['activeTab', 'scripting', 'storage']);
   for (const key of [
@@ -60,8 +70,12 @@ export function inspect(dir, family) {
     'popup.html',
     'licenses/OpenClick.txt',
     'licenses/Geist.txt',
+    'licenses/WXT.txt',
   ])
     assert(files.includes(item), item);
+  assert.deepEqual(manifest.icons, manifest.action.default_icon);
+  assert.deepEqual(Object.keys(manifest.icons), ['16', '24', '32', '48', '64', '96', '128']);
+  assert.equal(read('licenses/OpenClick.txt'), readFileSync('LICENSE', 'utf8'));
   for (const [size, path] of Object.entries(manifest.icons)) {
     const png = readFileSync(join(dir, path));
     assert.equal(png.readUInt32BE(16), Number(size));
@@ -75,6 +89,8 @@ export function inspect(dir, family) {
         /\beval\s*\(|\bnew Function\s*\(|\b(?:fetch|WebSocket|XMLHttpRequest|sendBeacon)\s*\(/,
         file,
       );
+    if (file.endsWith('.css'))
+      assert.doesNotMatch(read(file), /@import|url\(\s*['"]?(?:https?:|data:|\/\/)/i, file);
     if (file.endsWith('.html'))
       assert.doesNotMatch(read(file), /<script[^>]+(?:https?:|data:)|\son\w+=/i);
   }
