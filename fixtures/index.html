@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>OpenClick · Click Lab</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/mark.png" />
+    <link rel="stylesheet" href="/lab.css" />
+  </head>
+  <body>
+    <header>
+      <img width="34" height="34" alt="" src="/mark.png" /><b>OpenClick</b><span> / </span> Click
+      Lab <small>LOCAL FIXTURE</small>
+    </header>
+    <main>
+      <h1>Click test</h1>
+      <p>Choose a pad in OpenClick. The counters below measure events received by this page.</p>
+      <div class="pads">
+        <button id="a" class="pad" aria-label="Blue target">Target A</button>
+        <button id="b" class="pad" aria-label="Mint target">Target B</button>
+      </div>
+      <section class="numbers">
+        <div><small>Target A</small><strong id="ca">0</strong></div>
+        <div><small>Target B</small><strong id="cb">0</strong></div>
+        <div><small>Received CPS</small><strong id="rate">0.0</strong></div>
+        <div><small>Double clicks</small><strong id="doubles">0</strong></div>
+      </section>
+      <div class="row">
+        <button id="reset">Reset</button><button id="change">Replace A</button
+        ><button id="hidden">Hide / show B</button><button id="disabled">Disable / enable B</button>
+      </div>
+      <div class="row">
+        <label><input id="dynamic" type="checkbox" /> Dynamic DOM</label
+        ><label><input id="load" type="checkbox" /> Simulate load</label><span id="noise"></span>
+      </div>
+      <details>
+        <summary>Privacy and lifecycle fixtures</summary>
+        <form>
+          <label>Test field <input autocomplete="off" /></label>
+          <button type="button" id="private">Form button</button>
+        </form>
+        <div contenteditable="true">Editable region</div>
+        <div id="shadow"></div>
+        <iframe title="Test frame" srcdoc="&lt;button&gt;Nested&lt;/button&gt;"></iframe>
+      </details>
+      <p class="foot">
+        Only untrusted click and auxiliary events contribute to CPS. Counters exclude physical
+        input.
+      </p>
+    </main>
+    <script src="/lab.js"></script>
+  </body>
+</html>

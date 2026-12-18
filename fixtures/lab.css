@@ -1,0 +1,128 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-height: 1450px;
+  background: #f6f8fc;
+  color: #18213e;
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+}
+header {
+  height: 74px;
+  padding: 0 6vw;
+  background: white;
+  border-bottom: 1px solid #dfe4f1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 18px;
+}
+header span {
+  color: #a7b3cd;
+}
+small {
+  font-size: 13px;
+  font-weight: 600;
+  color: #596684;
+}
+header small {
+  margin-left: auto;
+  font-size: 11px;
+  letter-spacing: 1.6px;
+}
+main {
+  width: min(720px, 88vw);
+  margin: 38px 6vw;
+}
+h1 {
+  font-size: 38px;
+  letter-spacing: -1.6px;
+  margin: 0;
+}
+p {
+  margin: 5px 0 24px;
+  color: #516078;
+}
+.pads,
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+}
+button {
+  color: inherit;
+  background: white;
+  font: 600 14px system-ui;
+  border: 1px solid #dce1ef;
+  padding: 10px 16px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+button:hover {
+  border-color: #255dec;
+}
+.pad {
+  height: 178px;
+  font-size: 18px;
+  border: 1px solid #b1c8ff;
+  color: #1848bf;
+  background: radial-gradient(circle, #fff 22%, #e0ebff 65%);
+  border-radius: 20px;
+  box-shadow: 0 4px 8px #00000005;
+}
+.pad:before {
+  content: '';
+  display: block;
+  width: 30px;
+  height: 30px;
+  margin: 0 auto 12px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  background: radial-gradient(
+    currentColor 0 4px,
+    transparent 5px 9px,
+    currentColor 10px 11px,
+    transparent 12px
+  );
+}
+#b {
+  color: #036955;
+  background: radial-gradient(circle, #fff 22%, #dcf7ee 65%);
+  border-color: #a6e7d0;
+}
+.numbers {
+  grid-template-columns: repeat(4, 1fr);
+  padding: 22px;
+  margin-top: 18px;
+  background: white;
+  border: 1px solid #dde4f0;
+  border-radius: 18px;
+}
+strong {
+  display: block;
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 20px 0;
+  color: #3e5178;
+}
+label,
+summary {
+  font-size: 14px;
+  cursor: pointer;
+}
+details {
+  margin-top: 24px;
+}
+.foot {
+  font-size: 13px;
+  color: #58678a;
+  margin-top: 22px;
+}

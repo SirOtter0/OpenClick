@@ -37,3 +37,7 @@ Connected the explicit recording indicator and save/cancel buttons, trusted mous
 ## Phase 5 · Local profiles and preferences
 
 Profile CRUD, strict JSON transfer, per-profile timings, local theme and language, keyboard navigation, shortcuts and localized help are wired. 92 tests passed. Real Linux browser checks confirmed the revised keyboard defaults. Further coverage for native UI, import/export, accessibility and display sizing is tracked with compatibility. Next: measure performance in the loopback lab and exercise shipped UI paths.
+
+## Phase 6 · Timing primitives
+
+Added a loopback-only event counter and disposable, protected browser harness. Captured 72 timer-only trials in Linux with the default browser scheduling policies. Archived aggregate JSON and compressed timestamps under docs/evidence. Both engines have postTask and the high-rate timer results support testing it with absolute deadlines. The full pipeline, stress scenarios and sustained runs still need measurement. Actions 50348016445 passed on 9f35876.

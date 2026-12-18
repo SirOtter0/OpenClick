@@ -1,0 +1,30 @@
+import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
+import { once } from 'node:events';
+
+export async function serve(port = 0) {
+  const map = new Map([
+    ['/', ['text/html', 'fixtures/index.html']],
+    ['/lab.css', ['text/css', 'fixtures/lab.css']],
+    ['/lab.js', ['application/javascript', 'fixtures/lab.js']],
+    ['/mark.png', ['image/png', 'public/icons/64.png']],
+  ]);
+  const server = createServer((req, res) => {
+    const file = map.get(req.url.split('?')[0]);
+    if (!file) {
+      res.writeHead(404);
+      res.end();
+      return;
+    }
+    res.writeHead(200, {
+      'Content-Type': file[0] + '; charset=utf-8',
+      'Cache-Control': 'no-store',
+    });
+    res.end(readFileSync(file[1]));
+  });
+  server.listen(port, '127.0.0.1');
+  await once(server, 'listening');
+  const url = 'http://127.0.0.1:' + server.address().port + '/';
+  return { url, close: () => server.close() };
+}
+if (import.meta.main) console.log((await serve(4173)).url);
