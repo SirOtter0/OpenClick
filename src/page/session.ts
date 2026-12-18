@@ -104,7 +104,10 @@ export class PageSession {
     document.addEventListener(
       'visibilitychange',
       () => {
-        if (!document.hidden) return;
+        if (!document.hidden) {
+          this.overlay.renew();
+          return;
+        }
         if (this.tool !== 'none') this.halt();
         else this.engine.pause();
       },
@@ -119,7 +122,7 @@ export class PageSession {
     requireThat(!this.disposed && this.bridge.valid(), 'disconnected');
     requireThat(!document.hidden, 'inactive');
     requireThat(location.href === this.href, 'navigation');
-    requireThat(this.overlay.connected, 'indicator');
+    requireThat(this.overlay.connected && !this.overlay.expired, 'indicator');
   }
   private navigated = () => {
     this.halt();
@@ -140,7 +143,10 @@ export class PageSession {
       }
       if (this.href !== location.href) this.navigated();
       else if (!this.overlay.connected) this.lostIndicator();
-      else if (this.engine.active) this.label();
+      else {
+        this.overlay.renew();
+        if (this.engine.active) this.label();
+      }
     }, 1000);
   }
   dispose() {
@@ -150,7 +156,10 @@ export class PageSession {
     this.halt();
   }
   private lostIndicator() {
-    if (!this.engine.active && this.tool === 'none') return;
+    if (!this.engine.active && this.tool === 'none') {
+      this.watchdog();
+      return;
+    }
     this.halt();
     this.issue = 'indicator';
     this.badge('error');
@@ -304,6 +313,7 @@ export class PageSession {
         if (spec) {
           this.overlay.mark([]);
           this.overlay.hideBar();
+          this.watchdog();
           this.overlay.follow(() => {
             try {
               this.overlay.mark([this.resolver.resolve(spec)]);

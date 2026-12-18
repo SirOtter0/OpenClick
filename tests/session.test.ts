@@ -97,6 +97,29 @@ describe('per-document lifecycle', () => {
     expect(page.status().issue).toBe('indicator');
     expect(clock.pending.size).toBe(0);
   });
+  it('stops when the page makes the controls invisible', async () => {
+    vi.useFakeTimers();
+    run(start());
+    const overlay = document.documentElement.lastElementChild as HTMLElement;
+    overlay.style.opacity = '0';
+    await Promise.resolve();
+    expect(page.status().issue).toBe('indicator');
+    expect(clock.pending.size).toBe(0);
+    vi.advanceTimersByTime(50);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+  it('releases the indicator timer if an idle error banner is removed', async () => {
+    vi.useFakeTimers();
+    target.disabled = true;
+    run(start());
+    clock.advance(5);
+    vi.advanceTimersByTime(50);
+    expect(vi.getTimerCount()).toBe(1);
+    document.documentElement.lastElementChild?.remove();
+    await Promise.resolve();
+    vi.advanceTimersByTime(50);
+    expect(vi.getTimerCount()).toBe(0);
+  });
   it('aborts on context invalidation even during a long wait', () => {
     vi.useFakeTimers();
     const action = start();

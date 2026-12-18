@@ -50,12 +50,23 @@ export class Overlay {
   private frame: number | undefined;
   private layout: (() => void) | undefined;
   private observer: MutationObserver | undefined;
+  private expiry: Animation | undefined;
+  private appliedStyle = '';
+
   constructor(private readonly lost: () => void) {}
   owns = (node: Element) => node === this.host;
   get connected() {
     return Boolean(this.host?.isConnected && this.bar?.isConnected);
   }
 
+  // Firefox can destroy a content world on uninstall without a final JS
+  // callback. The browser hides the entire layer unless a live session renews it.
+  renew() {
+    if (this.expiry) this.expiry.currentTime = 0;
+  }
+  get expired() {
+    return this.expiry?.playState === 'finished';
+  }
   private mount() {
     if (this.host?.isConnected) return;
     const host = document.createElement('div');
@@ -84,10 +95,23 @@ export class Overlay {
     this.bar = document.createElement('section');
     this.bar.style.margin = 'auto';
     this.bar.style.width = 'max-content';
-    root.append(style, this.layer, this.bar);
+    const wrapper = document.createElement('div');
+    wrapper.append(this.layer, this.bar);
+    root.append(style, wrapper);
     document.documentElement.append(host);
+    this.expiry = wrapper.animate?.([{ visibility: 'visible' }, { visibility: 'hidden' }], {
+      delay: 2800,
+      duration: 1,
+      fill: 'forwards',
+    });
     this.observer = new MutationObserver(() => {
-      if (!host.isConnected || host.hidden || host.style.getPropertyValue('display') === 'none') {
+      if (
+        !host.isConnected ||
+        host.parentNode !== document.documentElement ||
+        host.hidden ||
+        host.inert ||
+        host.style.cssText !== this.appliedStyle
+      ) {
         this.clear();
         this.lost();
       }
@@ -98,6 +122,7 @@ export class Overlay {
   private position() {
     this.host?.style.setProperty('top', this.top ? '14px' : 'auto', 'important');
     this.host?.style.setProperty('bottom', this.top ? 'auto' : '14px', 'important');
+    this.appliedStyle = this.host?.style.cssText ?? '';
   }
   show(label: string, buttons: Button[], moveLabel: string, recording = false) {
     this.mount();
@@ -120,7 +145,7 @@ export class Overlay {
     this.bar.replaceChildren(brand, this.text, ...buttons.map(button), move);
   }
   label(text: string) {
-    if (this.text) this.text.textContent = text;
+    if (this.text && this.text.textContent !== text) this.text.textContent = text;
   }
   hideBar() {
     if (this.bar) {
@@ -167,6 +192,8 @@ export class Overlay {
     this.redraw();
   }
   clear() {
+    this.expiry?.cancel();
+    this.expiry = undefined;
     this.observer?.disconnect();
     this.observer = undefined;
     if (this.frame !== undefined) cancelAnimationFrame(this.frame);
