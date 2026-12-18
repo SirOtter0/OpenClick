@@ -13,3 +13,7 @@ Locked toolchain, MIT, original icons, localized metadata, MV3 builds, restricte
 ## Phase 1 · Engine
 
 Implemented strict bounded model and validation, fractional CPS conversion, active-time scheduler and cancellable sessions with independent progress and statistics. The core accepts multi-target and track instructions so later editors share one executor. No browser dispatch is claimed yet. Next: page identity, event semantics, manual injection, popup and lifecycle.
+
+## Phase 2 · Targets and event dispatch
+
+The page resolver uses document points, viewport cursor positions and weak node references. A structural address restored in another document requires visual confirmation. Removed, covered, hidden or disabled nodes fail closed. Dispatch emits untrusted pointer, mouse, click, auxiliary, context-menu and double-click events. Twelve DOM tests passed including replacement and cancellation. Next: connect the page, background and popup.
