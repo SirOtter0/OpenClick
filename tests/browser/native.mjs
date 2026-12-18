@@ -29,7 +29,7 @@ export async function choose(d, id = 'a') {
 
 function locate(d) {
   // Firefox exposes a native child window. Chromium draws the popup inside
-  // its own window. Detect the blue speed card once using the test display.
+  // its own window. Locate the logo on every open as toolbar buttons can move.
   assert.match(process.env.XAUTHORITY ?? '', /xvfb-run/);
   if (d.ff) {
     const lines = execFileSync('xwininfo', ['-root', '-tree'], { encoding: 'utf8' });
@@ -37,30 +37,44 @@ function locate(d) {
     if (m) return { left: +m[2] + 1, top: +m[3] + 1, height: +m[1] - 2 };
   }
   const width = 800;
-  const pixels = execFileSync(
-    'import',
-    ['-window', 'root', '-crop', '800x300+600+0', '-depth', '8', 'rgb:-'],
-    { maxBuffer: 1000000 },
-  );
-  for (let y = 150; y < 299; y++) {
-    let start = -1,
-      end = -1;
+  const pixels = execFileSync('import', [
+    '-window',
+    'root',
+    '-crop',
+    '800x56+600+90',
+    '-depth',
+    '8',
+    'rgb:-',
+  ]);
+  let xMin = width,
+    yMin = 56,
+    yMax = 0;
+  for (let y = 0; y < 56; y++) {
     for (let x = 0; x < width; x++) {
       const i = (y * width + x) * 3;
       if (pixels[i + 2] > 170 && pixels[i] < 100 && pixels[i + 1] < 150) {
-        if (start === -1) start = x;
-        end = x;
+        xMin = Math.min(x, xMin);
+        yMin = Math.min(y, yMin);
+        yMax = Math.max(y, yMax);
       }
     }
-    if (end - start >= 325) {
-      return { left: 600 + Math.round((start + end) / 2) - 197, top: y - 113, height: 554 };
-    }
   }
-  throw new Error('Clicker panel was not visible');
+  if (yMax - yMin >= 26 && yMax - yMin < 38) return { left: 600 + xMin - 19, top: 90 + yMin - 15 };
+  throw new Error('Clicker panel was not visible ' + [xMin, yMin, yMax]);
 }
 export async function popup(d) {
   await d.openNative();
-  if (!d.anchor || d.ff) d.anchor = locate(d);
+  d.anchor = locate(d);
+  if (!d.ff) {
+    // The automatic sign-in hint in Chrome for Testing can shrink while
+    // the action is opening. Wait for the browser to finish moving the panel.
+    await until(async () => {
+      await delay(120);
+      const old = d.anchor;
+      d.anchor = locate(d);
+      return old.left === d.anchor.left && old.top === d.anchor.top;
+    }, 'popup position stable');
+  }
   return d.anchor;
 }
 export function click(d, u, v) {
@@ -82,7 +96,7 @@ export async function selectItem(d, u, v, index) {
   await delay(240);
 }
 export async function dismiss(d) {
-  key('Escape');
+  mouse(66, 320);
   await delay(200);
   await until(() => d.page('document.hasFocus()'), 'popup dismissed');
 }
@@ -122,4 +136,30 @@ export async function press(d, x, y, wait = 220) {
 }
 export function keyboard(...keys) {
   for (const k of keys) key(k);
+}
+
+export async function addElement(d, id = 'b') {
+  await popup(d);
+  await press(d, 355, 399);
+  await press(d, 186, 82);
+  await press(d, 125, 158);
+  await until(() => d.page('document.hasFocus()'), 'picker activated');
+  await until(() => hud(d), 'element picker');
+  mouse(...(await center(d, id)));
+  await delay(350);
+  assert.equal(await d.page('lab.state.trusted'), 0, 'confirmation click consumed');
+}
+export async function clickStep(d, index = 0, repeat = 1) {
+  await press(d, 100, 180);
+  if (index) await selectItem(d, 138, 191, index);
+  await setField(d, 93, 338, repeat);
+  key('Return');
+  await delay(240);
+}
+export async function toolbar(d, offset) {
+  const [x, y] = await d.page(
+    '[(window.mozInnerScreenX??screenX)+innerWidth/2,(window.mozInnerScreenY??(screenY+outerHeight-innerHeight))+innerHeight-37]',
+  );
+  mouse(x + offset, y);
+  await delay(250);
 }

@@ -1,14 +1,24 @@
 import { spawnSync } from 'node:child_process';
-const [, , test = 'e2e', target = 'both', ...args] = process.argv;
+const [, , selection = 'integration', target = 'both', ...args] = process.argv;
+const tests =
+  selection === 'integration' ? ['check', 'e2e', 'profiles', 'lifecycle'] : selection.split(',');
 if (
-  !['check', 'e2e', 'benchmark', 'screens', 'lifecycle', 'audit'].includes(test) ||
+  !tests.every((t) =>
+    ['check', 'e2e', 'profiles', 'benchmark', 'screens', 'lifecycle', 'audit'].includes(t),
+  ) ||
   !['both', 'chrome', 'firefox'].includes(target)
 )
   throw new Error('Invalid suite');
-for (const family of target === 'both' ? ['chrome', 'firefox'] : [target]) {
-  console.log('▶ ' + test + ' · ' + family);
-  const result = spawnSync(process.execPath, ['tests/browser/' + test + '.mjs', family, ...args], {
-    stdio: 'inherit',
-  });
-  if (result.status !== 0) process.exitCode = 1;
-}
+for (const test of tests)
+  for (const family of target === 'both' ? ['chrome', 'firefox'] : [target]) {
+    if (test === 'audit' && family === 'firefox') throw new Error('Axe is a Chromium-only check');
+    console.log('▶ ' + test + ' · ' + family);
+    const result = spawnSync(
+      process.execPath,
+      ['tests/browser/' + test + '.mjs', family, ...args],
+      {
+        stdio: 'inherit',
+      },
+    );
+    if (result.status !== 0) process.exitCode = 1;
+  }

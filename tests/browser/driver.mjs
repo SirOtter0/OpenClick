@@ -41,8 +41,8 @@ function terminal(child, debug) {
   });
 }
 
-async function bidi(endpoint) {
-  const sock = new WebSocket(endpoint + '/session');
+async function transport(endpoint) {
+  const sock = new WebSocket(endpoint);
   await new Promise((ok, no) => {
     sock.onopen = ok;
     sock.onerror = no;
@@ -55,21 +55,21 @@ async function bidi(endpoint) {
     if (!item) return;
     pending.delete(result.id);
     clearTimeout(item.timeout);
-    if (result.type === 'error') item.reject(new Error(result.error + ': ' + result.message));
+    if (result.error)
+      item.reject(new Error(result.error.message ?? result.error + ': ' + result.message));
     else item.resolve(result.result);
   };
-  const call = (method, params = {}) =>
+  const call = (method, params = {}, sessionId) =>
     new Promise((resolve, reject) => {
       const n = ++id;
       const timeout = setTimeout(() => {
         pending.delete(n);
-        reject(Error('BiDi timeout ' + method));
+        reject(Error('Browser timeout ' + method));
       }, 15000);
       pending.set(n, { resolve, reject, timeout });
-      sock.send(JSON.stringify({ id: n, method, params }));
+      sock.send(JSON.stringify({ id: n, method, params, sessionId }));
     });
-  const { capabilities } = await call('session.new', { capabilities: { alwaysMatch: {} } });
-  return { call, capabilities, close: () => sock.close() };
+  return { call, close: () => sock.close() };
 }
 
 // Only test input in the disposable Xvfb instance started for this test job.
@@ -83,7 +83,7 @@ export function screenshot(name) {
   execFileSync('import', ['-window', 'root', 'artifacts/' + name + '.png']);
 }
 
-export async function launch(family, debug = false) {
+export async function launch(family, { debug = false, playwright = false } = {}) {
   assert(['chrome', 'firefox'].includes(family));
   const ff = family === 'firefox';
   fs.mkdirSync('artifacts', { recursive: true });
@@ -123,7 +123,6 @@ export async function launch(family, debug = false) {
           '--remote-debugging-port=0',
           '--user-data-dir=' + prof,
           '--window-size=1380,920',
-          '--disable-extensions-except=' + dir,
           '--load-extension=' + dir,
           lab.url,
         ],
@@ -150,8 +149,9 @@ export async function launch(family, debug = false) {
   try {
     const endpoint = await terminal(child, debug);
     if (ff) {
-      const remote = await bidi(endpoint);
-      const { call, capabilities } = remote;
+      const remote = await transport(endpoint + '/session');
+      const { call } = remote;
+      const { capabilities } = await call('session.new', { capabilities: { alwaysMatch: {} } });
       end = remote.close;
       driver.call = call;
       driver.version = capabilities.browserVersion;
@@ -185,8 +185,70 @@ export async function launch(family, debug = false) {
       };
       driver.focus = (context) => call('browsingContext.activate', { context });
       driver.drop = (context) => call('browsingContext.close', { context });
+    } else if (!playwright) {
+      // Playwright emulates document focus. Direct CDP preserves Page Visibility,
+      // real tab deactivation, keyboard focus and the browser's own download path.
+      const remote = await transport(endpoint);
+      const send = remote.call;
+      end = remote.close;
+      driver.dev = { send };
+      driver.version = (await send('Browser.getVersion')).product.split('/')[1];
+      driver.contexts = async () => (await send('Target.getTargets')).targetInfos;
+      const connect = async (targetId) => {
+        const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
+        return { targetId, sessionId };
+      };
+      driver.main = await connect(
+        await until(
+          async () => (await driver.contexts()).find((t) => t.url === lab.url)?.targetId,
+          'Chromium fixture',
+        ),
+      );
+      driver.evaluate = async (page, expression) => {
+        const result = await send(
+          'Runtime.evaluate',
+          { expression, returnByValue: true, awaitPromise: true },
+          page.sessionId,
+        );
+        if (result.exceptionDetails)
+          throw new Error(
+            result.exceptionDetails.exception?.description ?? 'fixture evaluation failed',
+          );
+        return result.result.value;
+      };
+      driver.navigate = async (page, url) => {
+        const before = await driver.evaluate(page, 'performance.timeOrigin');
+        await send('Page.navigate', { url }, page.sessionId);
+        await until(
+          async () =>
+            driver
+              .evaluate(
+                page,
+                'document.readyState==="complete" && performance.timeOrigin!==' + before,
+              )
+              .catch(() => false),
+          'page loaded',
+        );
+      };
+      driver.create = async (url, background = true) => {
+        const { targetId } = await send('Target.createTarget', { url, background });
+        const page = await connect(targetId);
+        await until(
+          async () =>
+            driver
+              .evaluate(
+                page,
+                'document.readyState==="complete" && location.href===' + JSON.stringify(url),
+              )
+              .catch(() => false),
+          'new tab ready',
+        );
+        return page;
+      };
+      driver.focus = (page) => send('Target.activateTarget', { targetId: page.targetId });
+      driver.drop = (page) => send('Target.closeTarget', { targetId: page.targetId });
     } else {
-      const browser = await chromium.connectOverCDP(endpoint);
+      const browser = await chromium.connectOverCDP(endpoint, { noDefaults: true });
       const dev = await browser.newBrowserCDPSession();
       const context = browser.contexts()[0];
       end = () => browser.close();

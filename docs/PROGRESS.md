@@ -45,3 +45,9 @@ Added a loopback-only event counter and disposable, protected browser harness. C
 ## Phase 7 · First compatibility findings
 
 Native limited-run screenshots exposed clipped controls. A smaller rate card for extra settings and a separate scrolling wrapper now keep the picker and start/stop controls visible in both engines. The modal can grow beyond a short underlying list. Empty tracks cannot start. Popup, settings, sequence, recording and picker surfaces were inspected in Linux. Real tab deactivation needs unmodified browser focus, so native runs now use direct CDP for Chromium and BiDi for Firefox. Playwright remains available for targeted UI checks.
+
+## Phase 7 · Playback, storage and lifecycle
+
+Both temporary installations passed native cursor movement, exact count, duration, unlimited start, closing a running popup, pause, resume, stop, mixed targets, sequence editing, target replacement, cancellation, trusted macro recording and ordered replay. The real file choosers exported and restored the test profile in both browsers. Calibrating the theme pixel assertion revealed an ImageMagick canvas offset and an experiment with a viewport-relative root narrowed the native Chrome panel. Kept the explicit 394px root. Rechecking complete UI flows on the adjusted build.
+
+Chromium's worker actually stopped while the test continued receiving clicks. Both browsers handled tab switches, navigation, reload, tab close and repeated stop. A Chromium reload and a Firefox uninstall ended playback. Firefox's background lifetime was not directly observed.
