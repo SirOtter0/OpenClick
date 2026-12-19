@@ -13,7 +13,7 @@ export const openProfiles = async (d) => {
   await press(d, 324, 30);
 };
 
-export async function upload(d, source, count) {
+export async function upload(d, source, count, observe) {
   assert.equal(path.dirname(source), d.downloads);
   assert(source.endsWith('.json'));
   await openProfiles(d);
@@ -37,6 +37,7 @@ export async function upload(d, source, count) {
   key('Return');
   await delay(1200);
   screenshot(d.family + '-imported');
+  observe?.();
   if (!d.ff) x('windowfocus', d.windowId);
   await closeExtras(d);
 }

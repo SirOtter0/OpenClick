@@ -54,9 +54,24 @@ try {
       ...layout,
       checks: r.passes.length,
       incomplete: r.incomplete.map((i) => i.id),
+      review: r.incomplete.flatMap((rule) =>
+        rule.nodes.map((node) => ({
+          rule: rule.id,
+          target: node.target.join(','),
+          reason: node.failureSummary,
+        })),
+      ),
       violations,
     };
     tests.push(row);
+    if (
+      layout.locale === 'en' &&
+      (row.review.length || name === 'shortcuts' || name === 'macro-editor')
+    ) {
+      await page.screenshot({
+        path: 'artifacts/chrome-audit-' + name + '-' + layout.theme + '.png',
+      });
+    }
     writeFileSync(
       file,
       JSON.stringify({ browser: d.version, axe: r.testEngine.version, tags, tests }, null, 2) +
@@ -135,13 +150,113 @@ try {
       console.log(lang, theme, 'complete');
     }
   }
-  assert.equal(tests.length, 90);
+  // Exercise the real file input before opening large editor states. None
+  // of these data fixtures should start a run, even when valid.
+  await press('#profiles');
+  const upload = (buffer) =>
+    page.locator('#file').setInputFiles({
+      name: 'test.json',
+      mimeType: 'application/json',
+      buffer,
+    });
+  const targets = Array.from({ length: 256 }, (_, i) => ({
+    id: (i + 1).toString(16).padStart(24, '0'),
+    spec: { kind: 'point', x: 200 + i, y: 300 },
+    button: null,
+    intervalMs: null,
+  }));
+  const steps = Array.from({ length: 2000 }, (_, i) => ({
+    kind: 'click',
+    targetId: targets[i % 256].id,
+    button: 'double',
+    repeat: 3,
+    intervalMs: 125,
+  }));
+  const macroId = 'd'.repeat(24);
+  const fixture = {
+    format: 'OpenClick',
+    schema: 1,
+    profile: {
+      id: 'e'.repeat(24),
+      name: 'Long profile '.repeat(4).trim(),
+      mode: 'click',
+      intervalMs: 125,
+      unit: 'ms',
+      button: 'middle',
+      limit: { kind: 'count', value: 1000000000 },
+      delayMs: 800,
+      pick: 'point',
+      markers: true,
+      targets,
+      sequence: { steps, loops: 3 },
+      macros: [
+        {
+          id: macroId,
+          name: 'Recorded mouse actions '.repeat(2).trim(),
+          targets: targets.slice(0, 2),
+          steps: steps.slice(0, 2),
+          loops: 1,
+        },
+      ],
+      macroId,
+    },
+  };
+  for (const bad of [
+    Buffer.from('not JSON'),
+    Buffer.from([255]),
+    Buffer.from(JSON.stringify({ ...fixture, schema: 100 })),
+    Buffer.alloc(512 * 1024 + 1),
+  ]) {
+    await upload(bad);
+    await page.waitForSelector('.alert:not([hidden])');
+    assert.equal(await page.locator('.profile').count(), 1);
+    await press('.alert button');
+  }
+  await upload(Buffer.from(JSON.stringify(fixture)));
+  await page.waitForSelector('.profile:nth-child(2).selected');
+  await back();
+  for (const lang of ['en', 'es', 'ca']) {
+    for (const theme of ['light', 'dark']) {
+      await press('#settings');
+      await choose('language', lang);
+      await choose('theme', theme);
+      await back();
+      await press('#profiles');
+      await inspect('imported-profiles');
+      await back();
+      await inspect('delay-count');
+      await press('#targets');
+      await choose('list-range', '250');
+      assert.equal(await page.locator('.list-row').count(), 6);
+      await inspect('target-range');
+      await back();
+      await tab('sequence');
+      await choose('list-range', '1950');
+      assert.equal(await page.locator('.list-row').count(), 50);
+      await inspect('sequence-range');
+      if (lang === 'es' && theme === 'dark')
+        await page.screenshot({ path: 'artifacts/chrome-audit-long.png' });
+      await press('#edit-2000');
+      await inspect('step-custom');
+      const repeat = page.locator('#repeat-step');
+      await repeat.fill(theme === 'dark' ? '5' : '4');
+      await press('dialog button[type=submit]');
+      await page.waitForSelector('#edit-2000');
+      assert.equal(await page.locator('#list-range').inputValue(), '1950');
+      await tab('macro');
+      await inspect('macro-editor');
+      await tab('click');
+    }
+  }
+  assert.equal(await d.page('lab.state.times.length'), 0, 'import and editing never dispatch');
+  console.log('✓ rejected corrupt, malformed UTF-8, future and oversized files, edited step 2000');
+  assert.equal(tests.length, 126);
   const issues = tests.filter(
     (t) =>
       t.clipped || t.overflow.length || t.unlabeled || t.violations.length || t.configScroll > 1,
   );
   assert.equal(issues.length, 0, 'popup layout and accessibility findings');
-  console.log('✓ 90 layout and accessibility scans');
+  console.log('✓ 126 layout and accessibility scans');
 } finally {
   await d.close();
 }

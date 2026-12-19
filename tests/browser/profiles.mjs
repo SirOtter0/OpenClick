@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { launch, screenshot, key, x, delay, until } from './driver.mjs';
 import {
+  assertPanelAlert,
   bindings,
   center,
   choose,
@@ -63,7 +64,27 @@ async function restore() {
   assert((await d.page('lab.state.b')) >= 3);
   console.log('✓ new profile, active choice persisted across popup close');
   await d.page('lab.reset()');
+  const future = path.join(d.downloads, 'future.json');
+  fs.writeFileSync(future, JSON.stringify({ ...data, schema: 999 }));
+  await upload(d, future, 2, () =>
+    assertPanelAlert(d, 'future-rejected', /unsupported data version/i),
+  );
+  assert.equal(await d.page('lab.state.times.length'), 0);
+  x('mousemove', ...(await center(d, 'b')));
+  key(keys.toggle);
+  await waitClicks(d, 3);
+  key('Escape');
+  await stopped(d);
+  assert.equal(
+    await d.page('lab.state.a'),
+    0,
+    'incompatible import must not replace the active choice',
+  );
+  assert((await d.page('lab.state.b')) >= 3);
+  console.log('✓ incompatible JSON version rejected, active profile unchanged');
+  await d.page('lab.reset()');
   await upload(d, source, 2);
+  assert.equal(await d.page('lab.state.times.length'), 0, 'import must never start a run');
   await popup(d);
   panel(d, 'restored');
   await dismiss(d);

@@ -175,3 +175,24 @@ export async function toolbar(d, offset) {
   mouse(x + offset, y);
   await delay(250);
 }
+
+export function assertPanelAlert(d, id, pattern) {
+  const file = panel(d, id);
+  const input = execFileSync('convert', [
+    file,
+    '+repage',
+    '-crop',
+    '280x36+52+64',
+    '-channel',
+    'G',
+    '-separate',
+    '-resize',
+    '300%',
+    'png:-',
+  ]);
+  const text = execFileSync('tesseract', ['stdin', 'stdout', '--psm', '7'], {
+    input,
+    encoding: 'utf8',
+  });
+  assert.match(text, pattern);
+}
