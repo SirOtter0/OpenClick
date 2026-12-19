@@ -18,7 +18,8 @@ export function inspect(dir, family) {
   assert.equal(manifest.name, 'OpenClick');
   assert.equal(manifest.version, numeric);
   if (family === 'chrome') {
-    assert.equal(manifest.version_name, version);
+    // WXT omits the optional display name when it equals the numeric version.
+    assert.equal(manifest.version_name, version === numeric ? undefined : version);
     assert.equal(manifest.minimum_chrome_version, '120');
   } else {
     assert.equal(manifest.browser_specific_settings.gecko.strict_min_version, '142.0');

@@ -83,3 +83,7 @@ Save remains unavailable on both the page and popup until the recorder accepts t
 ## Phases 6–9 · Staging for final validation
 
 The last candidate passed all 119 tests, strict lint, types, manifests and packaging. Both installed browsers generated native captures, including the updated recording control. Added idle baselines, repeated hidden-tab checks and complete-sample assertions to the performance harness. Stage 1.0.0 for the final evidence run. This version number identifies the binaries under test. Release acceptance still depends on the full verification record, final private CI and repository checks.
+
+## 2026-12-19 · Manifest validation
+
+Resumed the private 1.0.0 build at 5d183ee. The frozen install and all 119 tests passed. WXT intentionally drops version_name when it matches the numeric version. The original candidate inspection expected the redundant display field. The revised check asserts the release shape and continues to require a display name for candidates.
