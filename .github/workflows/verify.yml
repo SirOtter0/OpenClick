@@ -24,6 +24,13 @@ jobs:
       - run: pnpm verify
       - run: pnpm package
       - run: cd dist && sha256sum --check SHA256SUMS
+      - name: Check documentation and replay archived measurements
+        run: |
+          node docs/tools/check-docs.mjs
+          node docs/tools/contrast.mjs | diff -u docs/evidence/contrast.json -
+          node docs/tools/performance.mjs | diff -u docs/evidence/tables.md -
+      - name: Rebuild review sources offline and compare each file
+        run: sh docs/tools/rebuild.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: openclick-unsigned
