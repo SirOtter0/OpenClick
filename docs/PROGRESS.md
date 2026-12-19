@@ -92,7 +92,7 @@ Resumed the private 1.0.0 build at 5d183ee. The frozen install and all 119 tests
 
 Commit 0257aad passed Verify 50470263754. All four SHA-256 values from the remote build log matched the local files, including the review-source ZIP. The storage endpoint for direct artifact download returned HTTP 403, so the comparison used the successful job's checksum output. All 48 installed scenario runs completed. Six background checks produced no hidden clicks or automatic restarts. Added a separate timestamp and resource verifier, localized readmes, privacy and security documents, store drafts, artwork, architecture, development, installation and user instructions. The repeated matrix and sustained tests are in progress. Keep the software revision fixed while collecting measurements.
 
-## Phase 6 · Final measurements
+## Phase 6 · First complete measurements on 0257aad
 
 The independent reader matched both binary digests against all 120 installed-extension trials. Together with the original 72 primitive trials, 192 timestamp series were recomputed successfully. The receiver counted 241,946 logical actions. Both five-minute runs completed and stopped on Escape. At 250 requested CPS the rates were 199.309 in Chromium and 248.080 in Firefox. See [the methods and observations](PERFORMANCE.md) and [the generated tables](evidence/tables.md).
 
@@ -111,3 +111,15 @@ Checked 126 popup states on the revised packages with no axe violation, unlabele
 ## Phase 9 · Local reproduction and CI
 
 The revised review ZIP passed a second offline extraction and reconstruction. The Chromium ZIP, Firefox XPI, source archive and installed license inventory compared byte for byte with the originals. Added checks for documentation, captured test evidence, selected contrast values, benchmark table regeneration and an isolated offline source build to Verify. The archived time series at this checkpoint describe 0257aad. The next controlled run will replace the installed-series evidence with the hashes of the revised release files.
+
+## Phases 7–9 · Tests of the reviewed packages
+
+[Verify 50489900870](https://github.com/SirOtter0/OpenClick/actions/runs/50489900870) passed on [f9b7a7b](https://github.com/SirOtter0/OpenClick/commit/f9b7a7bf903fb31708921ed95c8a93f3b921f95a). The GitHub connector retrieved the private artifact after a command-line HTTP 403. The downloaded ZIP matched the service's reported SHA-256. All four outputs and SHA256SUMS matched local files. The [12 installed-browser groups](evidence/native.txt) passed on Chrome for Testing 160.0.8195.19 and Firefox 162.0.1. In both, an unsupported import preserved the active profile and editing or clearing statistics did not reset the action budget.
+
+Separate clean installations in Chrome for Testing 120.0.6099.109 and Firefox 142.0 covered the lower version bounds in the manifests. Both completed playback, macro, restricted-page and lifecycle checks. Firefox 142 also completed the original profile and editor tests. Chrome 120 rendered a different scrollbar. Reading the Statistics heading and the Actions value from their exact cells confirmed the keyboard reset, original limit of 32 actions and editor checks on that browser. Its profile flow is under separate review after a native focus issue. Keep these exploratory checks separate from the primary samples.
+
+## Phases 6–8 · Compatibility finding on Chrome 120
+
+Completed all 120 installed trials on f9b7a7b. The receiving page recorded 242,312 actions and all 192 time series, including the separate timer comparison, passed the independent reader. The additional scroll, resize, occlusion and lab example checks passed in both primary browsers.
+
+The lower-bound browser run found a real editing regression. Chrome 120 focused an empty name field but never showed a caret or inserted characters. The same issue affected retyping after deleting a name and empty ordinary number fields. Isolation tests varied one CSS property at a time inside the test profile. Intrinsic height with vertical padding recovered typing and preserved the 39 px control size. The large speed control already supported typing at all five sizes tested. Keep release acceptance open until corrected packages pass the lower-bound checks, both primary suites, timing verification and CI.

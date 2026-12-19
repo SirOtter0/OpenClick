@@ -1,0 +1,87 @@
+▶ check · chrome
+160.0.8195.19 { left: 729, top: 90 }
+10 14 10.023903153671267 6338 6338.700000001118
+100 128 95.23809523809524 9400.5 9401.200000001118
+1000 764 576.6324062881118 12502.099999999627 12503.300000000745
+▶ check · firefox
+162.0.1 { left: 843, top: 81, height: 554 }
+10 14 10.030864197530864 6225 6226
+100 131 100.15408320493066 9074 9075
+1000 867 656.060606060606 11942 11943
+▶ e2e · chrome
+160.0.8195.19
+✓ follow cursor, emergency Escape
+✓ exactly 7 actions, followed by duration limit
+✓ infinite, popup closed, shortcut pause, popup resume and stop
+✓ multi-target fixed point + HTML element
+✓ click repeat, wait, target choice, 2 complete loops in order
+✓ replacement refused
+✓ cancel, trusted recording, form exclusion, save, ordered replay with measured gap
+✓ edited recorded step replayed twice
+✓ new document requires confirmation and independent start
+▶ e2e · firefox
+162.0.1
+✓ follow cursor, emergency Escape
+✓ exactly 7 actions, followed by duration limit
+✓ infinite, popup closed, shortcut pause, popup resume and stop
+✓ multi-target fixed point + HTML element
+✓ click repeat, wait, target choice, 2 complete loops in order
+✓ replacement refused
+✓ cancel, trusted recording, form exclusion, save, ordered replay with measured gap
+✓ edited recorded step replayed twice
+✓ new document requires confirmation and independent start
+▶ profiles · chrome
+160.0.8195.19
+✓ rename and real JSON download
+✓ new profile, active choice persisted across popup close
+✓ incompatible JSON version rejected, active profile unchanged
+✓ native file import, active profile persisted, speed and point replay 23.06
+✓ settings persisted, Spanish/dark and Catalan/light panels
+▶ profiles · firefox
+162.0.1
+✓ rename and real JSON download
+✓ new profile, active choice persisted across popup close
+✓ incompatible JSON version rejected, active profile unchanged
+✓ native file import, active profile persisted, speed and point replay 23.32
+✓ settings persisted, Spanish/dark and Catalan/light panels
+▶ editors · chrome
+160.0.8195.19
+✓ help and shortcuts, 125 ms to 8 CPS, initial delay, paused reset, exact 32
+✓ duplicate, restore defaults on copy, delete and preserve original
+✓ reordered live targets, shifted and deleted click steps with exact replay
+▶ editors · firefox
+162.0.1
+✓ help and shortcuts, 125 ms to 8 CPS, initial delay, paused reset, exact 32
+✓ duplicate, restore defaults on copy, delete and preserve original
+✓ reordered live targets, shifted and deleted click steps with exact replay
+▶ surfaces · chrome
+160.0.8195.19
+✓ strict page policy and visible toolbar Stop
+✓ disabled point refused with an explanation
+✓ restricted browser page rejected
+▶ surfaces · firefox
+162.0.1
+✓ strict page policy and visible toolbar Stop
+✓ disabled point refused with an explanation
+✓ restricted browser page rejected
+▶ lifecycle · chrome
+160.0.8195.19
+✓ hidden pause, return, explicit resume, tab closed
+✓ same-document routes
+✓ navigation and refresh
+✓ indicator removal, repeated stop
+✓ closing an active session tab
+✓ actual Chromium worker termination during playback
+✓ stop command after background inactivity
+Chromium extension reload { last: 11, remainingHost: false }
+✓ reload, manual restart and first Escape
+▶ lifecycle · firefox
+162.0.1
+✓ hidden pause, return, explicit resume, tab closed
+✓ same-document routes
+✓ navigation and refresh
+✓ indicator removal, repeated stop
+✓ closing an active session tab
+✓ 36s without popup or messages (event page lifetime not inspected)
+✓ stop command after background inactivity
+Firefox uninstall { last: 3, remainingHost: true }

@@ -4,17 +4,17 @@ A rate is a request. The browser decides when it can run a task and the page dec
 
 ## Results at a glance
 
-The rate stayed within 0.21% of the requested value through 100 CPS in both browsers when comparing medians. At 1,000 CPS the medians were 576.555 in Chromium and 717.580 in Firefox. There is no commercial speed cap. The 1 ms setting cannot guarantee 1,000 received actions per second.
+Through 100 CPS the largest absolute relative error of the visible-tab medians was 0.102%. At 1,000 CPS the medians were 584.666 in Chromium and 746.709 in Firefox. There is no commercial speed cap. The 1 ms setting cannot guarantee 1,000 received actions per second.
 
 | Requested CPS | Chromium CPS | Error % |  CPU % | Firefox CPS | Error % |  CPU % |
 | ------------: | -----------: | ------: | -----: | ----------: | ------: | -----: |
-|             1 |        1.000 |   0.007 |  2.970 |       1.000 |   0.020 |  3.069 |
-|            10 |        9.995 |  -0.046 |  4.751 |      10.008 |   0.080 |  7.324 |
-|            50 |       50.017 |   0.033 |  8.706 |      50.030 |   0.059 |  9.701 |
-|           100 |       99.797 |  -0.203 | 10.493 |     100.020 |   0.020 | 10.293 |
-|           250 |      203.583 | -18.567 | 10.295 |     248.965 |  -0.414 | 13.659 |
-|           500 |      355.195 | -28.961 | 10.692 |     490.741 |  -1.852 | 19.597 |
-|          1000 |      576.555 | -42.344 | 15.047 |     717.580 | -28.242 | 26.330 |
+|             1 |        1.000 |  -0.021 |  3.363 |       1.000 |   0.020 |  4.353 |
+|            10 |       10.002 |   0.020 |  5.735 |      10.004 |   0.040 |  9.293 |
+|            50 |       49.979 |  -0.041 | 10.282 |      50.010 |   0.020 |  9.889 |
+|           100 |       99.898 |  -0.102 |  9.493 |     100.020 |   0.020 | 10.280 |
+|           250 |      198.872 | -20.451 | 12.459 |     248.821 |  -0.472 | 14.434 |
+|           500 |      346.745 | -30.651 | 14.633 |     486.040 |  -2.792 | 19.974 |
+|          1000 |      584.666 | -41.533 | 14.629 |     746.709 | -25.329 | 26.102 |
 
 These are medians of five runs per cell. The tests use the same rate order in each browser. Individual runs, tail latencies and whole-process-tree memory appear in the [full tables](evidence/tables.md). The largest measured Escape-to-removal interval in this visible matrix was 0.8 ms in Chromium and 2 ms in Firefox. These figures start when the key event reaches the page.
 
@@ -24,33 +24,33 @@ All scenarios below request 100 CPS except track, which requests 200. Each row r
 
 | Scenario | Chromium CPS | Error % |  CPU % | Firefox CPS | Error % |  CPU % |
 | -------: | -----------: | ------: | -----: | ----------: | ------: | -----: |
-|    popup |       99.877 |  -0.123 | 15.730 |     100.000 |   0.000 | 15.491 |
-|  dynamic |       99.898 |  -0.102 | 12.495 |     100.100 |   0.100 | 13.243 |
-|     load |       95.181 |  -4.819 | 27.981 |      99.677 |  -0.323 | 25.983 |
-|    right |       99.700 |  -0.300 |  9.495 |     100.050 |   0.050 | 11.992 |
-|   middle |      100.042 |   0.042 |  8.994 |     100.074 |   0.074 | 10.494 |
-|   double |       99.963 |  -0.037 | 10.495 |     100.025 |   0.025 | 10.744 |
-|    multi |       99.638 |  -0.362 | 10.493 |     100.025 |   0.025 | 11.244 |
-|    track |      188.425 |  -5.787 | 11.447 |     198.750 |  -0.625 | 14.685 |
+|    popup |      100.015 |   0.015 | 14.968 |      99.975 |  -0.025 | 18.217 |
+|  dynamic |       99.762 |  -0.238 | 11.474 |      99.826 |  -0.174 | 16.966 |
+|     load |       93.421 |  -6.579 | 33.143 |      99.629 |  -0.371 | 23.939 |
+|    right |       99.059 |  -0.941 | 11.723 |     100.025 |   0.025 | 14.469 |
+|   middle |       99.738 |  -0.262 | 11.720 |     100.074 |   0.074 | 12.187 |
+|   double |       99.325 |  -0.675 | 11.968 |      99.553 |  -0.447 | 12.977 |
+|    multi |       98.694 |  -1.306 | 15.967 |      99.214 |  -0.786 | 15.954 |
+|    track |      188.349 |  -5.826 | 11.235 |     198.183 |  -0.909 | 13.925 |
 
-The load fixture increased median CPU use to about 28% of a core for Chromium and 26% for Firefox. The 2,000-step imported track completed at least one full alternating cycle in each of six runs. No session resumed simply because the tab became visible. The longest observed Escape-to-removal interval during these scenarios was 9 ms in a Firefox track run.
+With the load fixture, median CPU use reached 33.143% of one core in Chromium and 23.939% in Firefox. The 2,000-step imported track completed at least one full alternating cycle in each of six runs. No session resumed simply because the tab became visible. The longest observed Escape-to-removal interval across these scenarios was 2 ms. One occurrence was in Firefox during track trial 3.
 
 ## Five minutes at 250 requested CPS
 
 | Browser  | Actions | Received CPS | p95 gap ms |  CPU % | RSS start MiB | RSS end MiB | RSS peak MiB | Esc ms |
 | -------- | ------: | -----------: | ---------: | -----: | ------------: | ----------: | -----------: | -----: |
-| Chromium |  59,800 |      199.309 |     12.000 |  9.913 |     1,425.219 |   1,122.652 |    1,473.672 |  1.200 |
-| Firefox  |  74,435 |      248.080 |      5.000 | 15.490 |     1,087.402 |   1,105.859 |    1,113.445 |  1.000 |
+| Chromium |  59,534 |      198.413 |     12.100 | 11.036 |     1,408.852 |   1,083.625 |    1,459.129 |  2.200 |
+| Firefox  |  74,347 |      247.784 |      5.000 | 15.456 |     1,080.754 |   1,076.453 |    1,107.223 |  0.000 |
 
-The first and fifth minute rates were 200.305 and 199.438 in Chromium and 248.250 and 247.621 in Firefox. The longest gaps were 35.1 and 54 ms respectively. Both sessions reached five minutes and stopped on Escape without a subsequent action. The receiver measured 241,946 logical actions across all 120 installed-extension trials. The 72 standalone timer trials, six idle measurements and six hidden-tab checks are separate.
+The first and fifth minute rates were 196.507 and 199.524 in Chromium and 247.762 and 247.737 in Firefox. The longest gaps were 59.5 and 75 ms respectively. Both sessions reached five minutes and stopped on Escape without a subsequent action. The receiver measured 242,312 logical actions across all 120 installed-extension trials. The 72 standalone timer trials, six idle measurements and six hidden-tab checks are separate.
 
-Chromium's summed RSS fell substantially after the first minute. Firefox ended 18.457 MiB above its starting sample. These short observations include changes to the browser process tree and the lab's own growing timestamps. They neither isolate memory attributable to OpenClick nor exclude a slower leak. The [minute-level tables](evidence/tables.md) preserve the variation within each run.
+The change in aggregate browser RSS from the first to the final sample was -325.227 MiB in Chromium and -4.301 MiB in Firefox. These short observations include changes to the browser process tree and the lab's own growing timestamps. They neither isolate memory attributable to OpenClick nor exclude a slower leak. The [minute-level tables](evidence/tables.md) preserve the variation within each run.
 
 ## Conditions
 
 | Item             | Measurement setup                                                                                                                                                                                       |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Release binaries | 1.0.0 from [0257aad](https://github.com/SirOtter0/OpenClick/commit/0257aadaefa8d287fcd2ea446b5ebe393e9b5c34). Package hashes in each evidence file.                                                     |
+| Release binaries | 1.0.0 from [f9b7a7b](https://github.com/SirOtter0/OpenClick/commit/f9b7a7bf903fb31708921ed95c8a93f3b921f95a). Package hashes in each evidence file.                                                     |
 | Host             | Debian 13 x86-64, Linux 6.18.64, AMD EPYC 9V74, three logical CPUs exposed, quota 200,000 µs per 100,000 µs period (two CPU equivalents), 8 GiB cgroup memory                                           |
 | Chromium         | Chrome for Testing 160.0.8195.19 through direct CDP, unpacked MV3 build, 1380 × 777 CSS px, device scale 1                                                                                              |
 | Firefox          | Stock Firefox 162.0.1 through WebDriver BiDi, temporary unsigned XPI, 1278 × 788 CSS px, device scale 1                                                                                                 |
