@@ -1,0 +1,66 @@
+<p align="center"><img src="public/icons/128.png" width="104" height="104" alt=""></p>
+
+# OpenClick
+
+**Fast. Free. Open Source.**
+
+[English](README.md) · [Español](README.es.md) · [Català](README.ca.md)
+
+OpenClick és una extensió gratuïta per automatitzar clics al Chromium i al Firefox d’escriptori. Pots triar un punt, seguir el cursor, seleccionar un element HTML o combinar clics i esperes. També pots gravar accions del ratolí, editar-les i desar-les en perfils locals. Totes les funcions estan disponibles sense comptes, anuncis, analítica ni subscripcions.
+
+**1.0.0 · Llicència MIT · Distribució privada.** El repositori continua sent privat. Els paquets permeten la instal·lació local i la revisió. Per instal·lar l’extensió de manera permanent a les versions habituals del Firefox cal la signatura de Mozilla.
+
+![OpenClick en català amb el tema clar a la pàgina de proves](docs/images/firefox-light-ca.png)
+
+## Instal·la l’extensió i prova set clics
+
+1. **Chromium** — descomprimeix `OpenClick-1.0.0-chromium.zip`. Obre `chrome://extensions/`, activa el mode de desenvolupador, tria l’opció per carregar una extensió descomprimida i selecciona la carpeta que conté manifest.json.
+2. **Firefox** — obre `about:debugging#/runtime/this-firefox`, tria l’opció per carregar un complement temporal i selecciona `OpenClick-1.0.0-firefox-unsigned.xpi`. La instal·lació temporal acaba quan reinicies el navegador.
+3. En una pàgina que controlis, obre la icona blava i selecciona **Tria → Punt fix**. Fes clic al punt que vulguis. Torna a obrir l’extensió, selecciona **10 CPS → Nombre de clics → 7** i prem **Inicia**.
+4. Si vols aturar l’execució abans, prem **Esc** amb el focus a la pàgina o fes servir **Atura** a la barra flotant o al tauler. Tancar el tauler manté l’execució. Amagar la pestanya la posa en pausa fins que decideixis reprendre-la.
+
+Consulta la [guia d’instal·lació](docs/INSTALLATION.md) per verificar els fitxers. Amb el codi font extret, executa `node tests/browser/server.mjs` per obrir el [laboratori local](http://127.0.0.1:4173/). Prova els objectius A i B abans de fer servir altres pàgines.
+
+## Funcions
+
+| Àrea          | Què pots fer                                                                                                                           |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Clics         | Configurar CPS o mil·lisegons, retard inicial, quantitat, durada o execució indefinida. Triar el clic esquerre, dret, central o doble. |
+| Objectius     | Fixar coordenades del document, seguir l’última posició del cursor o triar un element. Canviar l’ordre i els intervals per objectiu.   |
+| Seqüència     | Afegir clics i esperes, editar passos, canviar-ne l’ordre i configurar repeticions o cicles indefinits.                                |
+| Macros        | Gravar amb l’indicador visible, desar o cancel·lar i editar accions i intervals.                                                       |
+| Perfils       | Crear, activar, duplicar, canviar el nom, restablir, eliminar, importar i exportar en JSON.                                            |
+| Estadístiques | Consultar la velocitat demanada i efectiva, accions, esdeveniments enviats, temps, desviació, pas i progrés.                           |
+| Interfície    | Fer servir l’anglès, el castellà o el català, triar el tema automàtic, clar o fosc i configurar les dreceres del navegador.            |
+
+## Dreceres inicials
+
+| Acció                               | Chromium   | Firefox    |
+| ----------------------------------- | ---------- | ---------- |
+| Obrir el tauler                     | Alt+Maj+O  | Alt+Maj+O  |
+| Iniciar, posar en pausa o reprendre | Alt+Maj+K  | Alt+Maj+A  |
+| Aturar o cancel·lar                 | Alt+Maj+S  | Ctrl+Maj+8 |
+| Triar un objectiu                   | Ctrl+Maj+7 | Ctrl+Maj+7 |
+
+Consulta les assignacions reals a **Ajustos → Dreceres de teclat**. El navegador, el sistema operatiu o una altra extensió poden reservar alguna combinació. Les dreceres funcionen dins del navegador.
+
+**Fes-ho servir només on tinguis autorització.** Els esdeveniments són sintètics. Una pàgina pot ignorar-los o executar accions reals quan els rep. Si canvia la disposició de la pàgina, un punt fix pot coincidir amb un altre control. Si es perd la referència a un element desat, revisa els marcadors, confirma’ls i torna a prémer Inicia. Hi ha restriccions a les pàgines internes, als marcs i al Shadow DOM.
+
+L’interval mínim és d’1 ms. Demanar 1.000 CPS no garanteix que la pàgina els rebi. Consulta els [resultats mesurats](docs/PERFORMANCE.md). Les proves reals s’han fet en Linux amb Chrome for Testing 160.0.8195.19 i Firefox 162.0.1. Queda pendent la comprovació nativa al Windows i al macOS.
+
+## Compilació
+
+Empra Node.js 24.22.3 i pnpm 11.25.0 a l’arrel del projecte.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm audit
+pnpm verify
+pnpm package
+```
+
+Les carpetes per carregar l’extensió són `.output/chrome-mv3/` i `.output/firefox-mv3/`. Els paquets, l’inventari i les sumes de verificació es generen a `dist/`. Els únics permisos són activeTab, scripting i storage. OpenClick desa els perfils al dispositiu i no envia dades al desenvolupador.
+
+[Guia d’ús](docs/USER_GUIDE.md) · [Privadesa](PRIVACY.md) · [Limitacions](docs/KNOWN_ISSUES.md) · [Proves](docs/TEST_REPORT.md) · [Seguretat](SECURITY.md) · [Contribucions](CONTRIBUTING.md) · [Llicència MIT](LICENSE)
+
+La documentació tècnica principal està en anglès.

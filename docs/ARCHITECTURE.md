@@ -1,0 +1,80 @@
+# Architecture
+
+The browser extension has three lifetimes. An action popup edits configuration, an event-driven background coordinates access, and an isolated script in the authorized top document owns the running program. There is no remote service. Only a user command starts playback, target picking or recording.
+
+```mermaid
+flowchart LR
+  P[Action popup] -->|Typed requests| B[Background coordinator]
+  K[Browser commands] --> B
+  B <-->|Revisioned library| S[(storage.local)]
+  B -->|Top frame, document ID| D[Document session]
+  D -->|Status, selection, recording, badge| B
+  D --> E[Click engine]
+  E --> C[Clock and program cursor]
+  E --> R[Target resolver]
+  R --> X[DOM event dispatcher]
+  D --> H[Visible page controls]
+  D --> M[Trusted mouse recorder]
+```
+
+## Component map
+
+| Concern              | Source                                                                                                                                     | Responsibility                                                                                         |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| Browser entry points | [background](../entrypoints/background.ts), [engine](../entrypoints/engine.ts), [popup](../entrypoints/popup/)                             | Register handlers synchronously, install one isolated session, mount the popup                         |
+| Configuration        | [model](../src/core/model.ts), [validation](../src/core/validate.ts)                                                                       | Discriminated types, safe numbers, allowed keys, ID references and bounds                              |
+| Profiles             | [library](../src/core/library.ts)                                                                                                          | Serialized storage, revision checks, migration, JSON transfer and explicit recovery                    |
+| Browser adapter      | [browser](../src/platform/browser.ts), [coordinator](../src/platform/coordinator.ts), [protocol](../src/platform/protocol.ts)              | Browser API calls, sender checks, tab authorization, on-demand injection, command and reply validation |
+| Playback             | [engine](../src/core/engine.ts), [clock](../src/core/clock.ts), [program](../src/core/program.ts), [statistics](../src/core/statistics.ts) | Cancellable deadlines, ordered instructions, counts, progress and delay                                |
+| Document lifecycle   | [session](../src/page/session.ts), [overlay](../src/page/overlay.ts)                                                                       | Page controls, pointer, picking, recording, review, navigation, pause and cleanup                      |
+| Page interactions    | [targets](../src/page/targets.ts), [dispatch](../src/page/dispatch.ts), [recorder](../src/page/recorder.ts)                                | Identity checks, hit testing, synthetic event groups, trusted inputs and timing                        |
+| UI and languages     | [UI modules](../src/ui/), [strings](../src/i18n/), [browser messages](../public/_locales/)                                                 | DOM construction, accessible controls, editors, theme, EN/ES/CA strings and command descriptions       |
+
+## Activation and lifetime
+
+Chromium uses an MV3 service worker. Firefox uses nonpersistent background scripts. Both call the same coordinator through the WXT browser adapter. The manifest contains no persistent content script or website match patterns. The action and commands activate access under the browser's own rules.
+
+1. Opening the popup requests the active tab, profile library and actual shortcut assignments. The coordinator asks frame 0 for status. If it has no receiver, the coordinator rechecks the active tab and injects the packaged engine. Concurrent installations for the same tab share a promise.
+2. The content entry restricts itself to the top frame of HTTP, HTTPS or browser-authorized file documents. A document-local guard prevents a second listener. Each session has a random document ID. Commands also have distinct IDs. The last 128 IDs bound duplicate suppression memory.
+3. A UI request carries tab ID, document ID and the last accepted library revision. Playback, picking and recording reject stale settings. The coordinator strips unrelated profiles and macro names before sending a run. It rechecks active tab and the command generation after asynchronous work. A late start cannot overtake a stop that invalidated its generation. Stop does not wait on storage.
+4. The document validates incoming commands, compiles a private copy and rejects incompatible tools. The page can continue running when the popup closes or the background sleeps. There is no worker keepalive. The next popup or command reads live document state again.
+5. Long editing lists keep at most 50 rows in the DOM. An in-memory range selector follows the edited step without changing the saved program. The popup polls at 250 ms while busy and 1 s while idle. It only patches statistics when the state is stable. It stops polling on teardown. Page markers refresh at most once per 100 ms during dispatch. A one-second health interval exists while activity or an indicator needs supervision. Neither the popup nor the background owns a high-rate clock.
+
+### State transitions
+
+| Source        | Trigger                                                | Destination and effects                                                               |
+| ------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| IDLE or ERROR | Explicit start on a valid program                      | RUNNING, fresh statistics and cursor. Wait for any missing pointer and initial delay. |
+| RUNNING       | Pause or document hidden                               | PAUSED, remember active clock position and cancel the outstanding task.               |
+| PAUSED        | Explicit resume in a visible, valid context            | RUNNING, shift the clock origin to preserve the remaining wait.                       |
+| Active        | Stop, limit, completed track or invalidated navigation | STOPPING, cancel and invalidate scheduled work, then IDLE.                            |
+| Active        | Resolve, dispatch or guard failure                     | STOPPING, then ERROR with a bounded error code.                                       |
+| ERROR         | Dismiss or stop                                        | IDLE with no pending click task.                                                      |
+
+Picking, reviewing, recording and saving are mutually exclusive session tools. They can report their own issue while the engine is idle. Clearing or stopping is idempotent. A closed shadow root contains the visible controls. Removing or altering the host's protected placement stops playback. A browser-owned animation hides an abandoned layer if the extension context is abruptly destroyed. Visibility restoration alone never starts a run.
+
+The session checks the current location before dispatch, on incoming commands and at the watchdog. Pagehide, history traversal and fragment changes invalidate its ID and clear the pointer. The coordinator also observes navigation on managed tabs and discards tab bookkeeping on removal. An extension reload invalidates the old bridge. Its event listeners are aborted on disposal, including before consuming a trusted Escape.
+
+## Timing and statistics
+
+An instruction cursor represents the current index, repetition and completed loops. Memory grows with the edited list. Repetitions and infinite loops are never expanded. A click step resolves step overrides, target overrides and finally profile defaults. Wait steps specify the full gap. The engine schedules a single cancellable wakeup against a monotonic deadline. A generation token discards callbacks from stopped or superseded runs.
+
+Ordinary timeouts handle delays of at least four milliseconds. For shorter delays the clock prefers delayed `scheduler.postTask` with an AbortController when available. It falls back to setTimeout if unsupported, rejected or unavailable. Positive remainders get at least a 1 ms wait. The scheduler checks the time again on every wakeup. A slightly late action can recover phase gradually, with at least half the requested interval from its firing time. If the planned next slot already passed, a full fresh interval follows the completed work. There is no busy wait or backlog replay.
+
+Statistics track the number of logical actions and the number of events returned by each completed dispatch, independently of page acceptance. A separate count and active-time clock enforce limits across a statistics reset. A synchronous page reaction may interrupt an event group. Exact browser observations and measurement definitions are in [PERFORMANCE.md](PERFORMANCE.md).
+
+## Identity and recorder boundaries
+
+Document points and cursor targets resolve from coordinates using hit testing. An element target stores a tag, a bounded vector of child indexes, relative offsets and a random local reference. Up to 1,024 weak bindings are retained. The live node must still be attached, visible, enabled and exactly under its computed location. A replacement with the same tag and structural address cannot inherit a live binding. A stored path in a new document only proposes a candidate for explicit review. Confirmation rechecks identity and requires a separate start.
+
+Recording runs in the document only on explicit request. Trusted mouse events pass a form and editable-region exclusion filter and a hit check before entering the timeline. Gaps are measured with the same monotonic clock. Target positions are relative to the selected node. The timeline groups nearby double clicks, caps target and step counts and discards temporary references on cancellation. Saving commits one independent macro to the selected profile.
+
+## Persistence and validation
+
+The sole writer uses `storage.local.library`. Schema 1 contains a revision, active ID, profiles, theme and language. The schema-0 migration validates and upgrades an older development shape. Unknown versions fail closed. Writes serialize through a promise chain that remains usable after rejection. A captured selection or macro also carries the original profile ID, optional macro ID and revision. A stale write fails instead of overwriting newer edits.
+
+Transfer uses an exact UTF-8 envelope with `format` equal to `OpenClick`, `schema` equal to 1 and one `profile`. The file parser checks size, fields, prototypes, numeric bounds, referential integrity and names. It assigns a fresh profile ID and fresh element references. Only fixed instructions exist in the model. There is no user script facility. The [technical review](SECURITY.md) explains the remaining trust assumptions.
+
+## Change and test boundaries
+
+Use the fake monotonic clock for engine changes, DOM tests for targeting and lifecycle, the simulated extension transport for UI transactions, and installed browser tests for focus, commands, actual clocks, native file dialogs and permissions. The loopback server and capture tooling are test-only. See [decisions](DECISIONS.md), [contribution instructions](../CONTRIBUTING.md) and [verification evidence](TEST_REPORT.md).

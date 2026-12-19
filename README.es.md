@@ -1,0 +1,66 @@
+<p align="center"><img src="public/icons/128.png" width="104" height="104" alt=""></p>
+
+# OpenClick
+
+**Fast. Free. Open Source.**
+
+[English](README.md) · [Español](README.es.md) · [Català](README.ca.md)
+
+OpenClick es una extensión gratuita para automatizar clics en Chromium y Firefox de escritorio. Puedes elegir un punto, seguir el cursor, seleccionar un elemento HTML o combinar clics y esperas. También puedes grabar acciones del ratón, editarlas y guardarlas en perfiles locales. Todas las funciones están disponibles sin cuentas, publicidad, analítica ni suscripciones.
+
+**1.0.0 · Licencia MIT · Distribución privada.** El repositorio sigue siendo privado. Los paquetes permiten instalación local y revisión. Para la instalación permanente en las versiones normales de Firefox hace falta la firma de Mozilla.
+
+![OpenClick en español con el tema oscuro sobre la página de pruebas](docs/images/firefox-dark-es.png)
+
+## Instalar y probar siete clics
+
+1. **Chromium** — descomprime `OpenClick-1.0.0-chromium.zip`. Abre `chrome://extensions/`, activa el modo de desarrollador, pulsa **Cargar descomprimida** y elige la carpeta que contiene manifest.json.
+2. **Firefox** — abre `about:debugging#/runtime/this-firefox`, pulsa **Cargar complemento temporal…** y selecciona `OpenClick-1.0.0-firefox-unsigned.xpi`. La instalación temporal termina al reiniciar el navegador.
+3. En una página que controles, abre el icono azul y elige **Elegir → Punto fijo**. Pulsa sobre el punto deseado. Vuelve a abrir la extensión, selecciona **10 CPS → N.º de clics → 7** y pulsa **Iniciar**.
+4. Para detener antes, pulsa **Esc** con el foco en la página o usa **Detener** en la barra flotante o en el panel. Al cerrar el panel, la ejecución continúa. Al ocultar la pestaña se pausa y solo se reanuda si lo indicas.
+
+La [guía de instalación](docs/INSTALLATION.md) explica cómo verificar los archivos. Con el código fuente extraído, ejecuta `node tests/browser/server.mjs` para abrir el [laboratorio local](http://127.0.0.1:4173/). Prueba los objetivos A y B antes de usar otras páginas.
+
+## Funciones
+
+| Área         | Qué puedes hacer                                                                                                                          |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Clics        | Configurar CPS o milisegundos, retraso inicial, cantidad, duración o ejecución indefinida. Usar clic izquierdo, derecho, central o doble. |
+| Objetivos    | Fijar coordenadas del documento, seguir la última posición del cursor o elegir un elemento. Reordenar y ajustar tiempos por objetivo.     |
+| Secuencia    | Añadir clics y esperas, editar pasos, cambiar el orden y elegir repeticiones o ciclos indefinidos.                                        |
+| Macros       | Grabar con el indicador visible, guardar o cancelar y modificar acciones e intervalos.                                                    |
+| Perfiles     | Crear, activar, duplicar, renombrar, restablecer, eliminar, importar y exportar JSON.                                                     |
+| Estadísticas | Consultar la velocidad solicitada y efectiva, acciones, eventos enviados, tiempo, desviación, paso y progreso.                            |
+| Interfaz     | Usar inglés, español o catalán, elegir tema automático, claro u oscuro y configurar atajos del navegador.                                 |
+
+## Atajos iniciales
+
+| Acción                     | Chromium     | Firefox      |
+| -------------------------- | ------------ | ------------ |
+| Abrir el panel             | Alt+Mayús+O  | Alt+Mayús+O  |
+| Iniciar, pausar o reanudar | Alt+Mayús+K  | Alt+Mayús+A  |
+| Detener o cancelar         | Alt+Mayús+S  | Ctrl+Mayús+8 |
+| Elegir objetivo            | Ctrl+Mayús+7 | Ctrl+Mayús+7 |
+
+Consulta las asignaciones reales en **Ajustes → Atajos de teclado**. El navegador, el sistema operativo u otra extensión pueden reservar una combinación. Los atajos funcionan dentro del navegador.
+
+**Úsalo solo donde tengas autorización.** Los eventos son sintéticos. Una página puede ignorarlos o ejecutar acciones reales al recibirlos. Si cambia el diseño, un punto fijo puede coincidir con otro control. Cuando se pierde la referencia a un elemento guardado, revisa los marcadores, confirma y pulsa Iniciar de nuevo. Hay restricciones en páginas internas, marcos y Shadow DOM.
+
+El intervalo mínimo es de 1 ms. Solicitar 1.000 CPS no garantiza recibirlos. Consulta los [resultados medidos](docs/PERFORMANCE.md). Las pruebas reales se hicieron en Linux con Chrome for Testing 160.0.8195.19 y Firefox 162.0.1. Queda pendiente la comprobación nativa en Windows y macOS.
+
+## Compilar
+
+Usa Node.js 24.22.3 y pnpm 11.25.0 en la raíz del proyecto.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm audit
+pnpm verify
+pnpm package
+```
+
+Las carpetas de carga son `.output/chrome-mv3/` y `.output/firefox-mv3/`. Los paquetes, el inventario y los hashes se generan en `dist/`. Los únicos permisos son activeTab, scripting y storage. OpenClick guarda los perfiles en el dispositivo y no envía datos al desarrollador.
+
+[Guía de uso](docs/USER_GUIDE.md) · [Privacidad](PRIVACY.md) · [Limitaciones](docs/KNOWN_ISSUES.md) · [Pruebas](docs/TEST_REPORT.md) · [Seguridad](SECURITY.md) · [Contribuir](CONTRIBUTING.md) · [Licencia MIT](LICENSE)
+
+La documentación técnica principal está en inglés.
