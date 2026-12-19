@@ -87,3 +87,11 @@ The last candidate passed all 119 tests, strict lint, types, manifests and packa
 ## 2026-12-19 · Manifest validation
 
 Resumed the private 1.0.0 build at 5d183ee. The frozen install and all 119 tests passed. WXT intentionally drops version_name when it matches the numeric version. The original candidate inspection expected the redundant display field. The revised check asserts the release shape and continues to require a display name for candidates.
+
+## Phases 6–9 · First private 1.0.0 build
+
+Commit 0257aad passed Verify 50470263754. All four SHA-256 values from the remote build log matched the local files, including the review-source ZIP. The storage endpoint for direct artifact download returned HTTP 403, so the comparison used the successful job's checksum output. All 48 installed scenario runs completed. Six background checks produced no hidden clicks or automatic restarts. Added a separate timestamp and resource verifier, localized readmes, privacy and security documents, store drafts, artwork, architecture, development, installation and user instructions. The repeated matrix and sustained tests are in progress. Keep the software revision fixed while collecting measurements.
+
+## Phase 6 · Final measurements
+
+The independent reader matched both binary digests against all 120 installed-extension trials. Together with the original 72 primitive trials, 192 timestamp series were recomputed successfully. The receiver counted 241,946 logical actions. Both five-minute runs completed and stopped on Escape. At 250 requested CPS the rates were 199.309 in Chromium and 248.080 in Firefox. See [the methods and observations](PERFORMANCE.md) and [the generated tables](evidence/tables.md).

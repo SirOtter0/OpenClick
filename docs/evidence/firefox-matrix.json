@@ -1,0 +1,3165 @@
+{
+  "meta": {
+    "family": "firefox",
+    "version": "162.0.1",
+    "date": "2026-12-19T09:31:49.811Z",
+    "commit": "0257aadaefa8d287fcd2ea446b5ebe393e9b5c34",
+    "build": "547b88aa7dfcf8679427e82db16d02e7e35a781f6a90454b1c23f3a2b40033b4",
+    "os": "Linux 6.18.64 x64",
+    "release": "1.0.0",
+    "node": "v24.22.3",
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "logical": 3,
+    "cpuMax": "200000 100000",
+    "memoryMax": "8589934592",
+    "viewport": [
+      1278,
+      788,
+      1
+    ],
+    "postTask": true,
+    "idle": [
+      {
+        "cpuPercent": 6.745,
+        "startRssMiB": 1060.91,
+        "endRssMiB": 1076.855,
+        "peakRssMiB": 1076.855,
+        "samples": [
+          {
+            "elapsed": 1.554,
+            "rssMiB": 1060.91,
+            "cpu": 0,
+            "processes": 10,
+            "delta": 0
+          },
+          {
+            "elapsed": 1004.994,
+            "rssMiB": 1062.008,
+            "cpu": 0.997,
+            "processes": 10,
+            "delta": 1
+          },
+          {
+            "elapsed": 2006.402,
+            "rssMiB": 1062.352,
+            "cpu": 10.985,
+            "processes": 10,
+            "delta": 11
+          },
+          {
+            "elapsed": 3007.175,
+            "rssMiB": 1076.855,
+            "cpu": 13.989,
+            "processes": 10,
+            "delta": 14
+          },
+          {
+            "elapsed": 4004.815,
+            "rssMiB": 1076.855,
+            "cpu": 1.002,
+            "processes": 10,
+            "delta": 1
+          }
+        ]
+      },
+      {
+        "cpuPercent": 6.998,
+        "startRssMiB": 1076.855,
+        "endRssMiB": 1051.766,
+        "peakRssMiB": 1079.504,
+        "samples": [
+          {
+            "elapsed": 1.124,
+            "rssMiB": 1076.855,
+            "cpu": 0,
+            "processes": 10,
+            "delta": 0
+          },
+          {
+            "elapsed": 1003.432,
+            "rssMiB": 1079.504,
+            "cpu": 4.988,
+            "processes": 10,
+            "delta": 5
+          },
+          {
+            "elapsed": 2004.2,
+            "rssMiB": 1069.832,
+            "cpu": 10.992,
+            "processes": 10,
+            "delta": 11
+          },
+          {
+            "elapsed": 3005.788,
+            "rssMiB": 1069.586,
+            "cpu": 6.989,
+            "processes": 10,
+            "delta": 7
+          },
+          {
+            "elapsed": 4002.498,
+            "rssMiB": 1051.766,
+            "cpu": 5.017,
+            "processes": 10,
+            "delta": 5
+          }
+        ]
+      },
+      {
+        "cpuPercent": 3.248,
+        "startRssMiB": 1051.891,
+        "endRssMiB": 1036.371,
+        "peakRssMiB": 1051.891,
+        "samples": [
+          {
+            "elapsed": 0.761,
+            "rssMiB": 1051.891,
+            "cpu": 0,
+            "processes": 10,
+            "delta": 0
+          },
+          {
+            "elapsed": 1002.703,
+            "rssMiB": 1048.566,
+            "cpu": 0.998,
+            "processes": 10,
+            "delta": 1
+          },
+          {
+            "elapsed": 2003.927,
+            "rssMiB": 1047.707,
+            "cpu": 7.99,
+            "processes": 10,
+            "delta": 8
+          },
+          {
+            "elapsed": 3004.947,
+            "rssMiB": 1044.172,
+            "cpu": 1.998,
+            "processes": 10,
+            "delta": 2
+          },
+          {
+            "elapsed": 4002.873,
+            "rssMiB": 1036.371,
+            "cpu": 2.004,
+            "processes": 10,
+            "delta": 2
+          }
+        ]
+      }
+    ]
+  },
+  "results": [
+    {
+      "tag": "visible",
+      "requested": 1,
+      "repeat": 1,
+      "cps": 1,
+      "relativePct": 0.02,
+      "meanMs": 999.8,
+      "sdMs": 4.167,
+      "p05": 991,
+      "medianMs": 999,
+      "p95": 1008,
+      "p99": 1008,
+      "maxMs": 1008,
+      "zeroIntervals": 0,
+      "meanAbsoluteErrorMs": 3,
+      "spanMs": 9998,
+      "events": 11,
+      "cpuPercent": 5.643,
+      "startRssMiB": 1055.793,
+      "endRssMiB": 1053.469,
+      "peakRssMiB": 1055.793,
+      "samples": [
+        {
+          "elapsed": 0.862,
+          "rssMiB": 1055.793,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        },
+        {
+          "elapsed": 1003.111,
+          "rssMiB": 1054.547,
+          "cpu": 6.984,
+          "processes": 10,
+          "delta": 7
+        },
+        {
+          "elapsed": 2003.128,
+          "rssMiB": 1054.313,
+          "cpu": 8,
+          "processes": 10,
+          "delta": 8
+        },
+        {
+          "elapsed": 3004.188,
+          "rssMiB": 1051,
+          "cpu": 2.997,
+          "processes": 10,
+          "delta": 3
+        },
+        {
+          "elapsed": 4005.345,
+          "rssMiB": 1051,
+          "cpu": 3.995,
+          "processes": 10,
+          "delta": 4
+        },
+        {
+          "elapsed": 5006.406,
+          "rssMiB": 1051.5,
+          "cpu": 4.995,
+          "processes": 10,
+          "delta": 5
+        },
+        {
+          "elapsed": 6007.153,
+          "rssMiB": 1051.109,
+          "cpu": 2.998,
+          "processes": 10,
+          "delta": 3
+        },
+        {
+          "elapsed": 7015.219,
+          "rssMiB": 1050.129,
+          "cpu": 6.944,
+          "processes": 10,
+          "delta": 7
+        },
+        {
+          "elapsed": 8012.439,
+          "rssMiB": 1050.129,
+          "cpu": 3.008,
+          "processes": 10,
+          "delta": 3
+        },
+        {
+          "elapsed": 9014.98,
+          "rssMiB": 1050.984,
+          "cpu": 8.977,
+          "processes": 10,
+          "delta": 9
+        },
+        {
+          "elapsed": 10016.492,
+          "rssMiB": 1053.469,
+          "cpu": 7.988,
+          "processes": 10,
+          "delta": 8
+        },
+        {
+          "elapsed": 10101.884,
+          "rssMiB": 1053.469,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        }
+      ],
+      "a": 11,
+      "b": 0,
+      "aux": 0,
+      "right": 0,
+      "double": 0,
+      "hidden": 0,
+      "duration": 10100,
+      "teardownMs": 1
+    },
+    {
+      "tag": "visible",
+      "requested": 1,
+      "repeat": 2,
+      "cps": 1,
+      "relativePct": 0.03,
+      "meanMs": 999.7,
+      "sdMs": 3.257,
+      "p05": 995,
+      "medianMs": 1000,
+      "p95": 1007,
+      "p99": 1007,
+      "maxMs": 1007,
+      "zeroIntervals": 0,
+      "meanAbsoluteErrorMs": 2.3,
+      "spanMs": 9997,
+      "events": 11,
+      "cpuPercent": 4.455,
+      "startRssMiB": 1051.758,
+      "endRssMiB": 1051.789,
+      "peakRssMiB": 1053.09,
+      "samples": [
+        {
+          "elapsed": 0.933,
+          "rssMiB": 1051.758,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        },
+        {
+          "elapsed": 1003.535,
+          "rssMiB": 1051.672,
+          "cpu": 4.987,
+          "processes": 10,
+          "delta": 5
+        },
+        {
+          "elapsed": 2003.181,
+          "rssMiB": 1050.242,
+          "cpu": 2.001,
+          "processes": 10,
+          "delta": 2
+        },
+        {
+          "elapsed": 3003.251,
+          "rssMiB": 1052.629,
+          "cpu": 10.999,
+          "processes": 10,
+          "delta": 11
+        },
+        {
+          "elapsed": 4003.674,
+          "rssMiB": 1052.836,
+          "cpu": 3.998,
+          "processes": 10,
+          "delta": 4
+        },
+        {
+          "elapsed": 5004.803,
+          "rssMiB": 1053.09,
+          "cpu": 5.993,
+          "processes": 10,
+          "delta": 6
+        },
+        {
+          "elapsed": 6006.024,
+          "rssMiB": 1051.668,
+          "cpu": 1.998,
+          "processes": 10,
+          "delta": 2
+        },
+        {
+          "elapsed": 7007.24,
+          "rssMiB": 1051.668,
+          "cpu": 3.995,
+          "processes": 10,
+          "delta": 4
+        },
+        {
+          "elapsed": 8008.356,
+          "rssMiB": 1052.043,
+          "cpu": 1.998,
+          "processes": 10,
+          "delta": 2
+        },
+        {
+          "elapsed": 9011.391,
+          "rssMiB": 1051.539,
+          "cpu": 3.988,
+          "processes": 10,
+          "delta": 4
+        },
+        {
+          "elapsed": 10011.71,
+          "rssMiB": 1051.789,
+          "cpu": 2.999,
+          "processes": 10,
+          "delta": 3
+        },
+        {
+          "elapsed": 10102.028,
+          "rssMiB": 1051.789,
+          "cpu": 22.144,
+          "processes": 10,
+          "delta": 2
+        }
+      ],
+      "a": 11,
+      "b": 0,
+      "aux": 0,
+      "right": 0,
+      "double": 0,
+      "hidden": 0,
+      "duration": 10100,
+      "teardownMs": 2
+    },
+    {
+      "tag": "visible",
+      "requested": 1,
+      "repeat": 3,
+      "cps": 1,
+      "relativePct": 0.02,
+      "meanMs": 999.8,
+      "sdMs": 1.166,
+      "p05": 998,
+      "medianMs": 999,
+      "p95": 1002,
+      "p99": 1002,
+      "maxMs": 1002,
+      "zeroIntervals": 0,
+      "meanAbsoluteErrorMs": 1,
+      "spanMs": 9998,
+      "events": 11,
+      "cpuPercent": 2.574,
+      "startRssMiB": 1050.668,
+      "endRssMiB": 1048.508,
+      "peakRssMiB": 1050.918,
+      "samples": [
+        {
+          "elapsed": 1.387,
+          "rssMiB": 1050.668,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        },
+        {
+          "elapsed": 1003.471,
+          "rssMiB": 1050.793,
+          "cpu": 2.994,
+          "processes": 10,
+          "delta": 3
+        },
+        {
+          "elapsed": 2004.563,
+          "rssMiB": 1050.793,
+          "cpu": 1.998,
+          "processes": 10,
+          "delta": 2
+        },
+        {
+          "elapsed": 3006.181,
+          "rssMiB": 1050.918,
+          "cpu": 2.995,
+          "processes": 10,
+          "delta": 3
+        },
+        {
+          "elapsed": 4007.348,
+          "rssMiB": 1050.543,
+          "cpu": 1.998,
+          "processes": 10,
+          "delta": 2
+        },
+        {
+          "elapsed": 5008.492,
+          "rssMiB": 1048.945,
+          "cpu": 2.997,
+          "processes": 10,
+          "delta": 3
+        },
+        {
+          "elapsed": 6008.831,
+          "rssMiB": 1048.523,
+          "cpu": 2.999,
+          "processes": 10,
+          "delta": 3
+        },
+        {
+          "elapsed": 7010.166,
+          "rssMiB": 1049.133,
+          "cpu": 2.996,
+          "processes": 10,
+          "delta": 3
+        },
+        {
+          "elapsed": 8011.398,
+          "rssMiB": 1049.133,
+          "cpu": 1.998,
+          "processes": 10,
+          "delta": 2
+        },
+        {
+          "elapsed": 9012.594,
+          "rssMiB": 1049.09,
+          "cpu": 1.998,
+          "processes": 10,
+          "delta": 2
+        },
+        {
+          "elapsed": 10013.902,
+          "rssMiB": 1048.508,
+          "cpu": 2.996,
+          "processes": 10,
+          "delta": 3
+        },
+        {
+          "elapsed": 10102.596,
+          "rssMiB": 1048.508,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        }
+      ],
+      "a": 11,
+      "b": 0,
+      "aux": 0,
+      "right": 0,
+      "double": 0,
+      "hidden": 0,
+      "duration": 10100,
+      "teardownMs": 1
+    },
+    {
+      "tag": "visible",
+      "requested": 1,
+      "repeat": 4,
+      "cps": 1,
+      "relativePct": 0.02,
+      "meanMs": 999.8,
+      "sdMs": 1.077,
+      "p05": 998,
+      "medianMs": 1000,
+      "p95": 1002,
+      "p99": 1002,
+      "maxMs": 1002,
+      "zeroIntervals": 0,
+      "meanAbsoluteErrorMs": 0.8,
+      "spanMs": 9998,
+      "events": 11,
+      "cpuPercent": 2.475,
+      "startRssMiB": 1048.395,
+      "endRssMiB": 1061.164,
+      "peakRssMiB": 1061.199,
+      "samples": [
+        {
+          "elapsed": 0.909,
+          "rssMiB": 1048.395,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        },
+        {
+          "elapsed": 1003.193,
+          "rssMiB": 1048.52,
+          "cpu": 1.995,
+          "processes": 10,
+          "delta": 2
+        },
+        {
+          "elapsed": 2004.278,
+          "rssMiB": 1048.52,
+          "cpu": 0.999,
+          "processes": 10,
+          "delta": 1
+        },
+        {
+          "elapsed": 3005.426,
+          "rssMiB": 1048.395,
+          "cpu": 1.998,
+          "processes": 10,
+          "delta": 2
+        },
+        {
+          "elapsed": 4006.726,
+          "rssMiB": 1048.52,
+          "cpu": 3.995,
+          "processes": 10,
+          "delta": 4
+        },
+        {
+          "elapsed": 5008.027,
+          "rssMiB": 1048.402,
+          "cpu": 0.999,
+          "processes": 10,
+          "delta": 1
+        },
+        {
+          "elapsed": 6009.167,
+          "rssMiB": 1048.527,
+          "cpu": 2.997,
+          "processes": 10,
+          "delta": 3
+        },
+        {
+          "elapsed": 7010.238,
+          "rssMiB": 1048.652,
+          "cpu": 2.997,
+          "processes": 10,
+          "delta": 3
+        },
+        {
+          "elapsed": 8010.468,
+          "rssMiB": 1048.652,
+          "cpu": 1,
+          "processes": 10,
+          "delta": 1
+        },
+        {
+          "elapsed": 9011.614,
+          "rssMiB": 1061.199,
+          "cpu": 4.994,
+          "processes": 11,
+          "delta": 5
+        },
+        {
+          "elapsed": 10012.708,
+          "rssMiB": 1061.164,
+          "cpu": 1.998,
+          "processes": 11,
+          "delta": 2
+        },
+        {
+          "elapsed": 10102.349,
+          "rssMiB": 1061.164,
+          "cpu": 11.156,
+          "processes": 11,
+          "delta": 1
+        }
+      ],
+      "a": 11,
+      "b": 0,
+      "aux": 0,
+      "right": 0,
+      "double": 0,
+      "hidden": 0,
+      "duration": 10100,
+      "teardownMs": 1
+    },
+    {
+      "tag": "visible",
+      "requested": 1,
+      "repeat": 5,
+      "cps": 1,
+      "relativePct": 0.02,
+      "meanMs": 999.8,
+      "sdMs": 1.536,
+      "p05": 997,
+      "medianMs": 1000,
+      "p95": 1002,
+      "p99": 1002,
+      "maxMs": 1002,
+      "zeroIntervals": 0,
+      "meanAbsoluteErrorMs": 1.2,
+      "spanMs": 9998,
+      "events": 11,
+      "cpuPercent": 3.069,
+      "startRssMiB": 1060.922,
+      "endRssMiB": 1050.82,
+      "peakRssMiB": 1060.922,
+      "samples": [
+        {
+          "elapsed": 0.882,
+          "rssMiB": 1060.922,
+          "cpu": 0,
+          "processes": 11,
+          "delta": 0
+        },
+        {
+          "elapsed": 1002.189,
+          "rssMiB": 1051.281,
+          "cpu": 2.996,
+          "processes": 10,
+          "delta": 3
+        },
+        {
+          "elapsed": 2003.384,
+          "rssMiB": 1052.391,
+          "cpu": 4.994,
+          "processes": 10,
+          "delta": 5
+        },
+        {
+          "elapsed": 3004.733,
+          "rssMiB": 1051.566,
+          "cpu": 3.995,
+          "processes": 10,
+          "delta": 4
+        },
+        {
+          "elapsed": 4005.855,
+          "rssMiB": 1051.691,
+          "cpu": 1.998,
+          "processes": 10,
+          "delta": 2
+        },
+        {
+          "elapsed": 5007.439,
+          "rssMiB": 1051.691,
+          "cpu": 1.997,
+          "processes": 10,
+          "delta": 2
+        },
+        {
+          "elapsed": 6006.835,
+          "rssMiB": 1052.191,
+          "cpu": 3.002,
+          "processes": 10,
+          "delta": 3
+        },
+        {
+          "elapsed": 7008.075,
+          "rssMiB": 1050.82,
+          "cpu": 1.998,
+          "processes": 10,
+          "delta": 2
+        },
+        {
+          "elapsed": 8009.674,
+          "rssMiB": 1050.82,
+          "cpu": 3.994,
+          "processes": 10,
+          "delta": 4
+        },
+        {
+          "elapsed": 9011.209,
+          "rssMiB": 1050.82,
+          "cpu": 1.997,
+          "processes": 10,
+          "delta": 2
+        },
+        {
+          "elapsed": 10012.6,
+          "rssMiB": 1050.82,
+          "cpu": 3.994,
+          "processes": 10,
+          "delta": 4
+        },
+        {
+          "elapsed": 10102.063,
+          "rssMiB": 1050.82,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        }
+      ],
+      "a": 11,
+      "b": 0,
+      "aux": 0,
+      "right": 0,
+      "double": 0,
+      "hidden": 0,
+      "duration": 10100,
+      "teardownMs": 0
+    },
+    {
+      "tag": "visible",
+      "requested": 10,
+      "repeat": 1,
+      "cps": 10.004,
+      "relativePct": 0.04,
+      "meanMs": 99.96,
+      "sdMs": 2.154,
+      "p05": 97,
+      "medianMs": 100,
+      "p95": 103,
+      "p99": 109,
+      "maxMs": 109,
+      "zeroIntervals": 0,
+      "meanAbsoluteErrorMs": 1.12,
+      "spanMs": 4998,
+      "events": 51,
+      "cpuPercent": 10.294,
+      "startRssMiB": 1058.961,
+      "endRssMiB": 1053.531,
+      "peakRssMiB": 1058.961,
+      "samples": [
+        {
+          "elapsed": 0.934,
+          "rssMiB": 1058.961,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        },
+        {
+          "elapsed": 1005.531,
+          "rssMiB": 1058.387,
+          "cpu": 10.95,
+          "processes": 10,
+          "delta": 11
+        },
+        {
+          "elapsed": 2006.041,
+          "rssMiB": 1057.711,
+          "cpu": 7.996,
+          "processes": 10,
+          "delta": 8
+        },
+        {
+          "elapsed": 3006.702,
+          "rssMiB": 1058.043,
+          "cpu": 7.995,
+          "processes": 10,
+          "delta": 8
+        },
+        {
+          "elapsed": 4008.09,
+          "rssMiB": 1056.984,
+          "cpu": 13.981,
+          "processes": 10,
+          "delta": 14
+        },
+        {
+          "elapsed": 5009.173,
+          "rssMiB": 1053.531,
+          "cpu": 10.988,
+          "processes": 10,
+          "delta": 11
+        },
+        {
+          "elapsed": 5052.463,
+          "rssMiB": 1053.531,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        }
+      ],
+      "a": 51,
+      "b": 0,
+      "aux": 0,
+      "right": 0,
+      "double": 0,
+      "hidden": 0,
+      "duration": 5050,
+      "teardownMs": 1
+    },
+    {
+      "tag": "visible",
+      "requested": 10,
+      "repeat": 2,
+      "cps": 10.008,
+      "relativePct": 0.08,
+      "meanMs": 99.92,
+      "sdMs": 1.398,
+      "p05": 98,
+      "medianMs": 100,
+      "p95": 102,
+      "p99": 103,
+      "maxMs": 103,
+      "zeroIntervals": 0,
+      "meanAbsoluteErrorMs": 0.96,
+      "spanMs": 4996,
+      "events": 51,
+      "cpuPercent": 8.909,
+      "startRssMiB": 1049.258,
+      "endRssMiB": 1048.586,
+      "peakRssMiB": 1051.301,
+      "samples": [
+        {
+          "elapsed": 0.945,
+          "rssMiB": 1049.258,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        },
+        {
+          "elapsed": 1003.072,
+          "rssMiB": 1049.383,
+          "cpu": 7.983,
+          "processes": 10,
+          "delta": 8
+        },
+        {
+          "elapsed": 2004.209,
+          "rssMiB": 1050.008,
+          "cpu": 11.986,
+          "processes": 10,
+          "delta": 12
+        },
+        {
+          "elapsed": 3005.681,
+          "rssMiB": 1051.301,
+          "cpu": 7.988,
+          "processes": 10,
+          "delta": 8
+        },
+        {
+          "elapsed": 4005.967,
+          "rssMiB": 1048.336,
+          "cpu": 7.998,
+          "processes": 10,
+          "delta": 8
+        },
+        {
+          "elapsed": 5005.896,
+          "rssMiB": 1048.586,
+          "cpu": 9.001,
+          "processes": 10,
+          "delta": 9
+        },
+        {
+          "elapsed": 5052.041,
+          "rssMiB": 1048.586,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        }
+      ],
+      "a": 51,
+      "b": 0,
+      "aux": 0,
+      "right": 0,
+      "double": 0,
+      "hidden": 0,
+      "duration": 5050,
+      "teardownMs": 1
+    },
+    {
+      "tag": "visible",
+      "requested": 10,
+      "repeat": 3,
+      "cps": 10.012,
+      "relativePct": 0.12,
+      "meanMs": 99.88,
+      "sdMs": 1.883,
+      "p05": 98,
+      "medianMs": 100,
+      "p95": 102,
+      "p99": 108,
+      "maxMs": 108,
+      "zeroIntervals": 0,
+      "meanAbsoluteErrorMs": 1.04,
+      "spanMs": 4994,
+      "events": 51,
+      "cpuPercent": 7.324,
+      "startRssMiB": 1049.488,
+      "endRssMiB": 1047.941,
+      "peakRssMiB": 1049.738,
+      "samples": [
+        {
+          "elapsed": 0.852,
+          "rssMiB": 1049.488,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        },
+        {
+          "elapsed": 1003.217,
+          "rssMiB": 1049.738,
+          "cpu": 6.983,
+          "processes": 10,
+          "delta": 7
+        },
+        {
+          "elapsed": 2004.27,
+          "rssMiB": 1049.316,
+          "cpu": 6.993,
+          "processes": 10,
+          "delta": 7
+        },
+        {
+          "elapsed": 3005.318,
+          "rssMiB": 1048.453,
+          "cpu": 6.993,
+          "processes": 10,
+          "delta": 7
+        },
+        {
+          "elapsed": 4006.512,
+          "rssMiB": 1049.203,
+          "cpu": 8.989,
+          "processes": 10,
+          "delta": 9
+        },
+        {
+          "elapsed": 5006.786,
+          "rssMiB": 1047.941,
+          "cpu": 6.998,
+          "processes": 10,
+          "delta": 7
+        },
+        {
+          "elapsed": 5052.481,
+          "rssMiB": 1047.941,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        }
+      ],
+      "a": 51,
+      "b": 0,
+      "aux": 0,
+      "right": 0,
+      "double": 0,
+      "hidden": 0,
+      "duration": 5050,
+      "teardownMs": 1
+    },
+    {
+      "tag": "visible",
+      "requested": 10,
+      "repeat": 4,
+      "cps": 10.01,
+      "relativePct": 0.1,
+      "meanMs": 99.9,
+      "sdMs": 1.136,
+      "p05": 98,
+      "medianMs": 100,
+      "p95": 101,
+      "p99": 102,
+      "maxMs": 102,
+      "zeroIntervals": 0,
+      "meanAbsoluteErrorMs": 0.86,
+      "spanMs": 4995,
+      "events": 51,
+      "cpuPercent": 7.128,
+      "startRssMiB": 1048.992,
+      "endRssMiB": 1049.242,
+      "peakRssMiB": 1049.242,
+      "samples": [
+        {
+          "elapsed": 0.968,
+          "rssMiB": 1048.992,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        },
+        {
+          "elapsed": 1004.96,
+          "rssMiB": 1048.992,
+          "cpu": 7.968,
+          "processes": 10,
+          "delta": 8
+        },
+        {
+          "elapsed": 2005.418,
+          "rssMiB": 1049.117,
+          "cpu": 6.997,
+          "processes": 10,
+          "delta": 7
+        },
+        {
+          "elapsed": 3005.591,
+          "rssMiB": 1049.117,
+          "cpu": 6.999,
+          "processes": 10,
+          "delta": 7
+        },
+        {
+          "elapsed": 4006.906,
+          "rssMiB": 1049.242,
+          "cpu": 4.993,
+          "processes": 10,
+          "delta": 5
+        },
+        {
+          "elapsed": 5007.415,
+          "rssMiB": 1049.242,
+          "cpu": 6.996,
+          "processes": 10,
+          "delta": 7
+        },
+        {
+          "elapsed": 5051.567,
+          "rssMiB": 1049.242,
+          "cpu": 45.297,
+          "processes": 10,
+          "delta": 2
+        }
+      ],
+      "a": 51,
+      "b": 0,
+      "aux": 0,
+      "right": 0,
+      "double": 0,
+      "hidden": 0,
+      "duration": 5050,
+      "teardownMs": 0
+    },
+    {
+      "tag": "visible",
+      "requested": 10,
+      "repeat": 5,
+      "cps": 10,
+      "relativePct": 0,
+      "meanMs": 100,
+      "sdMs": 1.414,
+      "p05": 99,
+      "medianMs": 100,
+      "p95": 101,
+      "p99": 106,
+      "maxMs": 106,
+      "zeroIntervals": 0,
+      "meanAbsoluteErrorMs": 0.76,
+      "spanMs": 5000,
+      "events": 51,
+      "cpuPercent": 6.731,
+      "startRssMiB": 1049.363,
+      "endRssMiB": 1049.863,
+      "peakRssMiB": 1049.863,
+      "samples": [
+        {
+          "elapsed": 0.888,
+          "rssMiB": 1049.363,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        },
+        {
+          "elapsed": 1002.947,
+          "rssMiB": 1049.488,
+          "cpu": 5.988,
+          "processes": 10,
+          "delta": 6
+        },
+        {
+          "elapsed": 2004.157,
+          "rssMiB": 1049.488,
+          "cpu": 6.992,
+          "processes": 10,
+          "delta": 7
+        },
+        {
+          "elapsed": 3005.344,
+          "rssMiB": 1049.488,
+          "cpu": 5.993,
+          "processes": 10,
+          "delta": 6
+        },
+        {
+          "elapsed": 4005.764,
+          "rssMiB": 1049.613,
+          "cpu": 6.997,
+          "processes": 10,
+          "delta": 7
+        },
+        {
+          "elapsed": 5007.067,
+          "rssMiB": 1049.738,
+          "cpu": 6.991,
+          "processes": 10,
+          "delta": 7
+        },
+        {
+          "elapsed": 5052.394,
+          "rssMiB": 1049.863,
+          "cpu": 22.062,
+          "processes": 10,
+          "delta": 1
+        }
+      ],
+      "a": 51,
+      "b": 0,
+      "aux": 0,
+      "right": 0,
+      "double": 0,
+      "hidden": 0,
+      "duration": 5050,
+      "teardownMs": 1
+    },
+    {
+      "tag": "visible",
+      "requested": 50,
+      "repeat": 1,
+      "cps": 49.99,
+      "relativePct": -0.02,
+      "meanMs": 20.004,
+      "sdMs": 1.693,
+      "p05": 19,
+      "medianMs": 20,
+      "p95": 21,
+      "p99": 22,
+      "maxMs": 36,
+      "zeroIntervals": 0,
+      "meanAbsoluteErrorMs": 0.834,
+      "spanMs": 5061,
+      "events": 254,
+      "cpuPercent": 10.49,
+      "startRssMiB": 1054.473,
+      "endRssMiB": 1054.07,
+      "peakRssMiB": 1056.531,
+      "samples": [
+        {
+          "elapsed": 0.889,
+          "rssMiB": 1054.473,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        },
+        {
+          "elapsed": 1003.55,
+          "rssMiB": 1055.324,
+          "cpu": 10.971,
+          "processes": 10,
+          "delta": 11
+        },
+        {
+          "elapsed": 2003.94,
+          "rssMiB": 1055.254,
+          "cpu": 11.995,
+          "processes": 10,
+          "delta": 12
+        },
+        {
+          "elapsed": 3005.031,
+          "rssMiB": 1055.629,
+          "cpu": 8.99,
+          "processes": 10,
+          "delta": 9
+        },
+        {
+          "elapsed": 4008.173,
+          "rssMiB": 1056.531,
+          "cpu": 12.959,
+          "processes": 10,
+          "delta": 13
+        },
+        {
+          "elapsed": 5008.233,
+          "rssMiB": 1054.07,
+          "cpu": 8,
+          "processes": 10,
+          "delta": 8
+        },
+        {
+          "elapsed": 5053.157,
+          "rssMiB": 1054.07,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        }
+      ],
+      "a": 254,
+      "b": 0,
+      "aux": 0,
+      "right": 0,
+      "double": 0,
+      "hidden": 0,
+      "duration": 5050,
+      "teardownMs": 1
+    },
+    {
+      "tag": "visible",
+      "requested": 50,
+      "repeat": 2,
+      "cps": 50.03,
+      "relativePct": 0.059,
+      "meanMs": 19.988,
+      "sdMs": 1.602,
+      "p05": 19,
+      "medianMs": 20,
+      "p95": 21,
+      "p99": 22,
+      "maxMs": 32,
+      "zeroIntervals": 0,
+      "meanAbsoluteErrorMs": 0.818,
+      "spanMs": 5057,
+      "events": 254,
+      "cpuPercent": 9.701,
+      "startRssMiB": 1054.395,
+      "endRssMiB": 1055.094,
+      "peakRssMiB": 1056.633,
+      "samples": [
+        {
+          "elapsed": 1.102,
+          "rssMiB": 1054.395,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        },
+        {
+          "elapsed": 1003.151,
+          "rssMiB": 1055.02,
+          "cpu": 8.982,
+          "processes": 10,
+          "delta": 9
+        },
+        {
+          "elapsed": 2003.07,
+          "rssMiB": 1055.23,
+          "cpu": 8.001,
+          "processes": 10,
+          "delta": 8
+        },
+        {
+          "elapsed": 3004.455,
+          "rssMiB": 1056.633,
+          "cpu": 11.983,
+          "processes": 10,
+          "delta": 12
+        },
+        {
+          "elapsed": 4005.736,
+          "rssMiB": 1054.469,
+          "cpu": 9.987,
+          "processes": 10,
+          "delta": 10
+        },
+        {
+          "elapsed": 5006.913,
+          "rssMiB": 1055.094,
+          "cpu": 9.988,
+          "processes": 10,
+          "delta": 10
+        },
+        {
+          "elapsed": 5052.246,
+          "rssMiB": 1055.094,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        }
+      ],
+      "a": 254,
+      "b": 0,
+      "aux": 0,
+      "right": 0,
+      "double": 0,
+      "hidden": 0,
+      "duration": 5050,
+      "teardownMs": 1
+    },
+    {
+      "tag": "visible",
+      "requested": 50,
+      "repeat": 3,
+      "cps": 50.02,
+      "relativePct": 0.04,
+      "meanMs": 19.992,
+      "sdMs": 1.694,
+      "p05": 19,
+      "medianMs": 20,
+      "p95": 21,
+      "p99": 28,
+      "maxMs": 31,
+      "zeroIntervals": 0,
+      "meanAbsoluteErrorMs": 0.846,
+      "spanMs": 5058,
+      "events": 254,
+      "cpuPercent": 8.711,
+      "startRssMiB": 1056.164,
+      "endRssMiB": 1056.465,
+      "peakRssMiB": 1056.914,
+      "samples": [
+        {
+          "elapsed": 0.975,
+          "rssMiB": 1056.164,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        },
+        {
+          "elapsed": 1003.565,
+          "rssMiB": 1056.914,
+          "cpu": 7.979,
+          "processes": 10,
+          "delta": 8
+        },
+        {
+          "elapsed": 2004.823,
+          "rssMiB": 1056.34,
+          "cpu": 9.987,
+          "processes": 10,
+          "delta": 10
+        },
+        {
+          "elapsed": 3005.823,
+          "rssMiB": 1056.84,
+          "cpu": 5.994,
+          "processes": 10,
+          "delta": 6
+        },
+        {
+          "elapsed": 4006.985,
+          "rssMiB": 1056.09,
+          "cpu": 11.986,
+          "processes": 10,
+          "delta": 12
+        },
+        {
+          "elapsed": 5006.414,
+          "rssMiB": 1056.465,
+          "cpu": 8.005,
+          "processes": 10,
+          "delta": 8
+        },
+        {
+          "elapsed": 5052.279,
+          "rssMiB": 1056.465,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        }
+      ],
+      "a": 254,
+      "b": 0,
+      "aux": 0,
+      "right": 0,
+      "double": 0,
+      "hidden": 0,
+      "duration": 5050,
+      "teardownMs": 1
+    },
+    {
+      "tag": "visible",
+      "requested": 50,
+      "repeat": 4,
+      "cps": 50.03,
+      "relativePct": 0.059,
+      "meanMs": 19.988,
+      "sdMs": 1.847,
+      "p05": 18,
+      "medianMs": 20,
+      "p95": 22,
+      "p99": 26,
+      "maxMs": 33,
+      "zeroIntervals": 0,
+      "meanAbsoluteErrorMs": 0.925,
+      "spanMs": 5077,
+      "events": 255,
+      "cpuPercent": 8.909,
+      "startRssMiB": 1057.527,
+      "endRssMiB": 1058.84,
+      "peakRssMiB": 1058.84,
+      "samples": [
+        {
+          "elapsed": 1.047,
+          "rssMiB": 1057.527,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        },
+        {
+          "elapsed": 1002.552,
+          "rssMiB": 1058.152,
+          "cpu": 6.989,
+          "processes": 10,
+          "delta": 7
+        },
+        {
+          "elapsed": 2003.725,
+          "rssMiB": 1057.965,
+          "cpu": 8.989,
+          "processes": 10,
+          "delta": 9
+        },
+        {
+          "elapsed": 3005.748,
+          "rssMiB": 1058.34,
+          "cpu": 8.982,
+          "processes": 10,
+          "delta": 9
+        },
+        {
+          "elapsed": 4005.978,
+          "rssMiB": 1058.715,
+          "cpu": 8.998,
+          "processes": 10,
+          "delta": 9
+        },
+        {
+          "elapsed": 5007.026,
+          "rssMiB": 1058.84,
+          "cpu": 9.99,
+          "processes": 10,
+          "delta": 10
+        },
+        {
+          "elapsed": 5052.097,
+          "rssMiB": 1058.84,
+          "cpu": 22.187,
+          "processes": 10,
+          "delta": 1
+        }
+      ],
+      "a": 255,
+      "b": 0,
+      "aux": 0,
+      "right": 0,
+      "double": 0,
+      "hidden": 0,
+      "duration": 5050,
+      "teardownMs": 0
+    },
+    {
+      "tag": "visible",
+      "requested": 50,
+      "repeat": 5,
+      "cps": 50.04,
+      "relativePct": 0.079,
+      "meanMs": 19.984,
+      "sdMs": 1.31,
+      "p05": 19,
+      "medianMs": 20,
+      "p95": 21,
+      "p99": 24,
+      "maxMs": 28,
+      "zeroIntervals": 0,
+      "meanAbsoluteErrorMs": 0.791,
+      "spanMs": 5056,
+      "events": 254,
+      "cpuPercent": 13.856,
+      "startRssMiB": 1059.09,
+      "endRssMiB": 1063.418,
+      "peakRssMiB": 1063.418,
+      "samples": [
+        {
+          "elapsed": 0.902,
+          "rssMiB": 1059.09,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        },
+        {
+          "elapsed": 1003.43,
+          "rssMiB": 1060.09,
+          "cpu": 27.929,
+          "processes": 10,
+          "delta": 28
+        },
+        {
+          "elapsed": 2004.789,
+          "rssMiB": 1060.652,
+          "cpu": 12.982,
+          "processes": 10,
+          "delta": 13
+        },
+        {
+          "elapsed": 3006.342,
+          "rssMiB": 1061.277,
+          "cpu": 8.986,
+          "processes": 10,
+          "delta": 9
+        },
+        {
+          "elapsed": 4007.61,
+          "rssMiB": 1061.293,
+          "cpu": 8.989,
+          "processes": 10,
+          "delta": 9
+        },
+        {
+          "elapsed": 5007.839,
+          "rssMiB": 1061.918,
+          "cpu": 9.998,
+          "processes": 10,
+          "delta": 10
+        },
+        {
+          "elapsed": 5052.696,
+          "rssMiB": 1063.418,
+          "cpu": 22.293,
+          "processes": 10,
+          "delta": 1
+        }
+      ],
+      "a": 254,
+      "b": 0,
+      "aux": 0,
+      "right": 0,
+      "double": 0,
+      "hidden": 0,
+      "duration": 5050,
+      "teardownMs": 1
+    },
+    {
+      "tag": "visible",
+      "requested": 100,
+      "repeat": 1,
+      "cps": 100,
+      "relativePct": 0,
+      "meanMs": 10,
+      "sdMs": 1.155,
+      "p05": 9,
+      "medianMs": 10,
+      "p95": 11,
+      "p99": 12,
+      "maxMs": 19,
+      "zeroIntervals": 0,
+      "meanAbsoluteErrorMs": 0.73,
+      "spanMs": 5070,
+      "events": 508,
+      "cpuPercent": 11.483,
+      "startRssMiB": 1065.68,
+      "endRssMiB": 1066.426,
+      "peakRssMiB": 1069.609,
+      "samples": [
+        {
+          "elapsed": 0.957,
+          "rssMiB": 1065.68,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        },
+        {
+          "elapsed": 1003.139,
+          "rssMiB": 1066.402,
+          "cpu": 12.972,
+          "processes": 10,
+          "delta": 13
+        },
+        {
+          "elapsed": 2005.076,
+          "rssMiB": 1066.348,
+          "cpu": 10.979,
+          "processes": 10,
+          "delta": 11
+        },
+        {
+          "elapsed": 3005.21,
+          "rssMiB": 1067.473,
+          "cpu": 10.999,
+          "processes": 10,
+          "delta": 11
+        },
+        {
+          "elapsed": 4006.083,
+          "rssMiB": 1069.609,
+          "cpu": 10.99,
+          "processes": 10,
+          "delta": 11
+        },
+        {
+          "elapsed": 5007.143,
+          "rssMiB": 1066.426,
+          "cpu": 10.988,
+          "processes": 10,
+          "delta": 11
+        },
+        {
+          "elapsed": 5051.733,
+          "rssMiB": 1066.426,
+          "cpu": 22.426,
+          "processes": 10,
+          "delta": 1
+        }
+      ],
+      "a": 508,
+      "b": 0,
+      "aux": 0,
+      "right": 0,
+      "double": 0,
+      "hidden": 0,
+      "duration": 5050,
+      "teardownMs": 0
+    },
+    {
+      "tag": "visible",
+      "requested": 100,
+      "repeat": 2,
+      "cps": 100.02,
+      "relativePct": 0.02,
+      "meanMs": 9.998,
+      "sdMs": 0.886,
+      "p05": 9,
+      "medianMs": 10,
+      "p95": 11,
+      "p99": 11,
+      "maxMs": 14,
+      "zeroIntervals": 0,
+      "meanAbsoluteErrorMs": 0.671,
+      "spanMs": 5079,
+      "events": 509,
+      "cpuPercent": 10.293,
+      "startRssMiB": 1068.301,
+      "endRssMiB": 1069.578,
+      "peakRssMiB": 1071.176,
+      "samples": [
+        {
+          "elapsed": 0.941,
+          "rssMiB": 1068.301,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        },
+        {
+          "elapsed": 1003.162,
+          "rssMiB": 1069.051,
+          "cpu": 9.978,
+          "processes": 10,
+          "delta": 10
+        },
+        {
+          "elapsed": 2003.962,
+          "rssMiB": 1069.801,
+          "cpu": 9.992,
+          "processes": 10,
+          "delta": 10
+        },
+        {
+          "elapsed": 3005.358,
+          "rssMiB": 1071.176,
+          "cpu": 11.983,
+          "processes": 10,
+          "delta": 12
+        },
+        {
+          "elapsed": 4006.53,
+          "rssMiB": 1069.457,
+          "cpu": 9.988,
+          "processes": 10,
+          "delta": 10
+        },
+        {
+          "elapsed": 5007.687,
+          "rssMiB": 1069.578,
+          "cpu": 8.99,
+          "processes": 10,
+          "delta": 9
+        },
+        {
+          "elapsed": 5052.837,
+          "rssMiB": 1069.578,
+          "cpu": 22.148,
+          "processes": 10,
+          "delta": 1
+        }
+      ],
+      "a": 509,
+      "b": 0,
+      "aux": 0,
+      "right": 0,
+      "double": 0,
+      "hidden": 0,
+      "duration": 5050,
+      "teardownMs": 0
+    },
+    {
+      "tag": "visible",
+      "requested": 100,
+      "repeat": 3,
+      "cps": 100.039,
+      "relativePct": 0.039,
+      "meanMs": 9.996,
+      "sdMs": 0.982,
+      "p05": 9,
+      "medianMs": 10,
+      "p95": 11,
+      "p99": 12,
+      "maxMs": 17,
+      "zeroIntervals": 0,
+      "meanAbsoluteErrorMs": 0.724,
+      "spanMs": 5078,
+      "events": 509,
+      "cpuPercent": 11.88,
+      "startRssMiB": 1070.414,
+      "endRssMiB": 1072.172,
+      "peakRssMiB": 1072.172,
+      "samples": [
+        {
+          "elapsed": 0.911,
+          "rssMiB": 1070.414,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        },
+        {
+          "elapsed": 1003.286,
+          "rssMiB": 1071.039,
+          "cpu": 11.972,
+          "processes": 10,
+          "delta": 12
+        },
+        {
+          "elapsed": 2003.499,
+          "rssMiB": 1072.082,
+          "cpu": 14.997,
+          "processes": 10,
+          "delta": 15
+        },
+        {
+          "elapsed": 3004.728,
+          "rssMiB": 1071.66,
+          "cpu": 12.984,
+          "processes": 10,
+          "delta": 13
+        },
+        {
+          "elapsed": 4006.943,
+          "rssMiB": 1071.172,
+          "cpu": 7.982,
+          "processes": 10,
+          "delta": 8
+        },
+        {
+          "elapsed": 5007.016,
+          "rssMiB": 1072.172,
+          "cpu": 10.999,
+          "processes": 10,
+          "delta": 11
+        },
+        {
+          "elapsed": 5051.381,
+          "rssMiB": 1072.172,
+          "cpu": 22.541,
+          "processes": 10,
+          "delta": 1
+        }
+      ],
+      "a": 509,
+      "b": 0,
+      "aux": 0,
+      "right": 0,
+      "double": 0,
+      "hidden": 0,
+      "duration": 5050,
+      "teardownMs": 0
+    },
+    {
+      "tag": "visible",
+      "requested": 100,
+      "repeat": 4,
+      "cps": 99.724,
+      "relativePct": -0.276,
+      "meanMs": 10.028,
+      "sdMs": 1.074,
+      "p05": 9,
+      "medianMs": 10,
+      "p95": 11,
+      "p99": 12,
+      "maxMs": 25,
+      "zeroIntervals": 0,
+      "meanAbsoluteErrorMs": 0.688,
+      "spanMs": 5074,
+      "events": 507,
+      "cpuPercent": 9.899,
+      "startRssMiB": 1073.098,
+      "endRssMiB": 1077.16,
+      "peakRssMiB": 1077.16,
+      "samples": [
+        {
+          "elapsed": 1.062,
+          "rssMiB": 1073.098,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        },
+        {
+          "elapsed": 1004.091,
+          "rssMiB": 1073.102,
+          "cpu": 9.97,
+          "processes": 10,
+          "delta": 10
+        },
+        {
+          "elapsed": 2005.536,
+          "rssMiB": 1073.727,
+          "cpu": 7.988,
+          "processes": 10,
+          "delta": 8
+        },
+        {
+          "elapsed": 3006.14,
+          "rssMiB": 1074.602,
+          "cpu": 9.994,
+          "processes": 10,
+          "delta": 10
+        },
+        {
+          "elapsed": 4008.07,
+          "rssMiB": 1075.785,
+          "cpu": 7.985,
+          "processes": 10,
+          "delta": 8
+        },
+        {
+          "elapsed": 5011.9,
+          "rssMiB": 1077.035,
+          "cpu": 13.947,
+          "processes": 10,
+          "delta": 14
+        },
+        {
+          "elapsed": 5052.202,
+          "rssMiB": 1077.16,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        }
+      ],
+      "a": 507,
+      "b": 0,
+      "aux": 0,
+      "right": 0,
+      "double": 0,
+      "hidden": 0,
+      "duration": 5050,
+      "teardownMs": 0
+    },
+    {
+      "tag": "visible",
+      "requested": 100,
+      "repeat": 5,
+      "cps": 100.02,
+      "relativePct": 0.02,
+      "meanMs": 9.998,
+      "sdMs": 0.933,
+      "p05": 9,
+      "medianMs": 10,
+      "p95": 11,
+      "p99": 12,
+      "maxMs": 14,
+      "zeroIntervals": 0,
+      "meanAbsoluteErrorMs": 0.704,
+      "spanMs": 5069,
+      "events": 508,
+      "cpuPercent": 9.701,
+      "startRssMiB": 1072.129,
+      "endRssMiB": 1073.938,
+      "peakRssMiB": 1074.953,
+      "samples": [
+        {
+          "elapsed": 0.847,
+          "rssMiB": 1072.129,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        },
+        {
+          "elapsed": 1002.912,
+          "rssMiB": 1072.504,
+          "cpu": 8.981,
+          "processes": 10,
+          "delta": 9
+        },
+        {
+          "elapsed": 2004.348,
+          "rssMiB": 1073.129,
+          "cpu": 9.986,
+          "processes": 10,
+          "delta": 10
+        },
+        {
+          "elapsed": 3004.671,
+          "rssMiB": 1074.129,
+          "cpu": 9.997,
+          "processes": 10,
+          "delta": 10
+        },
+        {
+          "elapsed": 4005.785,
+          "rssMiB": 1074.613,
+          "cpu": 9.989,
+          "processes": 10,
+          "delta": 10
+        },
+        {
+          "elapsed": 5007.278,
+          "rssMiB": 1074.953,
+          "cpu": 9.985,
+          "processes": 10,
+          "delta": 10
+        },
+        {
+          "elapsed": 5052.074,
+          "rssMiB": 1073.938,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        }
+      ],
+      "a": 508,
+      "b": 0,
+      "aux": 0,
+      "right": 0,
+      "double": 0,
+      "hidden": 0,
+      "duration": 5050,
+      "teardownMs": 1
+    },
+    {
+      "tag": "visible",
+      "requested": 250,
+      "repeat": 1,
+      "cps": 248.867,
+      "relativePct": -0.453,
+      "meanMs": 4.018,
+      "sdMs": 0.995,
+      "p05": 3,
+      "medianMs": 4,
+      "p95": 5,
+      "p99": 6,
+      "maxMs": 21,
+      "zeroIntervals": 0,
+      "meanAbsoluteErrorMs": 0.688,
+      "spanMs": 5075,
+      "events": 1264,
+      "cpuPercent": 15.836,
+      "startRssMiB": 1078.965,
+      "endRssMiB": 1088.078,
+      "peakRssMiB": 1088.637,
+      "samples": [
+        {
+          "elapsed": 1.159,
+          "rssMiB": 1078.965,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        },
+        {
+          "elapsed": 1002.269,
+          "rssMiB": 1081.215,
+          "cpu": 15.982,
+          "processes": 10,
+          "delta": 16
+        },
+        {
+          "elapsed": 2003.727,
+          "rssMiB": 1081.98,
+          "cpu": 15.977,
+          "processes": 10,
+          "delta": 16
+        },
+        {
+          "elapsed": 3006.276,
+          "rssMiB": 1084.105,
+          "cpu": 16.957,
+          "processes": 10,
+          "delta": 17
+        },
+        {
+          "elapsed": 4007.079,
+          "rssMiB": 1088.637,
+          "cpu": 14.988,
+          "processes": 10,
+          "delta": 15
+        },
+        {
+          "elapsed": 5008.132,
+          "rssMiB": 1087.953,
+          "cpu": 15.983,
+          "processes": 10,
+          "delta": 16
+        },
+        {
+          "elapsed": 5052.957,
+          "rssMiB": 1088.078,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        }
+      ],
+      "a": 1264,
+      "b": 0,
+      "aux": 0,
+      "right": 0,
+      "double": 0,
+      "hidden": 0,
+      "duration": 5050,
+      "teardownMs": 1
+    },
+    {
+      "tag": "visible",
+      "requested": 250,
+      "repeat": 2,
+      "cps": 249.212,
+      "relativePct": -0.315,
+      "meanMs": 4.013,
+      "sdMs": 0.89,
+      "p05": 3,
+      "medianMs": 4,
+      "p95": 5,
+      "p99": 6,
+      "maxMs": 14,
+      "zeroIntervals": 0,
+      "meanAbsoluteErrorMs": 0.655,
+      "spanMs": 5076,
+      "events": 1266,
+      "cpuPercent": 13.658,
+      "startRssMiB": 1088.43,
+      "endRssMiB": 1093.781,
+      "peakRssMiB": 1093.781,
+      "samples": [
+        {
+          "elapsed": 0.907,
+          "rssMiB": 1088.43,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        },
+        {
+          "elapsed": 1003.144,
+          "rssMiB": 1088.992,
+          "cpu": 13.969,
+          "processes": 10,
+          "delta": 14
+        },
+        {
+          "elapsed": 2004.469,
+          "rssMiB": 1090.703,
+          "cpu": 14.98,
+          "processes": 10,
+          "delta": 15
+        },
+        {
+          "elapsed": 3005.683,
+          "rssMiB": 1091.988,
+          "cpu": 13.983,
+          "processes": 10,
+          "delta": 14
+        },
+        {
+          "elapsed": 4005.57,
+          "rssMiB": 1091.563,
+          "cpu": 14.002,
+          "processes": 10,
+          "delta": 14
+        },
+        {
+          "elapsed": 5006.551,
+          "rssMiB": 1093.656,
+          "cpu": 11.988,
+          "processes": 10,
+          "delta": 12
+        },
+        {
+          "elapsed": 5052.823,
+          "rssMiB": 1093.781,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        }
+      ],
+      "a": 1266,
+      "b": 0,
+      "aux": 0,
+      "right": 0,
+      "double": 0,
+      "hidden": 0,
+      "duration": 5050,
+      "teardownMs": 1
+    },
+    {
+      "tag": "visible",
+      "requested": 250,
+      "repeat": 3,
+      "cps": 249.704,
+      "relativePct": -0.118,
+      "meanMs": 4.005,
+      "sdMs": 0.828,
+      "p05": 3,
+      "medianMs": 4,
+      "p95": 5,
+      "p99": 6,
+      "maxMs": 8,
+      "zeroIntervals": 0,
+      "meanAbsoluteErrorMs": 0.631,
+      "spanMs": 5074,
+      "events": 1268,
+      "cpuPercent": 13.068,
+      "startRssMiB": 1095.156,
+      "endRssMiB": 1103.43,
+      "peakRssMiB": 1103.43,
+      "samples": [
+        {
+          "elapsed": 1.555,
+          "rssMiB": 1095.156,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        },
+        {
+          "elapsed": 1003.759,
+          "rssMiB": 1098.406,
+          "cpu": 10.976,
+          "processes": 10,
+          "delta": 11
+        },
+        {
+          "elapsed": 2004.792,
+          "rssMiB": 1101.547,
+          "cpu": 15.983,
+          "processes": 10,
+          "delta": 16
+        },
+        {
+          "elapsed": 3005.931,
+          "rssMiB": 1101.773,
+          "cpu": 11.986,
+          "processes": 10,
+          "delta": 12
+        },
+        {
+          "elapsed": 4006.987,
+          "rssMiB": 1102.18,
+          "cpu": 13.985,
+          "processes": 10,
+          "delta": 14
+        },
+        {
+          "elapsed": 5008.02,
+          "rssMiB": 1103.43,
+          "cpu": 12.987,
+          "processes": 10,
+          "delta": 13
+        },
+        {
+          "elapsed": 5052.188,
+          "rssMiB": 1103.43,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        }
+      ],
+      "a": 1268,
+      "b": 0,
+      "aux": 0,
+      "right": 0,
+      "double": 0,
+      "hidden": 0,
+      "duration": 5050,
+      "teardownMs": 1
+    },
+    {
+      "tag": "visible",
+      "requested": 250,
+      "repeat": 4,
+      "cps": 248.965,
+      "relativePct": -0.414,
+      "meanMs": 4.017,
+      "sdMs": 0.905,
+      "p05": 3,
+      "medianMs": 4,
+      "p95": 5,
+      "p99": 5,
+      "maxMs": 15,
+      "zeroIntervals": 0,
+      "meanAbsoluteErrorMs": 0.626,
+      "spanMs": 5073,
+      "events": 1264,
+      "cpuPercent": 13.859,
+      "startRssMiB": 1104.383,
+      "endRssMiB": 1113.813,
+      "peakRssMiB": 1113.813,
+      "samples": [
+        {
+          "elapsed": 0.89,
+          "rssMiB": 1104.383,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        },
+        {
+          "elapsed": 1002.461,
+          "rssMiB": 1106.059,
+          "cpu": 12.98,
+          "processes": 10,
+          "delta": 13
+        },
+        {
+          "elapsed": 2002.527,
+          "rssMiB": 1108.809,
+          "cpu": 11.999,
+          "processes": 10,
+          "delta": 12
+        },
+        {
+          "elapsed": 3003.593,
+          "rssMiB": 1111.035,
+          "cpu": 12.986,
+          "processes": 10,
+          "delta": 13
+        },
+        {
+          "elapsed": 4004.3,
+          "rssMiB": 1112.16,
+          "cpu": 12.991,
+          "processes": 10,
+          "delta": 13
+        },
+        {
+          "elapsed": 5005.552,
+          "rssMiB": 1113.813,
+          "cpu": 16.979,
+          "processes": 10,
+          "delta": 17
+        },
+        {
+          "elapsed": 5051.693,
+          "rssMiB": 1113.813,
+          "cpu": 43.346,
+          "processes": 10,
+          "delta": 2
+        }
+      ],
+      "a": 1264,
+      "b": 0,
+      "aux": 0,
+      "right": 0,
+      "double": 0,
+      "hidden": 0,
+      "duration": 5050,
+      "teardownMs": 1
+    },
+    {
+      "tag": "visible",
+      "requested": 250,
+      "repeat": 5,
+      "cps": 246.7,
+      "relativePct": -1.32,
+      "meanMs": 4.054,
+      "sdMs": 1.125,
+      "p05": 3,
+      "medianMs": 4,
+      "p95": 5,
+      "p99": 5,
+      "maxMs": 21,
+      "zeroIntervals": 0,
+      "meanAbsoluteErrorMs": 0.653,
+      "spanMs": 5075,
+      "events": 1253,
+      "cpuPercent": 13.659,
+      "startRssMiB": 1069.371,
+      "endRssMiB": 1070.672,
+      "peakRssMiB": 1072.672,
+      "samples": [
+        {
+          "elapsed": 0.822,
+          "rssMiB": 1069.371,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        },
+        {
+          "elapsed": 1003.109,
+          "rssMiB": 1070.246,
+          "cpu": 11.973,
+          "processes": 10,
+          "delta": 12
+        },
+        {
+          "elapsed": 2004.16,
+          "rssMiB": 1069.434,
+          "cpu": 14.984,
+          "processes": 10,
+          "delta": 15
+        },
+        {
+          "elapsed": 3005.451,
+          "rssMiB": 1071.547,
+          "cpu": 11.985,
+          "processes": 10,
+          "delta": 12
+        },
+        {
+          "elapsed": 4007.966,
+          "rssMiB": 1072.672,
+          "cpu": 15.96,
+          "processes": 10,
+          "delta": 16
+        },
+        {
+          "elapsed": 5007.211,
+          "rssMiB": 1070.672,
+          "cpu": 14.011,
+          "processes": 10,
+          "delta": 14
+        },
+        {
+          "elapsed": 5052.433,
+          "rssMiB": 1070.672,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        }
+      ],
+      "a": 1253,
+      "b": 0,
+      "aux": 0,
+      "right": 0,
+      "double": 0,
+      "hidden": 0,
+      "duration": 5050,
+      "teardownMs": 1
+    },
+    {
+      "tag": "visible",
+      "requested": 500,
+      "repeat": 1,
+      "cps": 491.525,
+      "relativePct": -1.695,
+      "meanMs": 2.034,
+      "sdMs": 0.917,
+      "p05": 1,
+      "medianMs": 2,
+      "p95": 3,
+      "p99": 3,
+      "maxMs": 22,
+      "zeroIntervals": 0,
+      "meanAbsoluteErrorMs": 0.597,
+      "spanMs": 5074,
+      "events": 2495,
+      "cpuPercent": 19.996,
+      "startRssMiB": 1067.637,
+      "endRssMiB": 1080.117,
+      "peakRssMiB": 1081.176,
+      "samples": [
+        {
+          "elapsed": 2.269,
+          "rssMiB": 1067.637,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        },
+        {
+          "elapsed": 1004.378,
+          "rssMiB": 1070.355,
+          "cpu": 20.956,
+          "processes": 10,
+          "delta": 21
+        },
+        {
+          "elapsed": 2006.769,
+          "rssMiB": 1075.73,
+          "cpu": 21.948,
+          "processes": 10,
+          "delta": 22
+        },
+        {
+          "elapsed": 3006.812,
+          "rssMiB": 1079.211,
+          "cpu": 16.999,
+          "processes": 10,
+          "delta": 17
+        },
+        {
+          "elapsed": 4007.865,
+          "rssMiB": 1081.176,
+          "cpu": 21.977,
+          "processes": 10,
+          "delta": 22
+        },
+        {
+          "elapsed": 5009.008,
+          "rssMiB": 1079.992,
+          "cpu": 17.979,
+          "processes": 10,
+          "delta": 18
+        },
+        {
+          "elapsed": 5053.193,
+          "rssMiB": 1080.117,
+          "cpu": 22.632,
+          "processes": 10,
+          "delta": 1
+        }
+      ],
+      "a": 2495,
+      "b": 0,
+      "aux": 0,
+      "right": 0,
+      "double": 0,
+      "hidden": 0,
+      "duration": 5050,
+      "teardownMs": 0
+    },
+    {
+      "tag": "visible",
+      "requested": 500,
+      "repeat": 2,
+      "cps": 485.624,
+      "relativePct": -2.875,
+      "meanMs": 2.059,
+      "sdMs": 1.109,
+      "p05": 1,
+      "medianMs": 2,
+      "p95": 3,
+      "p99": 4,
+      "maxMs": 27,
+      "zeroIntervals": 0,
+      "meanAbsoluteErrorMs": 0.625,
+      "spanMs": 5078,
+      "events": 2467,
+      "cpuPercent": 20.783,
+      "startRssMiB": 1082.371,
+      "endRssMiB": 1085.266,
+      "peakRssMiB": 1085.266,
+      "samples": [
+        {
+          "elapsed": 1.095,
+          "rssMiB": 1082.371,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        },
+        {
+          "elapsed": 1001.152,
+          "rssMiB": 1084.441,
+          "cpu": 21.999,
+          "processes": 10,
+          "delta": 22
+        },
+        {
+          "elapsed": 2002.601,
+          "rssMiB": 1083.566,
+          "cpu": 20.97,
+          "processes": 10,
+          "delta": 21
+        },
+        {
+          "elapsed": 3005.31,
+          "rssMiB": 1084.391,
+          "cpu": 19.946,
+          "processes": 10,
+          "delta": 20
+        },
+        {
+          "elapsed": 4004.446,
+          "rssMiB": 1082.391,
+          "cpu": 21.018,
+          "processes": 10,
+          "delta": 21
+        },
+        {
+          "elapsed": 5005.05,
+          "rssMiB": 1085.141,
+          "cpu": 20.987,
+          "processes": 10,
+          "delta": 21
+        },
+        {
+          "elapsed": 5053.364,
+          "rssMiB": 1085.266,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        }
+      ],
+      "a": 2467,
+      "b": 0,
+      "aux": 0,
+      "right": 0,
+      "double": 0,
+      "hidden": 0,
+      "duration": 5050,
+      "teardownMs": 0
+    },
+    {
+      "tag": "visible",
+      "requested": 500,
+      "repeat": 3,
+      "cps": 490.741,
+      "relativePct": -1.852,
+      "meanMs": 2.038,
+      "sdMs": 0.942,
+      "p05": 1,
+      "medianMs": 2,
+      "p95": 3,
+      "p99": 3,
+      "maxMs": 22,
+      "zeroIntervals": 0,
+      "meanAbsoluteErrorMs": 0.596,
+      "spanMs": 5076,
+      "events": 2492,
+      "cpuPercent": 19.597,
+      "startRssMiB": 1085.883,
+      "endRssMiB": 1090.098,
+      "peakRssMiB": 1090.098,
+      "samples": [
+        {
+          "elapsed": 0.84,
+          "rssMiB": 1085.883,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        },
+        {
+          "elapsed": 1002.731,
+          "rssMiB": 1088.633,
+          "cpu": 19.962,
+          "processes": 10,
+          "delta": 20
+        },
+        {
+          "elapsed": 2003.071,
+          "rssMiB": 1086.555,
+          "cpu": 19.993,
+          "processes": 10,
+          "delta": 20
+        },
+        {
+          "elapsed": 3003.229,
+          "rssMiB": 1086.043,
+          "cpu": 19.997,
+          "processes": 10,
+          "delta": 20
+        },
+        {
+          "elapsed": 4004.329,
+          "rssMiB": 1089.543,
+          "cpu": 15.982,
+          "processes": 10,
+          "delta": 16
+        },
+        {
+          "elapsed": 5004.621,
+          "rssMiB": 1090.098,
+          "cpu": 18.994,
+          "processes": 10,
+          "delta": 19
+        },
+        {
+          "elapsed": 5052.709,
+          "rssMiB": 1090.098,
+          "cpu": 83.182,
+          "processes": 10,
+          "delta": 4
+        }
+      ],
+      "a": 2492,
+      "b": 0,
+      "aux": 0,
+      "right": 0,
+      "double": 0,
+      "hidden": 0,
+      "duration": 5050,
+      "teardownMs": 0
+    },
+    {
+      "tag": "visible",
+      "requested": 500,
+      "repeat": 4,
+      "cps": 491.045,
+      "relativePct": -1.791,
+      "meanMs": 2.036,
+      "sdMs": 0.932,
+      "p05": 1,
+      "medianMs": 2,
+      "p95": 3,
+      "p99": 3,
+      "maxMs": 23,
+      "zeroIntervals": 0,
+      "meanAbsoluteErrorMs": 0.62,
+      "spanMs": 5081,
+      "events": 2496,
+      "cpuPercent": 19.596,
+      "startRssMiB": 1091.113,
+      "endRssMiB": 1096.84,
+      "peakRssMiB": 1096.84,
+      "samples": [
+        {
+          "elapsed": 1.517,
+          "rssMiB": 1091.113,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        },
+        {
+          "elapsed": 1004.1,
+          "rssMiB": 1092.738,
+          "cpu": 18.951,
+          "processes": 10,
+          "delta": 19
+        },
+        {
+          "elapsed": 2005.939,
+          "rssMiB": 1090.715,
+          "cpu": 22.958,
+          "processes": 10,
+          "delta": 23
+        },
+        {
+          "elapsed": 3006.995,
+          "rssMiB": 1090.84,
+          "cpu": 18.98,
+          "processes": 10,
+          "delta": 19
+        },
+        {
+          "elapsed": 4008.79,
+          "rssMiB": 1093.465,
+          "cpu": 18.966,
+          "processes": 10,
+          "delta": 19
+        },
+        {
+          "elapsed": 5010.087,
+          "rssMiB": 1096.59,
+          "cpu": 17.977,
+          "processes": 10,
+          "delta": 18
+        },
+        {
+          "elapsed": 5053.452,
+          "rssMiB": 1096.84,
+          "cpu": 23.06,
+          "processes": 10,
+          "delta": 1
+        }
+      ],
+      "a": 2496,
+      "b": 0,
+      "aux": 0,
+      "right": 0,
+      "double": 0,
+      "hidden": 0,
+      "duration": 5050,
+      "teardownMs": 0
+    },
+    {
+      "tag": "visible",
+      "requested": 500,
+      "repeat": 5,
+      "cps": 486.21,
+      "relativePct": -2.758,
+      "meanMs": 2.057,
+      "sdMs": 0.909,
+      "p05": 1,
+      "medianMs": 2,
+      "p95": 3,
+      "p99": 4,
+      "maxMs": 14,
+      "zeroIntervals": 0,
+      "meanAbsoluteErrorMs": 0.626,
+      "spanMs": 5076,
+      "events": 2469,
+      "cpuPercent": 19.003,
+      "startRssMiB": 1096.453,
+      "endRssMiB": 1091.516,
+      "peakRssMiB": 1096.453,
+      "samples": [
+        {
+          "elapsed": 0.87,
+          "rssMiB": 1096.453,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        },
+        {
+          "elapsed": 1003.038,
+          "rssMiB": 1093.199,
+          "cpu": 20.955,
+          "processes": 10,
+          "delta": 21
+        },
+        {
+          "elapsed": 2004.451,
+          "rssMiB": 1090.641,
+          "cpu": 17.975,
+          "processes": 10,
+          "delta": 18
+        },
+        {
+          "elapsed": 3005.504,
+          "rssMiB": 1090.766,
+          "cpu": 17.981,
+          "processes": 10,
+          "delta": 18
+        },
+        {
+          "elapsed": 4006.563,
+          "rssMiB": 1091.391,
+          "cpu": 16.982,
+          "processes": 10,
+          "delta": 17
+        },
+        {
+          "elapsed": 5007.851,
+          "rssMiB": 1091.516,
+          "cpu": 19.974,
+          "processes": 10,
+          "delta": 20
+        },
+        {
+          "elapsed": 5052.595,
+          "rssMiB": 1091.516,
+          "cpu": 44.698,
+          "processes": 10,
+          "delta": 2
+        }
+      ],
+      "a": 2469,
+      "b": 0,
+      "aux": 0,
+      "right": 0,
+      "double": 0,
+      "hidden": 0,
+      "duration": 5050,
+      "teardownMs": 1
+    },
+    {
+      "tag": "visible",
+      "requested": 1000,
+      "repeat": 1,
+      "cps": 708.432,
+      "relativePct": -29.157,
+      "meanMs": 1.412,
+      "sdMs": 0.75,
+      "p05": 1,
+      "medianMs": 1,
+      "p95": 2,
+      "p99": 3,
+      "maxMs": 17,
+      "zeroIntervals": 0,
+      "meanAbsoluteErrorMs": 0.412,
+      "spanMs": 5076,
+      "events": 3597,
+      "cpuPercent": 28.489,
+      "startRssMiB": 1085.109,
+      "endRssMiB": 1095.328,
+      "peakRssMiB": 1095.629,
+      "samples": [
+        {
+          "elapsed": 0.867,
+          "rssMiB": 1085.109,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        },
+        {
+          "elapsed": 1002.107,
+          "rssMiB": 1087.195,
+          "cpu": 27.965,
+          "processes": 10,
+          "delta": 28
+        },
+        {
+          "elapsed": 2003.581,
+          "rssMiB": 1089.758,
+          "cpu": 25.962,
+          "processes": 10,
+          "delta": 26
+        },
+        {
+          "elapsed": 3003.957,
+          "rssMiB": 1093.133,
+          "cpu": 30.988,
+          "processes": 10,
+          "delta": 31
+        },
+        {
+          "elapsed": 4004.646,
+          "rssMiB": 1095.629,
+          "cpu": 30.979,
+          "processes": 10,
+          "delta": 31
+        },
+        {
+          "elapsed": 5006.324,
+          "rssMiB": 1095.328,
+          "cpu": 25.956,
+          "processes": 10,
+          "delta": 26
+        },
+        {
+          "elapsed": 5055.456,
+          "rssMiB": 1095.328,
+          "cpu": 40.707,
+          "processes": 10,
+          "delta": 2
+        }
+      ],
+      "a": 3597,
+      "b": 0,
+      "aux": 0,
+      "right": 0,
+      "double": 0,
+      "hidden": 0,
+      "duration": 5050,
+      "teardownMs": 1
+    },
+    {
+      "tag": "visible",
+      "requested": 1000,
+      "repeat": 2,
+      "cps": 715.13,
+      "relativePct": -28.487,
+      "meanMs": 1.398,
+      "sdMs": 0.68,
+      "p05": 1,
+      "medianMs": 1,
+      "p95": 2,
+      "p99": 3,
+      "maxMs": 14,
+      "zeroIntervals": 0,
+      "meanAbsoluteErrorMs": 0.398,
+      "spanMs": 5076,
+      "events": 3631,
+      "cpuPercent": 26.33,
+      "startRssMiB": 1096.891,
+      "endRssMiB": 1103.887,
+      "peakRssMiB": 1103.895,
+      "samples": [
+        {
+          "elapsed": 0.94,
+          "rssMiB": 1096.891,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        },
+        {
+          "elapsed": 1002.987,
+          "rssMiB": 1098.891,
+          "cpu": 25.947,
+          "processes": 10,
+          "delta": 26
+        },
+        {
+          "elapsed": 2004.54,
+          "rssMiB": 1094.754,
+          "cpu": 25.96,
+          "processes": 10,
+          "delta": 26
+        },
+        {
+          "elapsed": 3005.796,
+          "rssMiB": 1097.738,
+          "cpu": 26.966,
+          "processes": 10,
+          "delta": 27
+        },
+        {
+          "elapsed": 4007.381,
+          "rssMiB": 1100.77,
+          "cpu": 24.96,
+          "processes": 10,
+          "delta": 25
+        },
+        {
+          "elapsed": 5010.084,
+          "rssMiB": 1103.895,
+          "cpu": 28.922,
+          "processes": 10,
+          "delta": 29
+        },
+        {
+          "elapsed": 5052.211,
+          "rssMiB": 1103.887,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        }
+      ],
+      "a": 3631,
+      "b": 0,
+      "aux": 0,
+      "right": 0,
+      "double": 0,
+      "hidden": 0,
+      "duration": 5050,
+      "teardownMs": 0
+    },
+    {
+      "tag": "visible",
+      "requested": 1000,
+      "repeat": 3,
+      "cps": 717.58,
+      "relativePct": -28.242,
+      "meanMs": 1.394,
+      "sdMs": 0.759,
+      "p05": 1,
+      "medianMs": 1,
+      "p95": 2,
+      "p99": 3,
+      "maxMs": 26,
+      "zeroIntervals": 0,
+      "meanAbsoluteErrorMs": 0.394,
+      "spanMs": 5074,
+      "events": 3642,
+      "cpuPercent": 26.927,
+      "startRssMiB": 1103.43,
+      "endRssMiB": 1102.133,
+      "peakRssMiB": 1107.93,
+      "samples": [
+        {
+          "elapsed": 0.882,
+          "rssMiB": 1103.43,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        },
+        {
+          "elapsed": 1002.188,
+          "rssMiB": 1107.93,
+          "cpu": 25.966,
+          "processes": 10,
+          "delta": 26
+        },
+        {
+          "elapsed": 2003.139,
+          "rssMiB": 1105.773,
+          "cpu": 28.972,
+          "processes": 10,
+          "delta": 29
+        },
+        {
+          "elapsed": 3004.373,
+          "rssMiB": 1106.398,
+          "cpu": 24.969,
+          "processes": 10,
+          "delta": 25
+        },
+        {
+          "elapsed": 4006.695,
+          "rssMiB": 1101.258,
+          "cpu": 30.928,
+          "processes": 10,
+          "delta": 31
+        },
+        {
+          "elapsed": 5005.985,
+          "rssMiB": 1102.133,
+          "cpu": 24.017,
+          "processes": 10,
+          "delta": 24
+        },
+        {
+          "elapsed": 5051.581,
+          "rssMiB": 1102.133,
+          "cpu": 21.932,
+          "processes": 10,
+          "delta": 1
+        }
+      ],
+      "a": 3642,
+      "b": 0,
+      "aux": 0,
+      "right": 0,
+      "double": 0,
+      "hidden": 0,
+      "duration": 5050,
+      "teardownMs": 0
+    },
+    {
+      "tag": "visible",
+      "requested": 1000,
+      "repeat": 4,
+      "cps": 718.676,
+      "relativePct": -28.132,
+      "meanMs": 1.391,
+      "sdMs": 0.634,
+      "p05": 1,
+      "medianMs": 1,
+      "p95": 2,
+      "p99": 3,
+      "maxMs": 13,
+      "zeroIntervals": 0,
+      "meanAbsoluteErrorMs": 0.391,
+      "spanMs": 5076,
+      "events": 3649,
+      "cpuPercent": 25.74,
+      "startRssMiB": 1103.449,
+      "endRssMiB": 1104.461,
+      "peakRssMiB": 1105.449,
+      "samples": [
+        {
+          "elapsed": 0.851,
+          "rssMiB": 1103.449,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        },
+        {
+          "elapsed": 1002.3,
+          "rssMiB": 1105.449,
+          "cpu": 25.962,
+          "processes": 10,
+          "delta": 26
+        },
+        {
+          "elapsed": 2003.443,
+          "rssMiB": 1102.277,
+          "cpu": 25.97,
+          "processes": 10,
+          "delta": 26
+        },
+        {
+          "elapsed": 3005.039,
+          "rssMiB": 1104.777,
+          "cpu": 24.96,
+          "processes": 10,
+          "delta": 25
+        },
+        {
+          "elapsed": 4007.667,
+          "rssMiB": 1103.336,
+          "cpu": 24.934,
+          "processes": 10,
+          "delta": 25
+        },
+        {
+          "elapsed": 5005.697,
+          "rssMiB": 1104.461,
+          "cpu": 26.051,
+          "processes": 10,
+          "delta": 26
+        },
+        {
+          "elapsed": 5051.374,
+          "rssMiB": 1104.461,
+          "cpu": 43.786,
+          "processes": 10,
+          "delta": 2
+        }
+      ],
+      "a": 3649,
+      "b": 0,
+      "aux": 0,
+      "right": 0,
+      "double": 0,
+      "hidden": 0,
+      "duration": 5050,
+      "teardownMs": 1
+    },
+    {
+      "tag": "visible",
+      "requested": 1000,
+      "repeat": 5,
+      "cps": 719.913,
+      "relativePct": -28.009,
+      "meanMs": 1.389,
+      "sdMs": 0.613,
+      "p05": 1,
+      "medianMs": 1,
+      "p95": 2,
+      "p99": 3,
+      "maxMs": 12,
+      "zeroIntervals": 0,
+      "meanAbsoluteErrorMs": 0.389,
+      "spanMs": 5077,
+      "events": 3656,
+      "cpuPercent": 25.937,
+      "startRssMiB": 1103.621,
+      "endRssMiB": 1103.871,
+      "peakRssMiB": 1106.121,
+      "samples": [
+        {
+          "elapsed": 1.107,
+          "rssMiB": 1103.621,
+          "cpu": 0,
+          "processes": 10,
+          "delta": 0
+        },
+        {
+          "elapsed": 1004.067,
+          "rssMiB": 1106.121,
+          "cpu": 25.923,
+          "processes": 10,
+          "delta": 26
+        },
+        {
+          "elapsed": 2004.538,
+          "rssMiB": 1102.496,
+          "cpu": 25.988,
+          "processes": 10,
+          "delta": 26
+        },
+        {
+          "elapsed": 3004.381,
+          "rssMiB": 1102.621,
+          "cpu": 26.004,
+          "processes": 10,
+          "delta": 26
+        },
+        {
+          "elapsed": 4005.637,
+          "rssMiB": 1102.871,
+          "cpu": 25.967,
+          "processes": 10,
+          "delta": 26
+        },
+        {
+          "elapsed": 5006.883,
+          "rssMiB": 1103.871,
+          "cpu": 25.968,
+          "processes": 10,
+          "delta": 26
+        },
+        {
+          "elapsed": 5051.87,
+          "rssMiB": 1103.871,
+          "cpu": 22.229,
+          "processes": 10,
+          "delta": 1
+        }
+      ],
+      "a": 3656,
+      "b": 0,
+      "aux": 0,
+      "right": 0,
+      "double": 0,
+      "hidden": 0,
+      "duration": 5050,
+      "teardownMs": 1
+    }
+  ]
+}
