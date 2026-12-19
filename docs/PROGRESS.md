@@ -95,3 +95,9 @@ Commit 0257aad passed Verify 50470263754. All four SHA-256 values from the remot
 ## Phase 6 · Final measurements
 
 The independent reader matched both binary digests against all 120 installed-extension trials. Together with the original 72 primitive trials, 192 timestamp series were recomputed successfully. The receiver counted 241,946 logical actions. Both five-minute runs completed and stopped on Escape. At 250 requested CPS the rates were 199.309 in Chromium and 248.080 in Firefox. See [the methods and observations](PERFORMANCE.md) and [the generated tables](evidence/tables.md).
+
+## Phases 7–8 · Extended editor review
+
+A visual review of the shortcuts screen found that the page stop key ran into its label. The row now uses a localized description and a separate Esc keycap. The long-list editor previously reset to the first group on every edit. Changed it to remember a range of up to 50 items, with direct access to every range and focus tracking when moving between them. The 11 popup tests, type checking and lint passed. New tests include editing step 2,000, moving across a boundary and deleting the only target on the last page.
+
+Expanded the installed Chromium audit from 90 to 126 combinations. The final 36 use a profile with 256 targets, 2,000 steps, a macro and a delay plus a count. All 126 passed layout and axe checks. Review the 42 incomplete color-contrast results separately. The file input also rejected corrupt JSON, malformed UTF-8, an unknown schema and an oversized file. No action started during these imports or edits. The expanded native editor checks passed on both engines before the UI change. Recheck all installed flows and both performance suites with the revised archives. Keep the 0257aad measurements as historical evidence until the revised runs have been validated.

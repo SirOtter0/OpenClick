@@ -30,6 +30,7 @@ export const words = {
   edit: ['Edit', 'Editar', 'Edita'],
   add: ['Add', 'Añadir', 'Afegeix'],
   remove: ['Delete', 'Eliminar', 'Elimina'],
+  listRange: ['Show items', 'Mostrar elementos', 'Mostra els elements'],
   up: ['Move up', 'Subir', 'Puja'],
   down: ['Move down', 'Bajar', 'Baixa'],
   start: ['Start', 'Iniciar', 'Inicia'],
@@ -166,6 +167,7 @@ export const words = {
   unassigned: ['Unassigned', 'Sin asignar', 'Sense assignar'],
   toggle: ['Start / pause', 'Iniciar / pausar', 'Inicia / pausa'],
   open: ['Open panel', 'Abrir panel', 'Obre el tauler'],
+  pageStop: ['Stop on the page', 'Detener en la página', 'Atura a la pàgina'],
   keyHelp: [
     'Shortcuts work in the browser. The OS or another extension may reserve a key. Press Esc on the page to stop or cancel.',
     'Los atajos funcionan en el navegador. El sistema u otra extensión pueden reservar una combinación. Pulsa Esc en la página para detener o cancelar.',

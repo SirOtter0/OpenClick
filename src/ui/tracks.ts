@@ -48,8 +48,10 @@ export function pickMenu(app: Popup, replace: string | null) {
   const cursor = () => {
     app.close();
     app.edit(() => {
-      if (!replace) targets.push(newTarget({ kind: 'cursor' }));
-      else {
+      if (!replace) {
+        targets.push(newTarget({ kind: 'cursor' }));
+        listPositions.set(targets, firstOnPage(targets.length - 1));
+      } else {
         const item = targets.find((a) => a.id === replace);
         requireThat(item, 'missing');
         item.spec = { kind: 'cursor' };
@@ -163,6 +165,12 @@ function editTarget(app: Popup, index: number) {
   });
 }
 
+// Keep the editor position local to this array and popup. A long imported
+// track should never require thousands of DOM rows to edit its last step.
+const pageSize = 50;
+const listPositions = new WeakMap<unknown[], number>();
+const firstOnPage = (index: number) => Math.floor(index / pageSize) * pageSize;
+
 export function move<T>(items: T[], index: number, direction: 1 | -1) {
   const dest = index + direction;
   const first = items[index],
@@ -170,6 +178,7 @@ export function move<T>(items: T[], index: number, direction: 1 | -1) {
   if (first === undefined || second === undefined) return;
   items[dest] = first;
   items[index] = second;
+  listPositions.set(items, firstOnPage(dest));
 }
 
 function row<T>(
@@ -184,13 +193,25 @@ function row<T>(
 ) {
   const { t } = app;
   const order = index + 1;
+  const moveRow = (direction: 1 | -1) => {
+    const changed = app.edit(() => move(items, index, direction));
+    if (!changed) return;
+    const dest = order + direction;
+    const kind = direction === 1 ? 'down-' : 'up-';
+    const button = document.getElementById(kind + dest);
+    const focus =
+      button instanceof HTMLButtonElement && !button.disabled
+        ? button
+        : document.getElementById('edit-' + dest);
+    focus?.focus();
+  };
   const up = identify(
     'up-' + order,
-    tool(t('up') + ' ' + order, () => app.edit(() => move(items, index, -1)), 'up'),
+    tool(t('up') + ' ' + order, () => moveRow(-1), 'up'),
   );
   const down = identify(
     'down-' + order,
-    tool(t('down') + ' ' + order, () => app.edit(() => move(items, index, 1)), 'down'),
+    tool(t('down') + ' ' + order, () => moveRow(1), 'down'),
   );
   up.disabled = index === 0;
   down.disabled = index === items.length - 1;
@@ -211,28 +232,38 @@ function row<T>(
   );
 }
 
-function paged(count: number, render: (i: number) => HTMLElement) {
+function paged(app: Popup, items: unknown[], render: (i: number) => HTMLElement) {
+  const count = items.length;
   const list = el('div', 'list');
-  let offset = 0;
-  const more = btn('…', () => load(), 'outline compact');
-  const load = () => {
-    more.remove();
-    const end = Math.min(offset + 50, count);
-    for (; offset < end; offset++) list.append(render(offset));
-    if (offset < count) {
-      more.textContent =
-        '+ ' + Math.min(50, count - offset) + '   (' + offset + ' / ' + count + ')';
-      list.append(more);
-    }
-  };
-  load();
-  return list;
+  const start = Math.min(listPositions.get(items) ?? 0, firstOnPage(Math.max(0, count - 1)));
+  listPositions.set(items, start);
+  for (let i = start; i < Math.min(start + pageSize, count); i++) list.append(render(i));
+  if (count <= pageSize) return list;
+  const ranges = Array.from({ length: Math.ceil(count / pageSize) }, (_, i) => {
+    const from = i * pageSize;
+    return [
+      String(from),
+      from + 1 + '–' + Math.min(count, from + pageSize) + ' / ' + count,
+    ] as const;
+  });
+  const control = select('list-range', app.t('listRange'), String(start), ranges, (value) => {
+    listPositions.set(items, Number(value));
+    app.draw(true);
+    const scroll = document.getElementById('list-range')?.closest('.scroll');
+    if (scroll) scroll.scrollTop = 0;
+  });
+  return el(
+    'div',
+    'paged-list',
+    el('label', 'range-bar', el('span', 'caption', app.t('listRange')), control),
+    list,
+  );
 }
 
 export function targetList(app: Popup) {
   const { t } = app;
   const { targets, sequence } = track(app);
-  const list = paged(targets.length, (i) => {
+  const list = paged(app, targets, (i) => {
     const target = targets[i];
     requireThat(target);
     const name = targetName(app, target);
@@ -297,6 +328,7 @@ function editStep(app: Popup, index: number, kind?: 'wait' | 'click') {
   const save = () =>
     app.edit(() => {
       sequence.steps[index] = step;
+      listPositions.set(sequence.steps, firstOnPage(index));
     });
   if (step.kind === 'wait') {
     const ms = numeric('wait', t('wait'), step.ms, 1, LIMITS.interval);
@@ -440,7 +472,7 @@ export function trackEditor(app: Popup) {
     btn(t('addWait'), () => editStep(app, steps.length, 'wait'), 'outline compact', 'clock'),
   );
   addClick.disabled = addWait.disabled = steps.length >= LIMITS.steps;
-  const list = paged(steps.length, (index) => {
+  const list = paged(app, steps, (index) => {
     const item = steps[index];
     requireThat(item);
     const target = item.kind === 'click' ? targets.findIndex((t) => t.id === item.targetId) : -1;

@@ -149,7 +149,7 @@ export function keySettings(app: Popup) {
       'div',
       'detail-list',
       ...commands.map(([id, text]) => el('div', 'detail', t(text), el('kbd', '', key(id)))),
-      el('div', 'detail', t('stop'), 'Esc'),
+      el('div', 'detail', t('pageStop'), el('kbd', '', 'Esc')),
     ),
     hint(t('keyHelp')),
     btn(

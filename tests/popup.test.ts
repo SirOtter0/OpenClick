@@ -125,6 +125,9 @@ describe('popup, actual coordinator and simulated WebExtension transport', () =>
     expect(document.body.textContent).toContain('Fast. Free. Open Source.');
     await click('section .nav');
     expect(document.body.textContent).toContain('Alt+Shift+K');
+    expect(document.querySelectorAll('.detail-list .detail kbd')).toHaveLength(5);
+    expect(node('.detail-list .detail:last-child kbd').textContent).toBe('Esc');
+    expect(node('.detail-list .detail:last-child').textContent).toContain('Atura a la pàgina');
     await click('section .primary');
     expect(browser.tabs.create).toHaveBeenCalledOnce();
     app.dispose();
@@ -209,6 +212,53 @@ describe('popup, actual coordinator and simulated WebExtension transport', () =>
     expect(node('#primary').disabled).toBe(true);
     await click('.list-row .delete');
     expect(saved().sequence.steps).toEqual([]);
+  });
+  it('keeps long edits and moved rows visible without rendering a full imported track', async () => {
+    app.edit(() => {
+      app.profile.mode = 'sequence';
+      app.profile.sequence.steps = Array.from({ length: 2000 }, (_, i) => ({
+        kind: 'wait',
+        ms: i + 1,
+      }));
+    });
+    await settle();
+    expect(document.querySelectorAll('.list-row')).toHaveLength(50);
+    expect(document.querySelectorAll('#list-range option')).toHaveLength(40);
+    await choose('#list-range', '1950');
+    await click('#edit-2000');
+    await type('#wait', '4321');
+    await submit();
+    expect(saved().sequence.steps[1999]).toMatchObject({ ms: 4321 });
+    expect(node('#edit-2000').textContent).toContain('4321');
+    expect(document.querySelectorAll('.list-row')).toHaveLength(50);
+    await click('#up-1951');
+    expect(node('#edit-1950').textContent).toContain('1951');
+    expect(document.activeElement?.id).toBe('up-1950');
+    await click('#down-1950');
+    expect(node('#edit-1951').textContent).toContain('1951');
+    expect(document.activeElement?.id).toBe('down-1951');
+  });
+  it('keeps independent ranges for targets and steps and clamps the last target page', async () => {
+    app.edit(() => {
+      for (let i = 0; i < 50; i++)
+        app.profile.targets.push(newTarget({ kind: 'point', x: i + 1, y: 5 }));
+    });
+    await settle();
+    await click('#targets');
+    await choose('#list-range', '50');
+    expect(document.querySelectorAll('.list-row')).toHaveLength(1);
+    expect(node('#edit-51').textContent).toContain('X 50');
+    await click('.list-row .delete');
+    await submit();
+    expect(document.querySelector('#list-range')).toBeNull();
+    expect(document.querySelectorAll('.list-row')).toHaveLength(50);
+    expect(saved().targets).toHaveLength(50);
+    await click('#add-target');
+    await click('#pick-cursor');
+    expect(node('#edit-51').textContent).toContain('Follow cursor');
+    await back();
+    await tab('sequence');
+    expect(document.querySelector('#list-range')).toBeNull();
   });
   it('offers cancel while recording and only enables save after an accepted click', async () => {
     app.dispose();

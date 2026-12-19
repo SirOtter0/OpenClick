@@ -822,6 +822,23 @@ progress::-webkit-progress-value {
   display: grid;
   place-items: center;
 }
+.paged-list {
+  flex-shrink: 0;
+}
+.range-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 0 8px;
+}
+.range-bar .select {
+  width: 52%;
+}
+.range-bar select {
+  font-variant-numeric: tabular-nums;
+  height: 34px;
+}
 .steps {
   max-height: 210px;
   min-height: 175px;
