@@ -1,5 +1,38 @@
 # Verification record
 
+## Private 1.1.0 update · 20 December 2026
+
+The [runtime change](https://github.com/SirOtter0/OpenClick/commit/bdd2ef1) adds explicitly approved single-point playback across tab changes. The test scripts and review materials are versioned separately from the original timing study. All installed tests used disposable profiles, a virtual Linux display, loopback documents and normal browser timer policies.
+
+All [156 Vitest cases in 11 files](evidence/1.1.0/vitest.json) passed, including 18 new tests for session visibility, targeting, routing, cancellation and popup interactions. [V8 coverage](evidence/1.1.0/coverage.json) measured 2,033/2,256 lines (90.11%), 2,215/2,514 statements (88.10%), 485/566 functions (85.68%) and 1,162/1,437 branches (80.86%).
+
+The [full installed regression run](evidence/1.1.0/native.txt) passed all 12 groups after the focused rerun, including the sequence wait assertions. Both primary browsers covered ordinary hidden-tab pause, profile editing, recording, lifecycle, page restrictions and the independent stop paths.
+
+### Switching tabs
+
+Choose Target A at 10 CPS, explicitly approve Across tabs, then open a second lab. The receiving page counted its own events while hidden. The rate below uses the interval between the first and last observed background events. An observed rate is specific to the browser and host.
+
+| Browser                           | Hidden for 42 seconds | Measured CPS | Other tab | Evidence                                              |
+| --------------------------------- | --------------------: | -----------: | --------: | ----------------------------------------------------- |
+| Firefox 162.0.1                   |                    42 |        0.998 |         0 | [Installed XPI](evidence/1.1.0/primary-firefox.txt)   |
+| Firefox 142.0                     |                    39 |        0.945 |         0 | [Minimum Firefox](evidence/1.1.0/minimum-firefox.txt) |
+| Chrome for Testing 160.0.8195.19  |                    42 |        1.000 |         0 | [Unpacked](evidence/1.1.0/primary-chrome.txt)         |
+| Chrome for Testing 120.0.6099.109 |                    42 |        1.000 |         0 | [Minimum Chromium](evidence/1.1.0/minimum-chrome.txt) |
+
+Both browser families passed cancellation with zero actions, stop from a second popup, shortcut stop from the other tab, manual pause and explicit resume, switching away a second time, node replacement, navigation, a fresh ordinary start and a count limit of 16. The second page received no actions and showed no injected controls. Both Chromium versions had unloaded the extension service worker before the 42-second stop command. The new tests do not infer Firefox background-script state from the timeout.
+
+The [six-minute run in Firefox 162.0.1](evidence/1.1.0/soak-firefox.txt) left the source hidden without any intermediate polling. It received 58, 59, 60, 56, 58 and 60 actions per minute. All 351 hidden actions reached A. No event reached the second lab. The browser stop command there left the original count stable at 361, including ten actions before the hidden sample. Other checks ran on the same host during part of this test. It demonstrates continued delivery under the observed conditions, without guaranteeing throughput or indefinite playback.
+
+For a visible alternative, [two Firefox windows](evidence/1.1.0/window-firefox.txt) were placed side by side before picking the point. The source stayed visible without keyboard focus. The other window changed tabs between two six-second intervals. The original receiver measured 10.000 CPS at a request of 10, with 123 actions during the sample including the tab change. Neither tab in the other window received an action. Its stop command ended the session. A minimized or fully obscured window may behave differently.
+
+### Updating and controlling the extension
+
+The [Firefox upgrade test](evidence/1.1.0/upgrade-firefox.txt) exported a 23 CPS fixed point from the original private 1.0.0 XPI. It removed the temporary extension, installed the 1.1.0 XPI, refreshed the lab and imported the file through the native picker. Import sent no actions. After Spanish confirmation the original point received 22.49 CPS in the foreground. Switching tabs delivered further actions to the original page. Stop from the other popup ended the run. The other lab stayed at zero. This verifies backup and restore, without relying on data surviving removal.
+
+The [interface checks](evidence/1.1.0/interface.txt) covered the existing 186 views and [30 new combinations](evidence/1.1.0/across-audit.json) in English, Spanish and Catalan with light and dark themes. Axe reported zero violations. The layout checks found no unlabeled controls, clipped panels or unintended horizontal overflow. Six new fixed-point views needed [separate contrast calculations](evidence/1.1.0/contrast.json) because of the speed panel's decorative background. These checks do not certify every assistive technology or display.
+
+The first Chromium 120 test included part of a blue heading in its logo search. Ending the search at the gap below the logo fixed the locator. The initial Chromium 160 sequence panel lacked the wait step after simulated input. The unchanged standalone test then passed. One Firefox upgrade run while other jobs were active measured 19.37 CPS, below the 23 ± 3 CPS check. The repeat kept the same tolerance and passed. Browser load can affect timing.
+
 ## Private 1.0.0 build · 20 December 2026
 
 The acceptance run uses [5ab4be5](https://github.com/SirOtter0/OpenClick/commit/5ab4be5d887476851020dfaa34a8cce44077d8be). The later handoff revision records the evidence. Both browser packages and the review archive have the same build inputs. The phase notes at the end of this file are historical checkpoints, including earlier failures.

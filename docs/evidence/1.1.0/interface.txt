@@ -1,0 +1,17 @@
+▶ audit · chrome
+en light complete
+en dark complete
+es light complete
+es dark complete
+ca light complete
+ca dark complete
+✓ latest mode and rate survived ten immediate reloads with seven large imports
+✓ rejected corrupt, malformed UTF-8, future and oversized files, edited step 2000
+✓ 186 layout and accessibility scans across the popup and import tab
+▶ across-ui · chrome
+✓ en light fixed point, confirmation, run, remote stop, completion and BG badge
+✓ en dark fixed point, confirmation, run, remote stop, completion and BG badge
+✓ es light fixed point, confirmation, run, remote stop, completion and BG badge
+✓ es dark fixed point, confirmation, run, remote stop, completion and BG badge
+✓ ca light fixed point, confirmation, run, remote stop, completion and BG badge
+✓ ca dark fixed point, confirmation, run, remote stop, completion and BG badge

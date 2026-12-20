@@ -1,0 +1,89 @@
+{
+  "scanned": 30,
+  "review": {
+    "pseudo": 6,
+    "scroll": 0
+  },
+  "ratios": [
+    {
+      "pair": "Speed, lightest gradient stop",
+      "ratio": 5.369
+    },
+    {
+      "pair": "Speed, strongest ring on 39,100,217",
+      "ratio": 4.814
+    },
+    {
+      "pair": "Speed, strongest ring on 20,86,236",
+      "ratio": 5.299
+    },
+    {
+      "pair": "Speed, strongest ring on 33,66,203",
+      "ratio": 6.833
+    },
+    {
+      "pair": "Shortcut on the primary button",
+      "ratio": 5.391
+    },
+    {
+      "pair": "Selected unit on white",
+      "ratio": 8.414
+    },
+    {
+      "pair": "light / error text",
+      "ratio": 6.223
+    },
+    {
+      "pair": "light / ink / paper",
+      "ratio": 17.271
+    },
+    {
+      "pair": "light / ink / hover",
+      "ratio": 14.844
+    },
+    {
+      "pair": "light / ink / surface",
+      "ratio": 15.833
+    },
+    {
+      "pair": "light / muted / paper",
+      "ratio": 6.218
+    },
+    {
+      "pair": "light / muted / hover",
+      "ratio": 5.345
+    },
+    {
+      "pair": "light / muted / surface",
+      "ratio": 5.701
+    },
+    {
+      "pair": "dark / error text",
+      "ratio": 6.758
+    },
+    {
+      "pair": "dark / ink / paper",
+      "ratio": 16.59
+    },
+    {
+      "pair": "dark / ink / hover",
+      "ratio": 11.373
+    },
+    {
+      "pair": "dark / ink / surface",
+      "ratio": 13.805
+    },
+    {
+      "pair": "dark / muted / paper",
+      "ratio": 9.469
+    },
+    {
+      "pair": "dark / muted / hover",
+      "ratio": 6.491
+    },
+    {
+      "pair": "dark / muted / surface",
+      "ratio": 7.879
+    }
+  ]
+}

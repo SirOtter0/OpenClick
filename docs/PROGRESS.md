@@ -169,3 +169,11 @@ The private engineering phases are complete. Windows and macOS native checks, as
 Added per-run confirmation for one point, an identity check before dispatch, a shared BG badge, a scoped remote stop and a session-only route back to the original receiver. No new permissions or changes to the profile format. Ordinary starts pause when hidden. Language and theme checks cover the new controls. Updated the architecture, privacy and permission reviews.
 
 The first focused checks passed strict TypeScript and 156 test cases. The new browser scan initially used an implicit Chrome global. Referencing the browser global explicitly fixed lint. The installed Firefox 162.0.1 and Chrome for Testing 160.0.8195.19 builds delivered 42 actions each in a 42-second hidden window at 10 requested CPS. The second page received no actions. Returning did not restart a manually paused run. Both stop paths worked.
+
+## December 20 · 1.1.0 installed verification
+
+All four installed versions passed the fixed-point suite. The first Chrome 120 run found a test locator that confused the remote heading with the logo. Detecting the gap below the logo fixed it. The original Chrome 160 sequence group missed the simulated wait input. The standalone rerun passed the same order and timing assertions. The new UI checks cover 30 combinations in addition to the existing 186 views, with no axe violations.
+
+Firefox 162.0.1 received [351 hidden actions in six minutes](evidence/1.1.0/soak-firefox.txt) and none on the second lab. The stop shortcut ended the session. A [real export from 1.0.0, temporary add-on replacement and re-import](evidence/1.1.0/upgrade-firefox.txt) retained the point and 23 CPS setting. The first run measured 19.37 CPS under concurrent load. A separate repeat measured 22.49 CPS and passed the original tolerance. The Spanish screenshots in the install guide are from the new Firefox build.
+
+A fresh [12-group native run](evidence/1.1.0/native.txt) passed on both primary browsers. The [side-by-side Firefox check](evidence/1.1.0/window-firefox.txt) measured 10.000 CPS at a request of 10 with the source visible while the user switched tabs in the other window. The other two tabs received no events. The [verification record](TEST_REPORT.md) separates these results from the 1.0.0 timing study.

@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const css = readFileSync('entrypoints/popup/style.css', 'utf8');
-const { tests } = JSON.parse(readFileSync('docs/evidence/popup-audit.json', 'utf8'));
+const file = process.argv[2] === '--across-tabs' ? '1.1.0/across-audit' : 'popup-audit';
+const { tests } = JSON.parse(readFileSync('docs/evidence/' + file + '.json', 'utf8'));
 const white = [255, 255, 255];
 const rgb = (hex) => {
   const full = hex.length === 3 ? [...hex].map((v) => v + v).join('') : hex;
@@ -39,7 +40,7 @@ for (const view of tests) {
   assert.deepEqual(view.incomplete, ['color-contrast']);
   assert(view.review.length);
   const name = view.name.replace(/^restricted-/, '');
-  const gradient = ['clicker', 'count', 'duration', 'delay-count'].includes(name);
+  const gradient = ['clicker', 'fixed', 'count', 'duration', 'delay-count'].includes(name);
   if (!gradient) assert(['help', 'statistics', 'sequence-range', 'target-range'].includes(name));
   for (const node of view.review) {
     assert.equal(node.rule, 'color-contrast');

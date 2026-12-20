@@ -10,13 +10,15 @@ assert(
   'Usage: node docs/tools/test-evidence.mjs [--record]',
 );
 const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
+const version = read('package.json').version;
+assert(/^\d+\.\d+\.\d+$/.test(version));
 const local = (file) => {
   const name = relative('.', file).replaceAll('\\', '/');
   assert(/^(src|entrypoints|tests)\//.test(name) && existsSync(name), name);
   return name;
 };
 function report(name, value) {
-  const path = 'docs/evidence/' + name + '.json';
+  const path = 'docs/evidence/' + version + '/' + name + '.json';
   if (record) writeFileSync(path, JSON.stringify(value, null, 2) + '\n');
   else assert.deepEqual(read(path), value, name + ' evidence differs from the current run');
 }

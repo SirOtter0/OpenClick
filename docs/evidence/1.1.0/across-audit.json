@@ -1,0 +1,631 @@
+{
+  "browser": "160.0.8195.19",
+  "axe": "4.14.1",
+  "tags": [
+    "wcag2a",
+    "wcag2aa",
+    "wcag21a",
+    "wcag21aa",
+    "wcag22aa"
+  ],
+  "tests": [
+    {
+      "name": "fixed",
+      "locale": "en",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 553,
+      "controls": 20,
+      "unlabeled": 0,
+      "checks": 22,
+      "incomplete": [
+        "color-contrast"
+      ],
+      "review": [
+        {
+          "rule": "color-contrast",
+          "target": "h2",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "button[data-option=\"cps\"]",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "button[data-option=\"ms\"]",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#speed",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": ".equivalent",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "across-confirm",
+      "locale": "en",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 553,
+      "controls": 22,
+      "unlabeled": 0,
+      "checks": 12,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "across-running",
+      "locale": "en",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 577,
+      "controls": 22,
+      "unlabeled": 0,
+      "checks": 22,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "across-remote",
+      "locale": "en",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 300,
+      "controls": 2,
+      "unlabeled": 0,
+      "checks": 14,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "across-ended",
+      "locale": "en",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 158,
+      "controls": 2,
+      "unlabeled": 0,
+      "checks": 14,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "fixed",
+      "locale": "en",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 553,
+      "controls": 20,
+      "unlabeled": 0,
+      "checks": 22,
+      "incomplete": [
+        "color-contrast"
+      ],
+      "review": [
+        {
+          "rule": "color-contrast",
+          "target": "h2",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "button[data-option=\"cps\"]",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "button[data-option=\"ms\"]",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#speed",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": ".equivalent",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "across-confirm",
+      "locale": "en",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 553,
+      "controls": 22,
+      "unlabeled": 0,
+      "checks": 12,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "across-running",
+      "locale": "en",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 577,
+      "controls": 22,
+      "unlabeled": 0,
+      "checks": 22,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "across-remote",
+      "locale": "en",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 300,
+      "controls": 2,
+      "unlabeled": 0,
+      "checks": 14,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "across-ended",
+      "locale": "en",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 158,
+      "controls": 2,
+      "unlabeled": 0,
+      "checks": 14,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "fixed",
+      "locale": "es",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 553,
+      "controls": 20,
+      "unlabeled": 0,
+      "checks": 22,
+      "incomplete": [
+        "color-contrast"
+      ],
+      "review": [
+        {
+          "rule": "color-contrast",
+          "target": "h2",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "button[data-option=\"cps\"]",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "button[data-option=\"ms\"]",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#speed",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": ".equivalent",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "across-confirm",
+      "locale": "es",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 553,
+      "controls": 22,
+      "unlabeled": 0,
+      "checks": 12,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "across-running",
+      "locale": "es",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 577,
+      "controls": 22,
+      "unlabeled": 0,
+      "checks": 22,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "across-remote",
+      "locale": "es",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 300,
+      "controls": 2,
+      "unlabeled": 0,
+      "checks": 14,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "across-ended",
+      "locale": "es",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 158,
+      "controls": 2,
+      "unlabeled": 0,
+      "checks": 14,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "fixed",
+      "locale": "es",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 553,
+      "controls": 20,
+      "unlabeled": 0,
+      "checks": 22,
+      "incomplete": [
+        "color-contrast"
+      ],
+      "review": [
+        {
+          "rule": "color-contrast",
+          "target": "h2",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "button[data-option=\"cps\"]",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "button[data-option=\"ms\"]",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#speed",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": ".equivalent",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "across-confirm",
+      "locale": "es",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 553,
+      "controls": 22,
+      "unlabeled": 0,
+      "checks": 12,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "across-running",
+      "locale": "es",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 577,
+      "controls": 22,
+      "unlabeled": 0,
+      "checks": 22,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "across-remote",
+      "locale": "es",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 300,
+      "controls": 2,
+      "unlabeled": 0,
+      "checks": 14,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "across-ended",
+      "locale": "es",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 158,
+      "controls": 2,
+      "unlabeled": 0,
+      "checks": 14,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "fixed",
+      "locale": "ca",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 553,
+      "controls": 20,
+      "unlabeled": 0,
+      "checks": 22,
+      "incomplete": [
+        "color-contrast"
+      ],
+      "review": [
+        {
+          "rule": "color-contrast",
+          "target": "h2",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "button[data-option=\"cps\"]",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "button[data-option=\"ms\"]",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#speed",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": ".equivalent",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "across-confirm",
+      "locale": "ca",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 553,
+      "controls": 22,
+      "unlabeled": 0,
+      "checks": 12,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "across-running",
+      "locale": "ca",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 577,
+      "controls": 22,
+      "unlabeled": 0,
+      "checks": 22,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "across-remote",
+      "locale": "ca",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 300,
+      "controls": 2,
+      "unlabeled": 0,
+      "checks": 14,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "across-ended",
+      "locale": "ca",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 158,
+      "controls": 2,
+      "unlabeled": 0,
+      "checks": 14,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "fixed",
+      "locale": "ca",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 553,
+      "controls": 20,
+      "unlabeled": 0,
+      "checks": 22,
+      "incomplete": [
+        "color-contrast"
+      ],
+      "review": [
+        {
+          "rule": "color-contrast",
+          "target": "h2",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "button[data-option=\"cps\"]",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "button[data-option=\"ms\"]",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#speed",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": ".equivalent",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "across-confirm",
+      "locale": "ca",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 553,
+      "controls": 22,
+      "unlabeled": 0,
+      "checks": 12,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "across-running",
+      "locale": "ca",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 577,
+      "controls": 22,
+      "unlabeled": 0,
+      "checks": 22,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "across-remote",
+      "locale": "ca",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 300,
+      "controls": 2,
+      "unlabeled": 0,
+      "checks": 14,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "across-ended",
+      "locale": "ca",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 158,
+      "controls": 2,
+      "unlabeled": 0,
+      "checks": 14,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    }
+  ]
+}

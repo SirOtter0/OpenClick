@@ -83,7 +83,7 @@ export function screenshot(name) {
   execFileSync('import', ['-window', 'root', 'artifacts/' + name + '.png']);
 }
 
-export async function launch(family, { debug = false, playwright = false } = {}) {
+export async function launch(family, { debug = false, playwright = false, firefoxXpi } = {}) {
   assert(['chrome', 'firefox'].includes(family));
   const ff = family === 'firefox';
   fs.mkdirSync('artifacts', { recursive: true });
@@ -157,7 +157,7 @@ export async function launch(family, { debug = false, playwright = false } = {})
       driver.version = capabilities.browserVersion;
       const pkg = 'OpenClick-' + version + '-firefox-unsigned.xpi';
       const ext = await call('webExtension.install', {
-        extensionData: { type: 'path', path: path.resolve('dist', pkg) },
+        extensionData: { type: 'path', path: firefoxXpi ?? path.resolve('dist', pkg) },
       });
       assert.equal(ext.extension, id);
       driver.extensionId = id;

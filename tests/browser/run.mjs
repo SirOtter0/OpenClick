@@ -15,6 +15,9 @@ if (
       'surfaces',
       'screens',
       'lifecycle',
+      'across-tabs',
+      'upgrade',
+      'across-ui',
       'audit',
     ].includes(t),
   ) ||
@@ -23,7 +26,9 @@ if (
   throw new Error('Invalid suite');
 for (const test of tests)
   for (const family of target === 'both' ? ['chrome', 'firefox'] : [target]) {
-    if (test === 'audit' && family === 'firefox') throw new Error('Axe is a Chromium-only check');
+    if (test === 'upgrade' && family !== 'firefox') throw new Error('Firefox upgrade only');
+    if (['audit', 'across-ui'].includes(test) && family === 'firefox')
+      throw new Error('Axe is a Chromium-only check');
     console.log('▶ ' + test + ' · ' + family);
     const result = spawnSync(
       process.execPath,

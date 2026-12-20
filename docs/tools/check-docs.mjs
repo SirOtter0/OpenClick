@@ -66,40 +66,46 @@ for (const name of readdirSync('docs/images')) {
   }
 }
 const load = (name) => JSON.parse(readFileSync(join('docs/evidence', name + '.json'), 'utf8'));
-const unit = load('vitest');
-const count = unit.files.reduce((n, f) => n + f.cases.length, 0);
-assert(count > 0 && unit.tests === count && unit.passed === count);
-assert(!unit.failed && !unit.pending);
-for (const file of unit.files) {
-  assert(existsSync(file.file));
-  assert(file.cases.every((c) => c.result === 'passed'));
-}
-const { total, ...sources } = load('coverage');
-for (const metric of ['lines', 'statements', 'functions', 'branches']) {
-  for (const k of ['total', 'covered'])
-    assert.equal(
-      total[metric][k],
-      Object.values(sources).reduce((n, f) => n + f[metric][k], 0),
+for (const [prefix, audit] of [
+  ['', 'popup-audit'],
+  ['1.1.0/', 'across-audit'],
+]) {
+  const unit = load(prefix + 'vitest');
+  const count = unit.files.reduce((n, f) => n + f.cases.length, 0);
+  assert(count > 0 && unit.tests === count && unit.passed === count);
+  assert(!unit.failed && !unit.pending);
+  for (const file of unit.files) {
+    assert(existsSync(file.file));
+    assert(file.cases.every((c) => c.result === 'passed'));
+  }
+  const { total, ...sources } = load(prefix + 'coverage');
+  for (const metric of ['lines', 'statements', 'functions', 'branches']) {
+    for (const k of ['total', 'covered'])
+      assert.equal(
+        total[metric][k],
+        Object.values(sources).reduce((n, f) => n + f[metric][k], 0),
+      );
+  }
+  const { tests } = load(prefix + audit);
+  assert.equal(tests.length, prefix ? 30 : 186);
+  const names = new Set(tests.map((t) => t.name));
+  const cases = new Set(tests.map((t) => [t.name, t.locale, t.theme].join('/')));
+  assert.equal(tests.length, cases.size);
+  for (const view of names)
+    for (const locale of ['en', 'es', 'ca'])
+      for (const theme of ['light', 'dark']) assert(cases.has([view, locale, theme].join('/')));
+  for (const row of tests) {
+    assert(
+      !row.unlabeled &&
+        !row.overflow.length &&
+        !row.clipped &&
+        !row.violations.length &&
+        row.configScroll <= 1,
     );
+    assert(row.controls > 0 && row.checks > 0);
+  }
+  console.log(count + ' local cases and ' + tests.length + ' browser scans in archived evidence.');
 }
-const { tests } = load('popup-audit');
-const names = new Set(tests.map((t) => t.name));
-const cases = new Set(tests.map((t) => [t.name, t.locale, t.theme].join('/')));
-assert.equal(tests.length, cases.size);
-for (const view of names)
-  for (const locale of ['en', 'es', 'ca'])
-    for (const theme of ['light', 'dark']) assert(cases.has([view, locale, theme].join('/')));
-for (const row of tests) {
-  assert(
-    !row.unlabeled &&
-      !row.overflow.length &&
-      !row.clipped &&
-      !row.violations.length &&
-      row.configScroll <= 1,
-  );
-  assert(row.controls > 0 && row.checks > 0);
-}
-console.log(count + ' local cases and ' + tests.length + ' browser scans in archived evidence.');
 console.log(pages.length + ' documents, ' + links + ' local links, image dimensions checked.');
 
 // An HTML edit can invalidate a saved structural path. Check the actual shipped
@@ -142,9 +148,9 @@ const textLog = (name) => {
   assert.doesNotMatch(log, /Error:|Failed:|Unhandled/);
   return log;
 };
-for (const [scope, version] of Object.entries(versions)) {
-  const suffix = scope === 'primary' ? '' : '-minimum';
-  const native = textLog('native' + suffix)
+for (const [scope, version] of [...Object.entries(versions), ['1.1.0', versions.primary]]) {
+  const suffix = scope === 'minimum' ? '-minimum' : '';
+  const native = textLog((scope === '1.1.0' ? '1.1.0/' : '') + 'native' + suffix)
     .split(/^▶ /m)
     .slice(1);
   const records = new Map(
@@ -282,3 +288,67 @@ for (const [family, version] of Object.entries(versions.primary)) {
 }
 for (const record of [shortcuts, mixed, conflict]) assert.equal(record.length, 0);
 console.log('Native shortcut, mixed sequence and conflict results checked.');
+
+for (const [scope, families] of Object.entries(versions)) {
+  for (const [family, version] of Object.entries(families)) {
+    const lines = textLog('1.1.0/' + scope + '-' + family).split('\n');
+    assert.equal(lines.shift(), family + ' ' + version + ' · fixed point · 10 requested CPS');
+    assert(lines.shift().startsWith('✓ cancelled confirmation, zero actions'));
+    for (const seconds of [5.1, 42]) {
+      const row = lines.shift();
+      assert(row.startsWith('✓ ' + seconds + ' s hidden, '));
+      const match = row.match(
+        /(\d+) actions on A, ([\d.]+) CPS between first and last, zero on B$/,
+      );
+      assert(match && Number(match[1]) >= 2 && Number(match[2]) > 0);
+      if (seconds === 42 && family === 'chrome')
+        assert.equal(lines.shift(), '✓ Chromium worker unloaded');
+      const stop = lines.shift();
+      assert(
+        stop.startsWith(
+          seconds === 42
+            ? '✓ Stop shortcut from a separate tab'
+            : '✓ Stop from the other popup, no injection',
+        ),
+      );
+      assert(/count stable at \d+$/.test(stop));
+    }
+    for (const kind of [
+      'foreground return, manual pause',
+      'replacement beneath fixed point',
+      'original tab navigated',
+      'next ordinary start still pauses',
+      'exactly 16 actions including background clicks',
+    ])
+      assert(lines.shift().startsWith('✓ ' + kind));
+    assert.equal(lines.length, 0);
+  }
+}
+const soak = textLog('1.1.0/soak-firefox').split('\n');
+assert(soak[0].startsWith('firefox ' + versions.primary.firefox));
+const minutes = soak[1].split(': ')[1].split(', ').map(Number);
+assert.equal(minutes.length, 6);
+assert(minutes.every((n) => Number.isInteger(n) && n > 0));
+assert(
+  soak[2].startsWith('✓ 360 s hidden, ' + minutes.reduce((s, n) => s + n, 0) + ' actions on A, '),
+);
+assert(soak[2].endsWith('zero on B'));
+assert(soak[3].startsWith('✓ Stop shortcut from a separate tab after 360 s, count stable at '));
+console.log('Fixed point, isolated second tab, remote stops, limits and six-minute run checked.');
+
+const transfer = textLog('1.1.0/upgrade-firefox').split('\n');
+assert.equal(transfer[1], 'firefox ' + versions.primary.firefox + ' · OpenClick 1.0.0 → 1.1.0');
+assert.equal(transfer.filter((line) => line.startsWith('✓ ')).length, 4);
+assert(transfer[3].endsWith('imported the backup without starting'));
+assert(Math.abs(Number(transfer[4].split('measured ')[1].split(' ')[0]) - 23) < 3);
+assert(transfer[5].endsWith('zero actions in the new tab'));
+const ui = textLog('1.1.0/interface');
+assert(ui.includes('✓ 186 layout and accessibility scans'));
+assert.equal(ui.match(/remote stop, completion and BG badge/g)?.length, 6);
+console.log('Firefox profile transfer and cross-tab UI checks matched.');
+
+const side = textLog('1.1.0/window-firefox').split('\n');
+assert(side[0].startsWith('firefox ' + versions.primary.firefox));
+assert(side[1].startsWith('✓ source visible without focus'));
+assert(side[2].match(/^✓ \d+ actions on A, [\d.]+ CPS between first and last$/));
+assert(side[3].startsWith('✓ no actions in either other tab, stop from second window stable'));

@@ -52,6 +52,9 @@ function locate(d, fallback) {
     yMin = 56,
     yMax = 0;
   for (let y = 0; y < 56; y++) {
+    // At Chromium 120's toolbar offset, the remote view's blue heading
+    // also intersects this crop. End at the first gap below the logo.
+    if (yMax - yMin >= 26 && y > yMax + 1) break;
     for (let x = 0; x < width; x++) {
       const i = (y * width + x) * 3;
       if (

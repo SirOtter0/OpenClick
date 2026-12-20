@@ -32,17 +32,23 @@ export FIREFOX_BIN=/absolute/path/to/firefox
 pnpm verify
 pnpm package
 pnpm test:browser integration both
+pnpm test:browser across-tabs both
+pnpm test:browser across-tabs firefox longRun soak
+pnpm test:browser across-ui chrome
 pnpm test:browser audit chrome
 pnpm test:browser screens both
 xvfb-run -a -s '-screen 0 1420x970x24 -nolisten tcp' node docs/tools/target-check.mjs
 xvfb-run -a -s '-screen 0 1420x970x24 -nolisten tcp' node docs/tools/file-check.mjs
 xvfb-run -a -s '-screen 0 1420x970x24 -nolisten tcp' node docs/tools/background-check.mjs
+xvfb-run -a -s '-screen 0 1420x970x24 -nolisten tcp' node docs/tools/window-check.mjs
 xvfb-run -a -s '-screen 0 1420x970x24 -nolisten tcp' node docs/tools/restart-check.mjs
 xvfb-run -a -s '-screen 0 1420x970x24 -nolisten tcp' node docs/tools/disable-check.mjs
 xvfb-run -a -s '-screen 0 1420x970x24 -nolisten tcp' node docs/tools/shortcut-check.mjs
 xvfb-run -a -s '-screen 0 1420x970x24 -nolisten tcp' node docs/tools/sequence-check.mjs
 xvfb-run -a -s '-screen 0 1420x970x24 -nolisten tcp' node docs/tools/conflict-check.mjs
 ```
+
+The across-tabs check uses actual browser tab changes on two loopback pages. It measures the hidden receiver, checks the other tab stays untouched, uses both emergency controls and exercises replacement, navigation, pause, return and count limits. The optional Firefox soak leaves the original lab hidden for six minutes without polling. When the original 1.0.0 XPI is available, use `pnpm test:browser upgrade firefox /path/to/OpenClick-1.0.0-firefox-unsigned.xpi` to check a real export, replacement of the temporary add-on, re-import and a Spanish cross-tab run. The test verifies the old file digest before installation. The Chromium across-ui check separately scans five new views in each language and color scheme. Use the native run for visibility and timing observations.
 
 The target check loads the example file through the extension's local review tab and the native chooser. It also checks scrolling, window resizing, transformed and obscured nodes and the effect of restoring a blocked target. The file check submits six invalid files to each browser, verifies the visible error and checks for unintended actions. It then imports 2,000 steps, edits the last repetition count through the real popup and verifies the exact replay on the receiver. The separate Firefox check reads the status row in the built-in temporary extension manager using OCR. It keeps the fixture visible and focused. The check reads Running, Stopped and Running again, then compares delivery counts. The restart check reopens a temporary Chromium profile after a normal browser exit with playback active. It checks for zero actions before an explicit new start, then checks the saved point and rate. The disable check toggles OpenClick in a second browser window and verifies teardown, continued inactivity after reenabling, then a fresh start and the first Escape. These checks use the same clean Xvfb desktop as the installed suites. The native manager controls depend on browser version and geometry. Inspect the screenshots in artifacts before adjusting coordinates for a new build. The [desktop test sheet](docs/DESKTOP_CHECKS.md) supports manual verification on other platforms.
 
@@ -84,6 +90,6 @@ node docs/tools/test-evidence.mjs
 
 For intentional updates, use `node docs/tools/test-evidence.mjs --record` after inspecting the run, then review the data changes in Git. The evidence omits local paths, timings and logs.
 
-Run `node docs/tools/check-docs.mjs` to validate local Markdown references, screenshot dimensions, test counts and archived coverage. Run `node docs/tools/contrast.mjs | diff -u docs/evidence/contrast.json -` to recompute the specific palette checks for unresolved axe items. Compare the archived evidence tables with `node docs/tools/performance.mjs | diff -u docs/evidence/tables.md -`. For binary identity on a matching checkout use `node docs/tools/performance.mjs --verify-build`.
+Run `node docs/tools/check-docs.mjs` to validate local Markdown references, screenshot dimensions, test counts and archived coverage. Run `node docs/tools/contrast.mjs | diff -u docs/evidence/contrast.json -` to recompute the specific palette checks for unresolved axe items. Check the additional views with `node docs/tools/contrast.mjs --across-tabs | diff -u docs/evidence/1.1.0/contrast.json -`. Compare the archived evidence tables with `node docs/tools/performance.mjs | diff -u docs/evidence/tables.md -`. For binary identity on a matching checkout use `node docs/tools/performance.mjs --verify-build`.
 
 On Linux, after the initial frozen install and packaging step, run `sh docs/tools/rebuild.sh`. This expands the review-source ZIP into a new temporary directory, installs from the existing package cache in offline mode, rebuilds and compares all four files byte for byte. It prints the temporary directory for inspection. CI runs both checks before uploading any artifacts.
