@@ -103,6 +103,21 @@ export class LibraryStore {
       return this.write({ ...candidate, revision: current.revision + 1 });
     });
   }
+  importProfile(revision: number, text: string) {
+    return this.serial(async () => {
+      const current = await this.load();
+      requireThat(current.revision === revision, 'conflict');
+      requireThat(current.profiles.length < LIMITS.profiles, 'capacity');
+      // Revalidate the exact reviewed document here and issue fresh IDs.
+      const profile = decodeProfile(text);
+      await this.write({
+        ...current,
+        profiles: [...current.profiles, profile],
+        active: profile.id,
+        revision: current.revision + 1,
+      });
+    });
+  }
   recover() {
     return this.serial(async () => {
       // A stale recovery screen must not replace a valid concurrent repair.

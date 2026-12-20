@@ -1,0 +1,116 @@
+html[data-import] {
+  width: 100%;
+  background: var(--surface);
+}
+[data-import] body {
+  font: inherit;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 100vh;
+  padding: clamp(14px, 5vw, 48px);
+  background: transparent;
+}
+main {
+  width: min(100%, 476px);
+  min-width: 0;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: clamp(18px, 5vw, 34px);
+  border-radius: 22px;
+  box-shadow: var(--shadow);
+  overflow-wrap: anywhere;
+}
+.brand {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-size: 19px;
+  letter-spacing: -0.75px;
+  font-weight: 720;
+  margin-bottom: 28px;
+}
+#importer {
+  display: grid;
+  min-width: 0;
+  gap: 15px;
+}
+#importer h1 {
+  font-size: 25px;
+  line-height: 1.18;
+  white-space: normal;
+  letter-spacing: -0.8px;
+  font-weight: 680;
+}
+#importer h1:focus {
+  outline: none;
+}
+#importer p {
+  line-height: 1.52;
+  color: var(--muted);
+}
+#importer .import-details {
+  border-radius: 14px;
+  padding: 18px;
+  background: var(--surface);
+}
+#importer h2 {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 17px;
+  letter-spacing: -0.3px;
+  color: var(--ink);
+  line-height: 1.25;
+}
+#importer bdi {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#importer .import-details svg {
+  color: var(--primary);
+  flex-shrink: 0;
+}
+#importer dl {
+  margin: 16px 0 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  border-top: 1px solid var(--line);
+  gap: 9px;
+  padding-top: 14px;
+  font-variant-numeric: tabular-nums;
+}
+#importer dt {
+  color: var(--muted);
+}
+#importer dd {
+  text-align: right;
+  margin: 0;
+  font-weight: 620;
+}
+#importer .alert {
+  padding: 12px;
+  margin: 0;
+  font-size: 14px;
+}
+#importer .alert strong {
+  display: block;
+}
+#importer .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+#importer button {
+  min-height: 42px;
+  height: auto;
+  padding-block: 8px;
+  white-space: normal;
+  flex: 1 1 auto;
+  max-width: 100%;
+}
+#importer .primary {
+  flex-grow: 3;
+}

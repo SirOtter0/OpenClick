@@ -5,7 +5,7 @@ import { checkLibrary } from '../core/validate';
 import { detect } from '../i18n/page';
 import { translate } from '../i18n/strings';
 import type { Key } from '../i18n/strings';
-import { library, openTab, shortcuts, control } from '../platform/browser';
+import { library, openTab, shortcuts, control, openImporter } from '../platform/browser';
 import type { Intent, Status } from '../platform/protocol';
 import { btn, el, group, icon, identify, tool, segmented, hint } from './dom';
 import { clicker, controls, statPanel, patchStats } from './clicker';
@@ -250,6 +250,21 @@ export class Popup {
       return true;
     }
     return false;
+  }
+
+  async openImport() {
+    if (this.busy || this.acting) return;
+    this.acting = true;
+    try {
+      await this.flush();
+      if (this.status)
+        await control(this.tab, this.status.documentId, this.data.revision, { op: 'clear' });
+      await openImporter();
+    } catch (error) {
+      this.showError(problem(error));
+    } finally {
+      this.acting = false;
+    }
   }
 
   act(intent: Intent) {

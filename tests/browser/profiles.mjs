@@ -5,7 +5,6 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { launch, screenshot, key, x, delay, until } from './driver.mjs';
 import {
-  assertPanelAlert,
   bindings,
   center,
   choose,
@@ -68,9 +67,7 @@ async function restore() {
   await d.page('lab.reset()');
   const future = path.join(d.downloads, 'future.json');
   fs.writeFileSync(future, JSON.stringify({ ...data, schema: 999 }));
-  await upload(d, future, 2, () =>
-    assertPanelAlert(d, 'future-rejected', /unsupported data version/i),
-  );
+  await upload(d, future, 2, /unsupported data version/i);
   assert.equal(await d.page('lab.state.times.length'), 0);
   x('mousemove', ...(await center(d, 'b')));
   key(keys.toggle);
@@ -92,13 +89,14 @@ async function restore() {
   await dismiss(d);
   x('mousemove', ...(await center(d, 'b')));
   key(keys.toggle);
-  await waitClicks(d, 9);
+  // Average two seconds of the imported rate, including any missed deadlines.
+  await waitClicks(d, 46);
   key('Escape');
   await stopped(d);
   const { a, b, times } = await d.page('lab.state');
-  assert(a >= 9 && b === 0, 'restored A rather than B');
+  assert(a >= 46 && b === 0, 'restored A rather than B');
   const cps = (1000 * (times.length - 1)) / (times.at(-1) - times[0]);
-  assert(Math.abs(cps - 23) < 3);
+  assert(Math.abs(cps - 23) < 3, 'expected 23 ± 3 CPS, observed ' + cps);
   console.log(
     '✓ native file import, active profile persisted, speed and point replay',
     cps.toFixed(2),

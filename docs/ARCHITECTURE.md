@@ -1,10 +1,12 @@
 # Architecture
 
-The browser extension has three lifetimes. An action popup edits configuration, an event-driven background coordinates access, and an isolated script in the authorized top document owns the running program. There is no remote service. Only a user command starts playback, target picking or recording.
+The action popup edits configuration. A separate local extension tab lets the user review a profile before importing. An event-driven background coordinates access, and an isolated script in the authorized top document owns the running program. There is no remote service. Only a user command starts playback, target picking or recording.
 
 ```mermaid
 flowchart LR
   P[Action popup] -->|Typed requests| B[Background coordinator]
+  P -->|Open on request| I[Import tab]
+  I -->|Preferences and confirmed import| B
   K[Browser commands] --> B
   B <-->|Revisioned library| S[(storage.local)]
   B -->|Top frame, document ID| D[Document session]
@@ -19,16 +21,16 @@ flowchart LR
 
 ## Component map
 
-| Concern              | Source                                                                                                                                     | Responsibility                                                                                         |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| Browser entry points | [background](../entrypoints/background.ts), [engine](../entrypoints/engine.ts), [popup](../entrypoints/popup/)                             | Register handlers synchronously, install one isolated session, mount the popup                         |
-| Configuration        | [model](../src/core/model.ts), [validation](../src/core/validate.ts)                                                                       | Discriminated types, safe numbers, allowed keys, ID references and bounds                              |
-| Profiles             | [library](../src/core/library.ts)                                                                                                          | Serialized storage, revision checks, migration, JSON transfer and explicit recovery                    |
-| Browser adapter      | [browser](../src/platform/browser.ts), [coordinator](../src/platform/coordinator.ts), [protocol](../src/platform/protocol.ts)              | Browser API calls, sender checks, tab authorization, on-demand injection, command and reply validation |
-| Playback             | [engine](../src/core/engine.ts), [clock](../src/core/clock.ts), [program](../src/core/program.ts), [statistics](../src/core/statistics.ts) | Cancellable deadlines, ordered instructions, counts, progress and delay                                |
-| Document lifecycle   | [session](../src/page/session.ts), [overlay](../src/page/overlay.ts)                                                                       | Page controls, pointer, picking, recording, review, navigation, pause and cleanup                      |
-| Page interactions    | [targets](../src/page/targets.ts), [dispatch](../src/page/dispatch.ts), [recorder](../src/page/recorder.ts)                                | Identity checks, hit testing, synthetic event groups, trusted inputs and timing                        |
-| UI and languages     | [UI modules](../src/ui/), [strings](../src/i18n/), [browser messages](../public/_locales/)                                                 | DOM construction, accessible controls, editors, theme, EN/ES/CA strings and command descriptions       |
+| Concern              | Source                                                                                                                                           | Responsibility                                                                                         |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| Browser entry points | [background](../entrypoints/background.ts), [engine](../entrypoints/engine.ts), [popup](../entrypoints/popup/), [import](../entrypoints/import/) | Register handlers synchronously, install one isolated session, mount the popup and profile review UI   |
+| Configuration        | [model](../src/core/model.ts), [validation](../src/core/validate.ts)                                                                             | Discriminated types, safe numbers, allowed keys, ID references and bounds                              |
+| Profiles             | [library](../src/core/library.ts)                                                                                                                | Serialized storage, revision checks, migration, JSON transfer and explicit recovery                    |
+| Browser adapter      | [browser](../src/platform/browser.ts), [coordinator](../src/platform/coordinator.ts), [protocol](../src/platform/protocol.ts)                    | Browser API calls, sender checks, tab authorization, on-demand injection, command and reply validation |
+| Playback             | [engine](../src/core/engine.ts), [clock](../src/core/clock.ts), [program](../src/core/program.ts), [statistics](../src/core/statistics.ts)       | Cancellable deadlines, ordered instructions, counts, progress and delay                                |
+| Document lifecycle   | [session](../src/page/session.ts), [overlay](../src/page/overlay.ts)                                                                             | Page controls, pointer, picking, recording, review, navigation, pause and cleanup                      |
+| Page interactions    | [targets](../src/page/targets.ts), [dispatch](../src/page/dispatch.ts), [recorder](../src/page/recorder.ts)                                      | Identity checks, hit testing, synthetic event groups, trusted inputs and timing                        |
+| UI and languages     | [UI modules](../src/ui/), [strings](../src/i18n/), [browser messages](../public/_locales/)                                                       | DOM construction, accessible controls, editors, theme, EN/ES/CA strings and command descriptions       |
 
 ## Activation and lifetime
 
@@ -72,6 +74,8 @@ Recording runs in the document only on explicit request. Trusted mouse events pa
 ## Persistence and validation
 
 The sole writer uses `storage.local.library`. Schema 1 contains a revision, active ID, profiles, theme and language. The schema-0 migration validates and upgrades an older development shape. Unknown versions fail closed. Writes serialize through a promise chain that remains usable after rejection. A captured selection or macro also carries the original profile ID, optional macro ID and revision. A stale write fails instead of overwriting newer edits.
+
+The [import tab](../src/ui/importer.ts) gets only the locale, theme and current revision through its own message channel. It makes no requests to a website. The file stays in the extension tab until the user approves the review. The coordinator accepts a bounded text payload from that specific extension URL and the single writer revalidates it before appending. Switching to another file or cancelling before approval causes no write. Reusing the same revision fails after the first commit.
 
 Transfer uses an exact UTF-8 envelope with `format` equal to `OpenClick`, `schema` equal to 1 and one `profile`. The file parser checks size, fields, prototypes, numeric bounds, referential integrity and names. It assigns a fresh profile ID and fresh element references. Only fixed instructions exist in the model. There is no user script facility. The [technical review](SECURITY.md) explains the remaining trust assumptions.
 

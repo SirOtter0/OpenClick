@@ -321,6 +321,18 @@ describe('popup, actual coordinator and simulated WebExtension transport', () =>
     await click('#primary');
     expect(app.statusKey).toBe('RUNNING');
   });
+  it('opens the local review tab from the action and dismisses the Firefox popup', async () => {
+    const close = vi.spyOn(window, 'close').mockImplementation(() => {});
+    browser.tabs.getCurrent.mockResolvedValueOnce(undefined);
+    await click('#profiles');
+    await click('#import');
+    expect(browser.tabs.create).toHaveBeenCalledExactlyOnceWith({
+      url: browser.runtime.getURL('/import.html'),
+    });
+    expect(close).toHaveBeenCalledOnce();
+    expect(env.frames.some((f) => f.action.op === 'start')).toBe(false);
+    expect(env.data.revision).toBe(0);
+  });
   it('keeps profiles available on restricted tabs and disables page actions', async () => {
     app.dispose();
     env.installed = false;

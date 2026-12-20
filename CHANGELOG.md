@@ -1,13 +1,13 @@
 # Changelog
 
-## 1.0.0 · 2026-12-19 · Private build
+## 1.0.0 · 2026-12-20 · Private build
 
 ### Added
 
 - On-demand Chromium and Firefox Manifest V3 extensions with a per-document scheduler, count and time budgets, independent pause, resume, stop and emergency controls.
 - Left, right, middle and double synthetic actions. Document points, last-pointer tracking and identity-checked elements with visual picking and explicit review.
 - Multiple targets, editable click and wait steps, per-step timing, finite and unlimited loops, and an explicit mouse recorder.
-- Local profiles, schema migration, validated JSON import and export, system/light/dark preferences and English, Spanish and Catalan UI.
+- Local profiles, schema migration, a local JSON review tab with explicit approval and validated import and export, system/light/dark preferences and English, Spanish and Catalan UI.
 - Live dispatch statistics, a local event lab, clock and protocol tests, installed-browser workflows, timing evidence and private build artifacts.
 
 ### Changed during acceptance

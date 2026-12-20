@@ -69,6 +69,7 @@ export function inspect(dir, family) {
     'background.js',
     'engine.js',
     'popup.html',
+    'import.html',
     'licenses/OpenClick.txt',
     'licenses/Geist.txt',
     'licenses/WXT.txt',

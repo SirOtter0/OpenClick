@@ -5,8 +5,8 @@ import type { Profile } from '../core/model';
 import { exact } from '../core/validate';
 import { LibraryStore } from '../core/library';
 import { detect } from '../i18n/page';
-import { checkReport, checkStatus, checkUi, respond, unwrap } from './protocol';
-import type { Action, Command, Intent, Report, Status, Ui, View } from './protocol';
+import { checkReport, checkStatus, checkTransfer, checkUi, respond, unwrap } from './protocol';
+import type { Action, Command, Intent, Report, Status, Transfer, Ui, View } from './protocol';
 
 const store = new LibraryStore({
   read: async () => (await browser.storage.local.get('library')).library,
@@ -193,9 +193,30 @@ async function fromPage(tabId: number, msg: Report) {
   return null;
 }
 
-function receive(raw: unknown, sender: Browser.runtime.MessageSender) {
+// The file review tab cannot inspect existing profiles, control a page or reset storage.
+async function transfer(msg: Transfer) {
+  if (msg.type === 'preferences') {
+    const { language, theme, revision } = await store.read();
+    return { locale: detect(language, browser.i18n.getUILanguage()), theme, revision };
+  }
+  await store.importProfile(msg.revision, msg.text);
+  return null;
+}
+
+async function receive(raw: unknown, sender: Browser.runtime.MessageSender) {
   requireThat(sender.id === browser.runtime.id, 'restricted');
   exact(raw, 'channel body');
+  const importer = sender.url === browser.runtime.getURL('/import.html');
+  if (importer || raw.channel === 'transfer') {
+    requireThat(
+      importer &&
+        raw.channel === 'transfer' &&
+        (sender.frameId === undefined || sender.frameId === 0),
+      'restricted',
+    );
+    checkTransfer(raw.body);
+    return transfer(raw.body);
+  }
   if (raw.channel === 'ui') {
     requireThat(sender.url === browser.runtime.getURL('/popup.html'), 'restricted');
     checkUi(raw.body);

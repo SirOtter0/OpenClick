@@ -1,6 +1,6 @@
 # OpenClick privacy policy
 
-**Version 1.0.0 · 19 December 2026**
+**Version 1.0.0 · 20 December 2026**
 
 OpenClick is a local browser extension from SirOtter0 and OpenClick contributors. Its single purpose is to send user-configured synthetic mouse actions to a page the user authorizes. It has no account, ads, analytics, tracking identifiers, telemetry, subscription service, remote code or application server.
 
@@ -13,6 +13,8 @@ OpenClick is a local browser extension from SirOtter0 and OpenClick contributors
 | Relative timing and eligible mouse clicks                                                                                                                | Build the macro you explicitly request                                        | In the active document until Save or Cancel. Saved recordings become part of a profile    |
 | Last on-page pointer position, weak element references, current page location for navigation checks, session state, short-lived message IDs and counters | Execute, stop and display statistics                                          | In memory only, scoped to the current document or extension context                       |
 | JSON you choose to import or export                                                                                                                      | Transfer a single profile                                                     | Imported data stays in local storage. Exported files remain in the destination you choose |
+
+The file review tab reads the profile you choose locally. Only an explicit import sends its text to the extension’s own background component for a second validation. OpenClick does not store rejected files or filenames. Cancelling before approval discards the preview.
 
 Opening the toolbar action or invoking a browser command grants temporary access under the browser's active-tab rules. A local script checks the DOM at selected positions. OpenClick saves no browsing history, page URL, page HTML, text content, CSS selector copied from page data, typed text, passwords, form values, screenshots or keystroke history. A key listener recognizes the emergency Escape command. The recorder accepts mouse input only while its indicator is present. It excludes form regions, editable fields, common input roles and marked private areas. A custom widget can look like an ordinary element. Avoid recording on sensitive pages.
 

@@ -15,7 +15,7 @@ import {
 import { checkName } from '../core/validate';
 import { LIMITS, newProfile, problem, requireThat, uid } from '../core/model';
 import type { Library, Profile, Theme } from '../core/model';
-import { decodeProfile, encodeProfile } from '../core/library';
+import { encodeProfile } from '../core/library';
 import { openShortcuts } from '../platform/browser';
 import type { Key } from '../i18n/strings';
 
@@ -264,23 +264,6 @@ export function profiles(app: Popup) {
     'outline compact',
     'reset',
   );
-  const input = identify('file', el('input'));
-  input.type = 'file';
-  input.accept = '.json,application/json';
-  input.hidden = true;
-  input.onchange = async () => {
-    try {
-      const file = input.files?.[0];
-      if (!file) return;
-      requireThat(file.size <= LIMITS.fileBytes, 'oversize');
-      const text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
-      addProfile(app, decodeProfile(text));
-    } catch (e) {
-      app.showError(e instanceof TypeError ? 'invalid' : problem(e));
-    } finally {
-      input.value = '';
-    }
-  };
   const add = identify(
     'new-profile',
     btn(t('create'), () => nameEditor(app, 'create'), 'primary', 'plus'),
@@ -293,7 +276,7 @@ export function profiles(app: Popup) {
   );
   const upload = identify(
     'import',
-    btn(t('import'), () => input.click(), 'outline compact', 'import'),
+    btn(t('import'), () => void app.openImport(), 'outline compact', 'import'),
   );
   add.disabled = duplicate.disabled = upload.disabled = data.profiles.length >= LIMITS.profiles;
   const content = el(
@@ -312,7 +295,6 @@ export function profiles(app: Popup) {
         btn(t('export'), () => download(app), 'outline compact', 'export'),
       ),
     ),
-    input,
     grid(reset, remove),
     hint(t('helpPrivacy')),
   );

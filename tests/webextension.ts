@@ -92,6 +92,8 @@ export const browser = {
       if (cmd.action.op === 'clear' || cmd.action.op === 'stop') s.stats.state = 'IDLE';
       return { ok: true, value: structuredClone(s) };
     }),
+    getCurrent: vi.fn(async (): Promise<{ id: number } | undefined> => ({ id: 42 })),
+    remove: vi.fn(quiet),
     create: vi.fn(quiet),
   },
   scripting: {

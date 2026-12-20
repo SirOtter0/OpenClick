@@ -34,6 +34,19 @@ export type Selection = {
   macroId: string | null;
 };
 export type Intent = { op: Control } | Selection;
+export type Transfer = { type: 'preferences' } | { type: 'import'; revision: number; text: string };
+export function checkTransfer(value: unknown): asserts value is Transfer {
+  object(value);
+  if (value.type === 'preferences') {
+    exact(value, 'type');
+    return;
+  }
+  exact(value, 'type revision text');
+  requireThat(value.type === 'import' && typeof value.text === 'string');
+  requireThat(value.text.length <= LIMITS.fileBytes, 'oversize');
+  range(value.revision, 0, Number.MAX_SAFE_INTEGER - 1, true);
+}
+
 export type Ui =
   | { type: 'open' | 'load' | 'recover' }
   | { type: 'save'; data: Library }

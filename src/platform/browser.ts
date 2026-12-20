@@ -1,11 +1,14 @@
 import { browser } from 'wxt/browser';
 import { Fault, requireThat } from '../core/model';
 import type { Library } from '../core/model';
-import { checkLibrary } from '../core/validate';
+import { checkLibrary, exact, range, oneOf } from '../core/validate';
 import { checkStatus, checkView, unwrap } from './protocol';
-import type { Report, Ui, Intent } from './protocol';
+import type { Report, Ui, Intent, Transfer } from './protocol';
 
-async function request(channel: 'ui' | 'report', body: Ui | Report): Promise<unknown> {
+async function request(
+  channel: 'ui' | 'report' | 'transfer',
+  body: Ui | Report | Transfer,
+): Promise<unknown> {
   let raw: unknown;
   try {
     raw = await browser.runtime.sendMessage({ channel, body });
@@ -46,4 +49,27 @@ export async function openShortcuts() {
   };
   if (api.openShortcutSettings) await api.openShortcutSettings();
   else await browser.tabs.create({ url: 'chrome://extensions/shortcuts' });
+}
+
+export async function openImporter() {
+  const current = await browser.tabs.getCurrent();
+  await browser.tabs.create({ url: browser.runtime.getURL('/import.html') });
+  // Firefox may keep the action above the newly focused tab.
+  if (!current) window.close();
+}
+export async function closeImporter() {
+  const tab = await browser.tabs.getCurrent();
+  requireThat(tab?.id !== undefined, 'inactive');
+  await browser.tabs.remove(tab.id);
+}
+export async function importPreferences() {
+  const data = await request('transfer', { type: 'preferences' });
+  exact(data, 'locale theme revision');
+  oneOf(data.locale, ['en', 'es', 'ca'] as const);
+  oneOf(data.theme, ['auto', 'light', 'dark'] as const);
+  range(data.revision, 0, Number.MAX_SAFE_INTEGER - 1, true);
+  return { locale: data.locale, theme: data.theme, revision: data.revision };
+}
+export async function importProfile(revision: number, text: string) {
+  requireThat((await request('transfer', { type: 'import', revision, text })) === null);
 }

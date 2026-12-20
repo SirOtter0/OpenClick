@@ -1000,3 +1000,17 @@ body:has(dialog[open]) .shell {
 .limits .field:only-child input {
   width: calc(50% - 6px);
 }
+
+/* Keep the target row and edited steps visible when a warning shares the
+   600 px panel with a limit, delay or track. Preserve control hit areas. */
+.shell:has(.alert:not([hidden])):has(.track, .limits:not(:empty)) > header {
+  padding-block: 9px 8px;
+}
+.shell:has(.alert:not([hidden])):has(.track, .limits:not(:empty)) > .alert {
+  padding-block: 3px;
+  margin-bottom: 8px;
+}
+.shell:has(.alert:not([hidden])):has(.track, .limits:not(:empty)) .summary-stats {
+  padding-block: 7px;
+  margin-top: 1px;
+}
