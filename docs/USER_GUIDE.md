@@ -11,7 +11,20 @@ OpenClick sends synthetic mouse actions to a page you control or have permission
 
 **Emergency stop.** With the web page focused, press **Esc**. You can also use **Stop** on the floating bar, the browser stop command or Stop in the popup. If a browser menu, dialog, embedded frame or toolbar has focus, Esc may close that UI instead. Check the indicator. A blocked page thread can delay input. Close the tab if the document cannot respond. Never depend on instantaneous cancellation of an action already delivered.
 
-The extension icon uses **ON** for playback, **II** for pause, **REC** for recording, **+** for picking or review and **!** for a problem. The popup explains the problem. A hidden tab pauses playback and cancels an active picker or recording. Returning does not resume automatically. Navigation, refresh and document replacement end playback. A page visible in a different window can still be considered visible by the browser.
+The extension icon uses **ON** for playback, **II** for pause, **REC** for recording, **+** for picking or review and **!** for a problem. The popup explains the problem. By default a hidden tab pauses playback. Hiding always cancels an active picker or recording. Returning does not resume automatically. Navigation, refresh and document replacement end playback. A page visible in a different window can still be considered visible by the browser.
+
+## Keep one point running across tabs
+
+1. In **Clicker**, use **Pick → Fixed point** on the original page. Leave just one target in **Targets**. Check its location and choose a limit. A count of 20 is a useful first test.
+2. Select **Across tabs** beside **Start**. Review the warning and choose **Start** in the dialog while the page is visible. Cancel is selected first. Ordinary **Start** and the start shortcut continue to use the normal pause policy.
+3. Switch tabs. The same document keeps dispatching to the original point. Other tabs can show **BG** on the extension icon. Open the action there to check the status, count and measured rate or select **Stop**. This view does not add a script to the new tab. You can also use the browser stop command, normally **Ctrl+Shift+8** in Firefox or **Alt+Shift+S** in Chromium. Esc works on the original page when focused.
+4. Return to the original tab to pause or explicitly resume. You can have one such run at a time. Stop ends the choice. Profiles, imports and browser restarts cannot enable it.
+
+The point stays at its document coordinates. OpenClick checks the element there at confirmation time and again for every action. Covering, replacing or disabling that element stops delivery. A page can change what an existing button does, so use a known page and a limit. Reloading, navigating, discarding or closing the original tab ends the run.
+
+Browsers may slow or suspend a hidden page. In the [Linux tab-switch test](TEST_REPORT.md), a request for 10 CPS yielded about 1 CPS while hidden. The engine skips missed beats. A busy or frozen page can also delay a stop command. If the page stops responding, close the original tab.
+
+**If you need a steadier rate**, place two Firefox windows side by side before picking the point. Leave the first page visible and switch tabs in the other window. A [short test in Firefox 162](evidence/1.1.0/window-firefox.txt) measured 10 CPS with 10 requested. Results vary by page and system.
 
 ## Speed, count and delay
 

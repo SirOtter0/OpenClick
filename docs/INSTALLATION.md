@@ -6,9 +6,9 @@ OpenClick runs on desktop Chromium-based browsers and Firefox. The extension req
 
 | File                                   | What to do with it                                                                                                                |
 | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `OpenClick-1.0.0-chromium.zip`         | Extract to a permanent folder and load that folder as an unpacked extension.                                                      |
-| `OpenClick-1.0.0-firefox-unsigned.xpi` | Load temporarily with Firefox debugging tools. Regular installation in release Firefox requires Mozilla signing.                  |
-| `OpenClick-1.0.0-source.zip`           | Extract separately to review or reproduce the builds. The root file [SOURCE.md](../SOURCE.md) contains the reviewer instructions. |
+| `OpenClick-1.1.0-chromium.zip`         | Extract to a permanent folder and load that folder as an unpacked extension.                                                      |
+| `OpenClick-1.1.0-firefox-unsigned.xpi` | Load temporarily with Firefox debugging tools. Regular installation in release Firefox requires Mozilla signing.                  |
+| `OpenClick-1.1.0-source.zip`           | Extract separately to review or reproduce the builds. The root file [SOURCE.md](../SOURCE.md) contains the reviewer instructions. |
 | `dependencies.json`                    | Inspect the packages, versions and license expressions installed on the build host.                                               |
 | `SHA256SUMS`                           | Verify each file before extracting it.                                                                                            |
 
@@ -22,7 +22,7 @@ Keep the files together. Run the command in their directory and compare against 
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | Linux              | `sha256sum --check SHA256SUMS`                                                                                                               |
 | macOS              | `shasum -a 256 -c SHA256SUMS`                                                                                                                |
-| Windows PowerShell | `Get-FileHash -Algorithm SHA256 -Path .\OpenClick-1.0.0-*, .\dependencies.json` and compare the four digests with `Get-Content .\SHA256SUMS` |
+| Windows PowerShell | `Get-FileHash -Algorithm SHA256 -Path .\OpenClick-1.1.0-*, .\dependencies.json` and compare the four digests with `Get-Content .\SHA256SUMS` |
 
 ## Chromium
 
@@ -41,6 +41,12 @@ Keep the files together. Run the command in their directory and compare against 
 
 Temporary installations end when Firefox restarts. Back up profiles before restart or removal. Do not rely on retention across different installations. Opening an unsigned XPI as a normal download can show a signing error. Use Mozilla's signing process for permanent installation in release Firefox. Never change signature enforcement for this test.
 
+### Updating from the 1.0.0 temporary XPI
+
+Stop playback and export each profile you need from **Profiles → Export JSON** before removing the old temporary copy. In `about:debugging#/runtime/this-firefox`, remove the previous OpenClick entry and load `OpenClick-1.1.0-firefox-unsigned.xpi` as a temporary add-on. Refresh the page. Verify the version under **Help & privacy**. If your profiles are missing, import your JSON backups. The profile format is unchanged.
+
+Select one fixed point again. **Across tabs → Start** enables the new behavior for that run. Ordinary **Start** still pauses on tab change. See [the cross-tab controls](USER_GUIDE.md#keep-one-point-running-across-tabs).
+
 ## First run without a third-party site
 
 With the source archive extracted and Node.js 24 installed, run the following from the source directory. This fixture uses Node built-ins only.
@@ -54,7 +60,8 @@ Open [the loopback lab](http://127.0.0.1:4173/) in the same machine and browser.
 1. Open OpenClick. In **Clicker** choose **Pick → Fixed point**, then click the center of **Target A**. This confirmation should not increment the counters.
 2. Reopen the action. Set **10 CPS**, choose the count limit and enter **7**. Start. The lab should report seven events on A and zero on B. The popup may close and reopen without restarting the run.
 3. Set **Until stopped** and start again. On the page press **Esc**. Verify that the counter stops increasing. Also try the page's **Stop** button and the browser stop command.
-4. If the toolbar covers a target, use its **↕** button to move it. See [the user guide](USER_GUIDE.md) for multiple targets, sequence timing, recording, controls, messages and data backup.
+4. With only A selected, choose **Across tabs → Start**. Open a second copy of the lab in a new tab. Wait a few seconds. Open the extension there and select **Stop**. Check that the first counter advanced while the second lab stayed at zero.
+5. If the toolbar covers a target, use its **↕** button to move it. See [the user guide](USER_GUIDE.md) for multiple targets, sequence timing, recording, controls, messages and data backup.
 
 ## Try a complete sequence
 

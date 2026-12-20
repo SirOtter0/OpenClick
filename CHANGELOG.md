@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0 · 2026-12-20 · Private build
+
+- Added **Across tabs** for one fixed point. Confirm each run on the original page. Ordinary starts still pause when the tab is hidden.
+- Added a shared BG badge, live status and a stop control in other tabs. The browser stop command also stops the original point after background worker suspension.
+- Bound each approved run to the original document and element. Navigation, loss of the element or a changed hit stops delivery. No new permissions or profile schema changes. The browser can slow or suspend hidden pages.
+
 ## 1.0.0 · 2026-12-20 · Private build
 
 ### Added

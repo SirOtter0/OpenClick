@@ -1,8 +1,19 @@
-# OpenClick 1.0.0 release gates
+# OpenClick release gates
 
 This checklist covers the private desktop packages. The [verification record](TEST_REPORT.md) identifies the builds and separates installed checks, simulated environments and pending platforms. The [feature matrix](MATRIZ.es.md) records the level of verification for each feature. Earlier candidate results are historical.
 
-## Engineering and usability
+## 1.1.0 fixed-point update
+
+- [x] Explicit single-point confirmation with the original pause policy for other starts, no profile grant and no new permissions. See the [security review](SECURITY.md#110-update-review).
+- [x] 156 [tests](evidence/1.1.0/vitest.json), [coverage](evidence/1.1.0/coverage.json) and the [localized interface checks](evidence/1.1.0/interface.txt).
+- [x] [Real tab changes on four browser versions](TEST_REPORT.md#switching-tabs), including both emergency controls, zero activity on the second page, original node checks, navigation, pause and count limits.
+- [x] [12 integration groups](evidence/1.1.0/native.txt) on the two primary builds and the [two-window Firefox check](evidence/1.1.0/window-firefox.txt).
+- [x] [Six minutes in Firefox](evidence/1.1.0/soak-firefox.txt) and a [profile transfer between the two temporary XPIs](evidence/1.1.0/upgrade-firefox.txt).
+- [x] Locked installation, audit, format, lint, type check, two builds, package inspection, strict Mozilla lint and byte-identical offline rebuild. The [verification record](TEST_REPORT.md) lists the four SHA-256 values.
+
+Use the 1.1.0 handoff report for the final revision, private workflow and downloaded artifact comparison. The following entries describe the 1.0.0 release and its own measurements.
+
+## 1.0.0 engineering and usability
 
 - [x] Functional clicker, independent stop controls, exact limits, initial delay, selection, multi-target timing, sequences, recording, editing, profile persistence, JSON transfer and statistics. See [the user guide](USER_GUIDE.md) and [browser checks](evidence/native.txt).
 - [x] Confirmed suppression of duplicate starts, cancellation, stale commands, review of saved elements, hidden-tab pause, context loss and repeated stop. No known live orphan timer or unintended restart.

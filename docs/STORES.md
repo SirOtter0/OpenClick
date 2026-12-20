@@ -1,6 +1,6 @@
 # Private store submission kit
 
-**Prepared for OpenClick 1.0.0. Official requirements checked 19 December 2026.** This is draft material for the owner. No listing, signature, submission, registration, payment or public release has been made. Recheck the live dashboards before any authorized submission.
+**Prepared for OpenClick 1.1.0. Official requirements checked 19 December 2026.** This is draft material for the owner. No listing, signature, submission, registration, payment or public release has been made. Recheck the live dashboards before any authorized submission.
 
 ## Common listing fields
 
@@ -31,7 +31,7 @@ Choose a point, follow the last pointer position or select a visible HTML elemen
 
 Build a sequence with multiple targets, repeats and waits. Record eligible mouse clicks with the visible recorder and edit their timing before playback. Use browser shortcuts or the page controls to pause, resume or stop. Save profiles locally and transfer them as JSON.
 
-OpenClick sends synthetic browser events. A page may ignore them. You can request a 1 ms interval. Actual timing depends on the page and browser. Playback pauses in hidden tabs. Only use automation where you have permission. No ads, tracking, paid features or account.
+OpenClick sends synthetic browser events. A page may ignore them. You can request a 1 ms interval. Actual timing depends on the page and browser. Playback pauses in hidden tabs by default. For one fixed point, confirm Across tabs to continue and stop it from another tab. The browser may slow or suspend delivery. Only use automation where you have permission. No ads, tracking, paid features or account.
 
 ## Español
 
@@ -45,7 +45,7 @@ Elige un punto, sigue la última posición del cursor o selecciona un elemento H
 
 Combina varios objetivos, repeticiones y esperas. Graba los clics admitidos con el indicador visible y edita los tiempos antes de reproducirlos. Puedes pausar, reanudar y detener desde la página o con los atajos del navegador. Guarda los perfiles en tu dispositivo y transfiérelos mediante JSON.
 
-OpenClick envía eventos sintéticos que la página puede ignorar. Configurar 1 ms de intervalo no garantiza 1.000 clics por segundo. La ejecución se pausa cuando se oculta la pestaña. Utilízalo solo donde tengas autorización. Sin anuncios, seguimiento, funciones de pago ni cuentas.
+OpenClick envía eventos sintéticos que la página puede ignorar. Configurar 1 ms de intervalo no garantiza 1.000 clics por segundo. Por defecto, la ejecución se pausa al ocultar la pestaña. Para un solo punto fijo, confirma Segundo plano y podrás detenerlo desde otra pestaña. El navegador puede reducir la velocidad o suspender los clics. Utilízalo solo donde tengas autorización. Sin anuncios, seguimiento, funciones de pago ni cuentas.
 
 ## Català
 
@@ -59,7 +59,7 @@ Tria un punt, segueix l’última posició del cursor o selecciona un element HT
 
 Combina diversos objectius, repeticions i esperes. Grava els clics admesos amb l’indicador visible i edita els temps abans de reproduir-los. Pots posar en pausa, reprendre i aturar des de la pàgina o amb les dreceres del navegador. Desa els perfils al dispositiu i transfereix-los en format JSON.
 
-OpenClick envia esdeveniments sintètics que la pàgina pot ignorar. Configurar un interval d’1 ms no garanteix 1.000 clics per segon. L’execució es posa en pausa quan s’oculta la pestanya. Utilitza’l només on tinguis autorització. Sense anuncis, seguiment, funcions de pagament ni comptes.
+OpenClick envia esdeveniments sintètics que la pàgina pot ignorar. Configurar un interval d’1 ms no garanteix 1.000 clics per segon. Per defecte, l’execució es posa en pausa quan s’oculta la pestanya. Per a un sol punt fix, confirma Segon pla i podràs aturar-lo des d’una altra pestanya. El navegador pot reduir la velocitat o suspendre els clics. Utilitza’l només on tinguis autorització. Sense anuncis, seguiment, funcions de pagament ni comptes.
 
 ## Reviewer instructions
 
@@ -73,7 +73,7 @@ OpenClick envia esdeveniments sintètics que la pàgina pot ignorar. Configurar 
 
 - Use the **Chromium ZIP** with the manifest at its root. The unpacked local copy is for testing. The store will process its own signed distribution.
 - A [registered developer account](https://developer.chrome.com/docs/webstore/register), the registration fee where applicable and [two-step verification](https://developer.chrome.com/docs/webstore/program-policies/two-step-verification) are owner tasks. Never assume that enrollment has occurred.
-- Supply the single purpose above. For **activeTab**, state that the user grants temporary access to the chosen page to select targets and run actions. For **scripting**, explain the packaged, on-demand top-frame engine. For **storage**, explain local profiles, templates, timing and preferences. These are the only permissions. The commands key registers browser shortcuts.
+- Supply the single purpose above. For **activeTab**, state that the user grants temporary access to the chosen page to select targets and run actions. For **scripting**, explain the packaged, on-demand top-frame engine. For **storage**, explain local profiles, timing, preferences and the session-only identifiers for stopping a point from another tab. These are the only permissions. The commands key registers browser shortcuts.
 - On the [privacy tab](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy), explain local mouse and page interaction processing, local retention and explicit JSON export. No remote code executes. Complete the live disclosures and certifications consistently with the [user data policy](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq) and the hosted privacy URL. Describe actual data use even though the developer receives nothing.
 - [Image specifications](https://developer.chrome.com/docs/webstore/images) call for a 128 × 128 icon with transparent padding and at least one of up to five screenshots. Prefer 1280 × 800. The [icon](../public/icons/128.png) uses a 96 × 96 drawing with 16 px margins. Optional text-free [small](images/promo-440x280.png) and [marquee](images/promo-1400x560.png) tiles use the original mark. To reproduce them with librsvg run `node docs/tools/promo.mjs`. Review all imagery for browser-specific UI before upload.
 - Check [package preparation](https://developer.chrome.com/docs/webstore/prepare), [publication steps](https://developer.chrome.com/docs/webstore/publish) and [program policies](https://developer.chrome.com/docs/webstore/program-policies/policies). Set contact information, language, distribution, audience and any applicable trader declarations with the owner. A submission can lead to publication. Keep the draft private until authorized.

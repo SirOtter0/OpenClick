@@ -8,6 +8,15 @@ All [156 Vitest cases in 11 files](evidence/1.1.0/vitest.json) passed, including
 
 The [full installed regression run](evidence/1.1.0/native.txt) passed all 12 groups after the focused rerun, including the sequence wait assertions. Both primary browsers covered ordinary hidden-tab pause, profile editing, recording, lifecycle, page restrictions and the independent stop paths.
 
+The frozen installation, dependency audit, formatting, ESLint, TypeScript, coverage, both builds, manifest inspection and strict Mozilla lint passed. The audit returned no known vulnerabilities. Mozilla lint reported zero errors, notices and warnings. Each extension archive contained 24 files. Rebuilding the review archive offline reproduced four identical outputs. The XPI and Chromium ZIP retained the fingerprints of the installed versions.
+
+| 1.1.0 file                           | SHA-256                                                            |
+| ------------------------------------ | ------------------------------------------------------------------ |
+| OpenClick-1.1.0-firefox-unsigned.xpi | `3b71e1ae079c9ddc441b64c4708226268626205e4db0ffceb6557004e785a66a` |
+| OpenClick-1.1.0-chromium.zip         | `6c82cd5f9ae5216fb4cd04deb6960f40acb465379a88ea3ddf36f18be9452691` |
+| OpenClick-1.1.0-source.zip           | `55827d9530c8f1e07c428cb2a78043d4d424b21e9d17d86741904576dbdebbff` |
+| dependencies.json                    | `5b7001eb68089cd56c18cebe161407f8397126213bc4b9f09bb42602eebb5ee8` |
+
 ### Switching tabs
 
 Choose Target A at 10 CPS, explicitly approve Across tabs, then open a second lab. The receiving page counted its own events while hidden. The rate below uses the interval between the first and last observed background events. An observed rate is specific to the browser and host.

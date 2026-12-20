@@ -9,6 +9,7 @@ flowchart LR
   I -->|Preferences and confirmed import| B
   K[Browser commands] --> B
   B <-->|Revisioned library| S[(storage.local)]
+  B <-->|Temporary stop routing| T[(storage.session)]
   B -->|Top frame, document ID| D[Document session]
   D -->|Status, selection, recording, badge| B
   D --> E[Click engine]
@@ -36,18 +37,27 @@ flowchart LR
 
 Chromium uses an MV3 service worker. Firefox uses nonpersistent background scripts. Both call the same coordinator through the WXT browser adapter. The manifest contains no persistent content script or website match patterns. The action and commands activate access under the browser's own rules.
 
-1. Opening the popup requests the active tab, profile library and actual shortcut assignments. The coordinator asks frame 0 for status. If it has no receiver, the coordinator rechecks the active tab and injects the packaged engine. Concurrent installations for the same tab share a promise.
+1. Opening the popup requests the active tab, profile library and actual shortcut assignments. The coordinator first checks for a confirmed run in another tab. If one exists, the popup displays its status and stop control without injection. Otherwise the coordinator asks frame 0 for status. If it has no receiver, the coordinator rechecks the active tab and injects the packaged engine. Concurrent installations for the same tab share a promise.
 2. The content entry restricts itself to the top frame of HTTP, HTTPS or browser-authorized file documents. A document-local guard prevents a second listener. Each session has a random document ID. Commands also have distinct IDs. The last 128 IDs bound duplicate suppression memory.
-3. A UI request carries tab ID, document ID and the last accepted library revision. Playback, picking and recording reject stale settings. The coordinator strips unrelated profiles and macro names before sending a run. It rechecks active tab and the command generation after asynchronous work. A late start cannot overtake a stop that invalidated its generation. Stop does not wait on storage.
+3. A UI request carries tab ID, document ID and the last accepted library revision. Playback, picking and recording reject stale settings. The coordinator strips unrelated profiles and macro names before sending a run. It rechecks active tab and the command generation after asynchronous work. A late start cannot overtake a stop that invalidated its generation. Local stop does not wait for a profile read.
 4. The document validates incoming commands, compiles a private copy and rejects incompatible tools. The page can continue running when the popup closes or the background sleeps. There is no worker keepalive. The next popup or command reads live document state again.
 5. Long editing lists keep at most 50 rows in the DOM. An in-memory range selector follows the edited step without changing the saved program. The popup polls at 250 ms while busy and 1 s while idle. It only patches statistics when the state is stable. It stops polling on teardown. Page markers refresh at most once per 100 ms during dispatch. A one-second health interval exists while activity or an indicator needs supervision. Neither the popup nor the background owns a high-rate clock.
+
+### Fixed point across tabs
+
+The popup offers a second start action when Clicker contains exactly one point. Confirmation creates a separate intent. The coordinator and the document check the profile shape independently. The visible page resolves and weakly binds the exact element before starting, including before a delay. Each action requires the same hit at the original document coordinates. Visibility changes do not pause this run. Hidden documents skip decorative markers and retain the host connection and mutation guards. Returning renews the visible indicator. The scheduler, count, duration and cancellation logic are shared.
+
+[BackgroundRun](../src/platform/background-run.ts) serializes ownership and cleanup for one such run. A session entry holds just a tab number and random document and run IDs. It lets a newly awakened coordinator find the original receiver and check live status. It cannot reconstruct or start a program. A start failure attempts a scoped stop and releases the entry. A generation counter cancels pending starts. Emergency stop can send immediately after the session lookup without waiting behind a pending status request. A late stop or completion for a previous run cannot clear its successor.
+
+Other tabs can display the shared BG badge. A popup there reads the original document's statistics and can stop that exact run. Toggle and pick shortcuts in another tab cannot duplicate it. The original page remains responsible for pause, resume, limits, teardown and reporting completion. Tab loss and stale receivers also trigger cleanup. No host access is added.
 
 ### State transitions
 
 | Source        | Trigger                                                | Destination and effects                                                               |
 | ------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------- |
 | IDLE or ERROR | Explicit start on a valid program                      | RUNNING, fresh statistics and cursor. Wait for any missing pointer and initial delay. |
-| RUNNING       | Pause or document hidden                               | PAUSED, remember active clock position and cancel the outstanding task.               |
+| RUNNING       | Pause or ordinary run hidden                           | PAUSED, remember active clock position and cancel the outstanding task.               |
+| RUNNING       | Confirmed single point hidden                          | RUNNING, dispatch only to the same node when the browser schedules a wakeup.          |
 | PAUSED        | Explicit resume in a visible, valid context            | RUNNING, shift the clock origin to preserve the remaining wait.                       |
 | Active        | Stop, limit, completed track or invalidated navigation | STOPPING, cancel and invalidate scheduled work, then IDLE.                            |
 | Active        | Resolve, dispatch or guard failure                     | STOPPING, then ERROR with a bounded error code.                                       |

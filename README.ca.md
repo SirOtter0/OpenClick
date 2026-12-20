@@ -8,16 +8,24 @@
 
 OpenClick és una extensió gratuïta per automatitzar clics al Chromium i al Firefox d’escriptori. Pots triar un punt, seguir el cursor, seleccionar un element HTML o combinar clics i esperes. També pots gravar accions del ratolí, editar-les i desar-les en perfils locals. Totes les funcions estan disponibles sense comptes, anuncis, analítica ni subscripcions.
 
-**1.0.0 · Llicència MIT · Distribució privada.** El repositori continua sent privat. Els paquets permeten la instal·lació local i la revisió. Per instal·lar l’extensió de manera permanent a les versions habituals del Firefox cal la signatura de Mozilla.
+**1.1.0 · Llicència MIT · Distribució privada.** El repositori continua sent privat. Els paquets permeten la instal·lació local i la revisió. Per instal·lar l’extensió de manera permanent a les versions habituals del Firefox cal la signatura de Mozilla.
 
 ![OpenClick en català amb el tema clar a la pàgina de proves](docs/images/firefox-light-ca.png)
 
 ## Instal·la l’extensió i prova set clics
 
-1. **Chromium** — descomprimeix `OpenClick-1.0.0-chromium.zip`. Obre `chrome://extensions/`, activa el mode de desenvolupador, tria l’opció per carregar una extensió descomprimida i selecciona la carpeta que conté manifest.json.
-2. **Firefox** — obre `about:debugging#/runtime/this-firefox`, tria l’opció per carregar un complement temporal i selecciona `OpenClick-1.0.0-firefox-unsigned.xpi`. La instal·lació temporal acaba quan reinicies el navegador.
+1. **Chromium** — descomprimeix `OpenClick-1.1.0-chromium.zip`. Obre `chrome://extensions/`, activa el mode de desenvolupador, tria l’opció per carregar una extensió descomprimida i selecciona la carpeta que conté manifest.json.
+2. **Firefox** — obre `about:debugging#/runtime/this-firefox`, tria l’opció per carregar un complement temporal i selecciona `OpenClick-1.1.0-firefox-unsigned.xpi`. La instal·lació temporal acaba quan reinicies el navegador.
 3. En una pàgina que controlis, obre la icona blava i selecciona **Tria → Punt fix**. Fes clic al punt que vulguis. Torna a obrir l’extensió, selecciona **10 CPS → Nombre de clics → 7** i prem **Inicia**.
-4. Si vols aturar l’execució abans, prem **Esc** amb el focus a la pàgina o fes servir **Atura** a la barra flotant o al tauler. Tancar el tauler manté l’execució. Amagar la pestanya la posa en pausa fins que decideixis reprendre-la.
+4. Si vols aturar l’execució abans, prem **Esc** amb el focus a la pàgina o fes servir **Atura** a la barra flotant o al tauler. Tancar el tauler manté l’execució. Amb l’inici habitual, amagar la pestanya posa l’execució en pausa fins que la reprenguis.
+
+### Continuar fent clic quan canvies de pestanya
+
+A **Clics**, deixa un sol **Punt fix** i prem **Segon pla → Inicia**. Canvia de pestanya. Obre l’OpenClick a la nova pestanya per veure el comptador de l’original o prem **Atura**. La drecera predeterminada per aturar és **Ctrl+Maj+8** al Firefox i **Alt+Maj+S** al Chromium.
+
+L’opció només s’aplica a aquesta execució. Si un altre element ocupa el punt, tornes a carregar la pàgina o navegues a una altra adreça, l’execució s’atura. El navegador pot reduir la velocitat o suspendre la pestanya. Abans d’actualitzar, desa els perfils que necessitis amb **Perfils → Exporta JSON**.
+
+**Si necessites més velocitat**, col·loca dues finestres del Firefox l’una al costat de l’altra abans de triar el punt. Deixa la pàgina original visible i canvia de pestanya a la segona finestra. En una [prova amb el Firefox 162](docs/evidence/1.1.0/window-firefox.txt) es van mantenir 10 CPS amb 10 de sol·licitats. El resultat depèn de l’equip i de la pàgina.
 
 Consulta la [guia d’instal·lació](docs/INSTALLATION.md) per verificar els fitxers. Amb el codi font extret, executa `node tests/browser/server.mjs` per obrir el [laboratori local](http://127.0.0.1:4173/). Prova els objectius A i B abans de fer servir altres pàgines.
 

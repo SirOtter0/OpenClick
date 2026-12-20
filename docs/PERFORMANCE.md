@@ -1,5 +1,15 @@
 # Performance on the local lab
 
+## 1.1.0 · One fixed point across tabs
+
+The [tab-switch checks](TEST_REPORT.md) requested 10 CPS with **Across tabs** and measured the receiver in the hidden document. In a 42-second window Firefox 162.0.1 and Chrome for Testing 160.0.8195.19 each delivered 42 actions to the original point. Neither delivered an action to the second tab. A separate [six-minute Firefox sample](evidence/1.1.0/soak-firefox.txt) recorded 351 hidden actions and 0.976 CPS between the first and last. The browser may throttle more aggressively, freeze or discard an inactive document. OpenClick skips overdue actions and leaves browser scheduling policies intact.
+
+A [shorter Firefox check](evidence/1.1.0/window-firefox.txt) kept the source visible while changing tabs in a separate window. The same 10 CPS request yielded 10.000 CPS between the first and last of 123 sampled actions. These two observations illustrate the importance of page visibility. They are separate tests of different lengths.
+
+## 1.0.0 · Archived timing study
+
+The results below describe the original build and its ordinary pause-on-hide behavior. The new option was tested separately.
+
 A rate is a request. The browser decides when it can run a task and the page decides what to do with an event. OpenClick skips overdue slots. The measurements below are observations on one Linux host, with a controlled page and ordinary browser protections.
 
 ## Results at a glance

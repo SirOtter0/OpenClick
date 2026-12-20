@@ -16,7 +16,8 @@ No unresolved critical or high issue is known from the reviewed scope. This file
 
 ## Storage and lifecycle
 
-- Closing the popup does not stop playback. A hidden tab pauses. A tab still visible in another window may remain visible to the browser. Returning or reloading never starts a fresh session automatically.
+- Closing the popup does not stop playback. A hidden tab pauses by default. A tab still visible in another window may remain visible to the browser. Returning or reloading never starts a fresh session automatically.
+- **Across tabs** is limited to one explicitly confirmed fixed point. Browser throttling reduced 10 requested CPS to about 1 CPS in the [hidden-tab checks](TEST_REPORT.md). A suspended page can delay delivery and stop commands. A discarded document loses the run. The same node can change its meaning even when its identity is unchanged. Use an action or duration limit.
 - Keyboard commands are browser-scoped. OS shortcuts, menu focus and other extensions can reserve keys. Check actual bindings. Escape in a menu or dialog may close that UI first.
 - Only saved profiles and preferences persist. A concurrent library edit can invalidate a pending capture or popup write. OpenClick rejects the stale write, so coordinate profile editing across windows.
 - Macros capture eligible clicks and gaps only. Timing is rounded to milliseconds. The recorder excludes ordinary form surfaces, but a custom widget may resemble a generic element. Never record sensitive workflows.

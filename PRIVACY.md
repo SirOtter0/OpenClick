@@ -1,18 +1,19 @@
 # OpenClick privacy policy
 
-**Version 1.0.0 · 20 December 2026**
+**Version 1.1.0 · 20 December 2026**
 
 OpenClick is a local browser extension from SirOtter0 and OpenClick contributors. Its single purpose is to send user-configured synthetic mouse actions to a page the user authorizes. It has no account, ads, analytics, tracking identifiers, telemetry, subscription service, remote code or application server.
 
 ## What happens on your device
 
-| Data                                                                                                                                                     | Purpose                                                                       | Retention                                                                                 |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Profile and macro names you enter, selected profile, language, theme, click type, delays, limits and steps                                               | Restore your configuration                                                    | Local extension storage until changed, reset, removed or cleared by the browser           |
-| Chosen points, tag names, child indexes and positions within elements                                                                                    | Find the intended targets and offer a visual review when the document changes | Local profile data, including any saved macros                                            |
-| Relative timing and eligible mouse clicks                                                                                                                | Build the macro you explicitly request                                        | In the active document until Save or Cancel. Saved recordings become part of a profile    |
-| Last on-page pointer position, weak element references, current page location for navigation checks, session state, short-lived message IDs and counters | Execute, stop and display statistics                                          | In memory only, scoped to the current document or extension context                       |
-| JSON you choose to import or export                                                                                                                      | Transfer a single profile                                                     | Imported data stays in local storage. Exported files remain in the destination you choose |
+| Data                                                                                                                                                     | Purpose                                                                                       | Retention                                                                                              |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Profile and macro names you enter, selected profile, language, theme, click type, delays, limits and steps                                               | Restore your configuration                                                                    | Local extension storage until changed, reset, removed or cleared by the browser                        |
+| Chosen points, tag names, child indexes and positions within elements                                                                                    | Find the intended targets and offer a visual review when the document changes                 | Local profile data, including any saved macros                                                         |
+| Relative timing and eligible mouse clicks                                                                                                                | Build the macro you explicitly request                                                        | In the active document until Save or Cancel. Saved recordings become part of a profile                 |
+| Last on-page pointer position, weak element references, current page location for navigation checks, session state, short-lived message IDs and counters | Execute, stop and display statistics                                                          | In memory only, scoped to the current document or extension context                                    |
+| Tab number and random document and run identifiers for **Across tabs**                                                                                   | Locate the original tab for status and emergency stop even if the background component sleeps | Extension session storage, cleared on completion or stale-session cleanup and lost at browser shutdown |
+| JSON you choose to import or export                                                                                                                      | Transfer a single profile                                                                     | Imported data stays in local storage. Exported files remain in the destination you choose              |
 
 The file review tab reads the profile you choose locally. Only an explicit import sends its text to the extension’s own background component for a second validation. OpenClick does not store rejected files or filenames. Cancelling before approval discards the preview.
 
@@ -29,6 +30,7 @@ The page you choose receives synthetic pointer and mouse events, including posit
 ## Your controls
 
 - Stop at any time using the page bar, browser command, popup or Escape with the page focused. Cancel discards an unsaved recording.
+- **Across tabs** requires confirmation for each run. You can stop from another tab through OpenClick or the browser stop command. The new tab needs no injected script. The session entry contains no URL or saved authorization.
 - Use **Profiles** to inspect, export, reset or delete a profile. Reset the last remaining profile to remove its saved actions. Delete individual macros in **Macros**.
 - Remove the extension or clear its local data through the browser to remove the library. Delete any downloads and backups separately. Refresh open documents after removal.
 - Temporary Firefox installation is for testing. Back up profiles before restart or removal.

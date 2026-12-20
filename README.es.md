@@ -8,16 +8,28 @@
 
 OpenClick es una extensión gratuita para automatizar clics en Chromium y Firefox de escritorio. Puedes elegir un punto, seguir el cursor, seleccionar un elemento HTML o combinar clics y esperas. También puedes grabar acciones del ratón, editarlas y guardarlas en perfiles locales. Todas las funciones están disponibles sin cuentas, publicidad, analítica ni suscripciones.
 
-**1.0.0 · Licencia MIT · Distribución privada.** El repositorio sigue siendo privado. Los paquetes permiten instalación local y revisión. Para la instalación permanente en las versiones normales de Firefox hace falta la firma de Mozilla.
+**1.1.0 · Licencia MIT · Distribución privada.** El repositorio sigue siendo privado. Los paquetes permiten instalación local y revisión. Para la instalación permanente en las versiones normales de Firefox hace falta la firma de Mozilla.
 
 ![OpenClick en español con el tema oscuro sobre la página de pruebas](docs/images/firefox-dark-es.png)
 
 ## Instalar y probar siete clics
 
-1. **Chromium** — descomprime `OpenClick-1.0.0-chromium.zip`. Abre `chrome://extensions/`, activa el modo de desarrollador, pulsa **Cargar descomprimida** y elige la carpeta que contiene manifest.json.
-2. **Firefox** — abre `about:debugging#/runtime/this-firefox`, pulsa **Cargar complemento temporal…** y selecciona `OpenClick-1.0.0-firefox-unsigned.xpi`. La instalación temporal termina al reiniciar el navegador.
+1. **Chromium** — descomprime `OpenClick-1.1.0-chromium.zip`. Abre `chrome://extensions/`, activa el modo de desarrollador, pulsa **Cargar descomprimida** y elige la carpeta que contiene manifest.json.
+2. **Firefox** — abre `about:debugging#/runtime/this-firefox`, pulsa **Cargar complemento temporal…** y selecciona `OpenClick-1.1.0-firefox-unsigned.xpi`. La instalación temporal termina al reiniciar el navegador.
 3. En una página que controles, abre el icono azul y elige **Elegir → Punto fijo**. Pulsa sobre el punto deseado. Vuelve a abrir la extensión, selecciona **10 CPS → N.º de clics → 7** y pulsa **Iniciar**.
-4. Para detener antes, pulsa **Esc** con el foco en la página o usa **Detener** en la barra flotante o en el panel. Al cerrar el panel, la ejecución continúa. Al ocultar la pestaña se pausa y solo se reanuda si lo indicas.
+4. Para detener antes, pulsa **Esc** con el foco en la página o usa **Detener** en la barra flotante o en el panel. Al cerrar el panel, la ejecución continúa. Con el inicio normal, al ocultar la pestaña se pausa hasta que la reanudes.
+
+### Seguir haciendo clic al cambiar de pestaña
+
+En **Clics**, deja un solo **Punto fijo** y pulsa **Segundo plano → Iniciar**. Cambia de pestaña. Abre OpenClick en la nueva pestaña para ver el contador de la original o pulsa **Detener**. El atajo predeterminado para detener es **Ctrl+Mayús+8** en Firefox y **Alt+Mayús+S** en Chromium.
+
+<p><img src="docs/images/panel-background-es.png" width="290" alt="Activación. El botón Segundo plano aparece a la derecha de Iniciar."> <img src="docs/images/panel-confirm-es.png" width="290" alt="Confirmación de Firefox con el atajo para detener."></p>
+
+![Control de la pestaña original con el botón Detener](docs/images/panel-remote-es.png)
+
+La opción vale para esa ejecución. Si otro elemento ocupa el punto, recargas la página o navegas a otra dirección, la ejecución termina. El navegador puede reducir la velocidad o suspender la pestaña. Antes de actualizar, guarda los perfiles que necesites con **Perfiles → Exportar JSON**.
+
+**Si necesitas más velocidad**, coloca dos ventanas de Firefox una al lado de la otra antes de elegir el punto. Deja visible la página original y cambia de pestaña en la segunda ventana. En una [prueba en Firefox 162](docs/evidence/1.1.0/window-firefox.txt) se mantuvieron 10 CPS con 10 solicitados. El resultado depende del equipo y de la página.
 
 La [guía de instalación](docs/INSTALLATION.md) explica cómo verificar los archivos. Con el código fuente extraído, ejecuta `node tests/browser/server.mjs` para abrir el [laboratorio local](http://127.0.0.1:4173/). Prueba los objetivos A y B antes de usar otras páginas.
 

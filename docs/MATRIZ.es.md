@@ -1,4 +1,21 @@
-# OpenClick 1.0.0 · Matriz de verificación
+# OpenClick · Matriz de verificación
+
+## Actualización 1.1.0
+
+Las [pruebas de cambio de pestaña](TEST_REPORT.md#switching-tabs) usaron dos páginas locales. Con 10 CPS solicitados, las versiones principales de Firefox y Chromium recibieron 42 acciones en la pestaña original durante 42 segundos y ninguna en la segunda. El navegador puede reducir la velocidad o suspender la página. Las comprobaciones visuales corresponden a capturas del asistente. Quedan pendientes las pruebas de una persona en Windows y macOS.
+
+| Función                                                | Implementada | Automatizada      | Manual | Chromium                      | Firefox        | Alcance                                                                                      |
+| ------------------------------------------------------ | ------------ | ----------------- | ------ | ----------------------------- | -------------- | -------------------------------------------------------------------------------------------- |
+| Segundo plano para un único punto fijo                 | Sí           | Lógica y nativa   | Visual | 120 y 160                     | 142 y 162      | Confirmación por ejecución, sin permisos nuevos                                              |
+| Pestaña oculta seis minutos                            | Sí           | Nativa            | No     | Muestra de 42 s               | 162            | [351 acciones en la original y cero en la otra](evidence/1.1.0/soak-firefox.txt)             |
+| Ventana visible sin foco                               | Sí           | Nativa            | No     | Pendiente                     | 162            | [10 CPS observados al cambiar de pestaña en otra ventana](evidence/1.1.0/window-firefox.txt) |
+| Detener desde otra pestaña                             | Sí           | Lógica y nativa   | Visual | 120 y 160                     | 142 y 162      | Panel y atajo de emergencia                                                                  |
+| Pausa normal, regreso y reanudación explícita          | Sí           | Lógica y nativa   | No     | 120 y 160                     | 142 y 162      | La autorización termina al detener                                                           |
+| Cambio de elemento, navegación y límite de 16 acciones | Sí           | Lógica y nativa   | No     | 120 y 160                     | 142 y 162      | Sin clics en el nuevo documento o elemento                                                   |
+| Recuperación de un perfil de la 1.0.0                  | Sí           | Nativa            | Visual | Pendiente en la actualización | 162            | Exportación e importación real entre dos XPI                                                 |
+| Interfaz en tres idiomas y dos temas                   | Sí           | 30 estados nuevos | Visual | 160                           | Español en 162 | Las comprobaciones automáticas con axe se ejecutaron en Chromium                             |
+
+## Versión original 1.0.0
 
 Los resultados de navegador corresponden a instalaciones reales en Linux con Chrome for Testing 160.0.8195.19 y Firefox 162.0.1. Chrome for Testing 120.0.6099.109 y Firefox 142.0 también superaron los [12 grupos en las versiones mínimas](evidence/native-minimum.txt). Consulta [el informe de pruebas](TEST_REPORT.md) para distinguir las pruebas adicionales y las mediciones de velocidad. En Chromium se usó la carpeta descomprimida. En Firefox se cargó el XPI sin firmar como complemento temporal.
 

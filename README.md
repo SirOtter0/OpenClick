@@ -8,16 +8,24 @@
 
 OpenClick is a free, local mouse automation extension for desktop Chromium and Firefox. Select a point or element, follow the cursor, or build a sequence from clicks and waits. Record eligible mouse clicks, edit them and replay them from a saved profile. Every feature is available without an account, ads, analytics or a paid tier.
 
-**1.0.0 · MIT · Private distribution.** The source is licensed under MIT. This repository remains private. The packages are for local testing and review. Firefox requires a Mozilla signature for permanent installation in ordinary release builds.
+**1.1.0 · MIT · Private distribution.** The source is licensed under MIT. This repository remains private. The packages are for local testing and review. Firefox requires a Mozilla signature for permanent installation in ordinary release builds.
 
 ![OpenClick running in Firefox on its local click lab](docs/images/firefox-clicker.png)
 
 ## Install and try seven clicks
 
-1. **Chromium** — extract `OpenClick-1.0.0-chromium.zip`. Go to `chrome://extensions/`, enable Developer mode, select **Load unpacked** and choose the folder containing manifest.json.
-2. **Firefox** — go to `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on…** and select `OpenClick-1.0.0-firefox-unsigned.xpi`. A temporary installation ends at browser restart.
+1. **Chromium** — extract `OpenClick-1.1.0-chromium.zip`. Go to `chrome://extensions/`, enable Developer mode, select **Load unpacked** and choose the folder containing manifest.json.
+2. **Firefox** — go to `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on…** and select `OpenClick-1.1.0-firefox-unsigned.xpi`. A temporary installation ends at browser restart.
 3. On a page you control, open the blue action and select **Pick → Fixed point**. Click the intended point. Reopen the action, select **10 CPS → Click count → 7** and press **Start**.
-4. To stop early, press **Esc** with the page focused or use **Stop** in the floating bar or popup. Closing the popup lets the run continue. Hiding the tab pauses playback. Returning requires an explicit resume.
+4. To stop early, press **Esc** with the page focused or use **Stop** in the floating bar or popup. Closing the popup lets the run continue. With a normal start, hiding the tab pauses playback until you resume.
+
+### Keep clicking in the original tab
+
+With one fixed point in **Clicker**, select **Across tabs → Start**. Switch tabs. Open OpenClick in the new tab to check the original counter or press **Stop**. In Firefox the default stop command is **Ctrl+Shift+8**. In Chromium it is **Alt+Shift+S**.
+
+The choice lasts for one run. A different element at the point, a reload or navigation ends it. The browser may slow or suspend the tab. See [the controls and limits](docs/USER_GUIDE.md#keep-one-point-running-across-tabs).
+
+**For a steadier rate**, arrange two Firefox windows side by side before selecting the point. Keep the first page visible while switching tabs in the second window. A [short test in Firefox 162](docs/evidence/1.1.0/window-firefox.txt) yielded 10 CPS with 10 requested. Results vary by computer and page.
 
 See [installation and checksums](docs/INSTALLATION.md) for all platforms. With an extracted source copy, run `node tests/browser/server.mjs` to try the [local click lab](http://127.0.0.1:4173/).
 
