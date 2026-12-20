@@ -1,13 +1,13 @@
 ▶ check · chrome
 160.0.8195.19 { left: 729, top: 90 }
-10 14 10.023903153671267 6338 6338.700000001118
-100 128 95.23809523809524 9400.5 9401.200000001118
-1000 764 576.6324062881118 12502.099999999627 12503.300000000745
+10 14 10.069713400464757 6342.89999999851 6343.5
+100 134 100 9901 9901.20000000298
+1000 693 520.1052236001503 13192 13192.80000000447
 ▶ check · firefox
 162.0.1 { left: 843, top: 81, height: 554 }
-10 14 10.030864197530864 6225 6226
-100 131 100.15408320493066 9074 9075
-1000 867 656.060606060606 11942 11943
+10 14 10.038610038610038 7395 7397
+100 122 91.04589917231 10299 10302
+1000 608 464.7779479326187 13229 13231
 ▶ e2e · chrome
 160.0.8195.19
 ✓ follow cursor, emergency Escape
@@ -35,14 +35,14 @@
 ✓ rename and real JSON download
 ✓ new profile, active choice persisted across popup close
 ✓ incompatible JSON version rejected, active profile unchanged
-✓ native file import, active profile persisted, speed and point replay 23.06
+✓ native file import, active profile persisted, speed and point replay 23.02
 ✓ settings persisted, Spanish/dark and Catalan/light panels
 ▶ profiles · firefox
 162.0.1
 ✓ rename and real JSON download
 ✓ new profile, active choice persisted across popup close
 ✓ incompatible JSON version rejected, active profile unchanged
-✓ native file import, active profile persisted, speed and point replay 23.32
+✓ native file import, active profile persisted, speed and point replay 23.02
 ✓ settings persisted, Spanish/dark and Catalan/light panels
 ▶ editors · chrome
 160.0.8195.19
@@ -73,7 +73,7 @@
 ✓ closing an active session tab
 ✓ actual Chromium worker termination during playback
 ✓ stop command after background inactivity
-Chromium extension reload { last: 11, remainingHost: false }
+Chromium extension reload { last: 9, remainingHost: false }
 ✓ reload, manual restart and first Escape
 ▶ lifecycle · firefox
 162.0.1

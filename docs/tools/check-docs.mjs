@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
+import { JSDOM } from 'jsdom';
 
 const pages = [
   ...readdirSync('.').filter((p) => p.endsWith('.md')),
@@ -100,3 +101,184 @@ for (const row of tests) {
 }
 console.log(count + ' local cases and ' + tests.length + ' browser scans in archived evidence.');
 console.log(pages.length + ' documents, ' + links + ' local links, image dimensions checked.');
+
+// An HTML edit can invalidate a saved structural path. Check the actual shipped
+// example against the local fixture, without evaluating the page scripts.
+const { window } = new JSDOM(readFileSync('fixtures/index.html', 'utf8'));
+const example = JSON.parse(readFileSync('docs/examples/Lab-AAB.json', 'utf8'));
+assert.equal(example.format, 'OpenClick');
+assert.equal(example.schema, 1);
+const { mode, targets, sequence } = example.profile;
+assert.equal(mode, 'sequence');
+assert.equal(targets.length, 2);
+assert.equal(sequence.loops, 2);
+const pads = new Map();
+for (const { id, spec } of targets) {
+  assert.equal(spec.kind, 'element');
+  const node = spec.path.reduce((parent, i) => parent.children[i], window.document.documentElement);
+  assert(node && node.matches('button.pad'));
+  assert.equal(node.localName, spec.tag);
+  pads.set(id, node.id);
+}
+assert.deepEqual([...pads.values()], ['a', 'b']);
+const instructions = sequence.steps.map((step) => {
+  if (step.kind === 'wait') return step.ms;
+  assert.equal(step.kind, 'click');
+  return [pads.get(step.targetId), step.repeat];
+});
+assert.deepEqual(instructions, [['a', 2], 350, ['b', 1]]);
+window.close();
+console.log('Lab example resolves both buttons and describes two AAB loops.');
+
+const versions = {
+  primary: {
+    chrome: load('chrome-matrix').meta.version,
+    firefox: load('firefox-matrix').meta.version,
+  },
+  minimum: { chrome: '120.0.6099.109', firefox: '142.0' },
+};
+const textLog = (name) => {
+  const log = readFileSync('docs/evidence/' + name + '.txt', 'utf8').trim();
+  assert.doesNotMatch(log, /Error:|Failed:|Unhandled/);
+  return log;
+};
+for (const [scope, version] of Object.entries(versions)) {
+  const suffix = scope === 'primary' ? '' : '-minimum';
+  const native = textLog('native' + suffix)
+    .split(/^▶ /m)
+    .slice(1);
+  const records = new Map(
+    native.map((block) => {
+      const [name, build, ...lines] = block.trim().split('\n');
+      return [name, { build, lines }];
+    }),
+  );
+  for (const [family, expected] of Object.entries(version)) {
+    const groups = {
+      check: 3,
+      e2e: 9,
+      profiles: 5,
+      editors: 3,
+      surfaces: 3,
+      lifecycle: family === 'chrome' ? 8 : 7,
+    };
+    assert.equal(records.size, Object.keys(groups).length * 2);
+    assert.equal(native.length, records.size);
+    for (const [suite, n] of Object.entries(groups)) {
+      const label = suite + ' · ' + family;
+      const record = records.get(label);
+      assert.equal(record.build.split(' ')[0], expected, label);
+      if (suite === 'check') {
+        const metrics = record.lines.map((line) => line.split(' ').map(Number));
+        assert.deepEqual(
+          metrics.map((row) => row[0]),
+          [10, 100, 1000],
+        );
+        for (const row of metrics) {
+          assert.equal(row.length, 5);
+          assert(row.every((v) => Number.isFinite(v) && v > 0));
+          assert(row[4] >= row[3]);
+        }
+      } else {
+        const messages = record.lines.filter((line) => line.startsWith('✓ '));
+        assert.equal(new Set(messages).size, n, label);
+        assert.equal(messages.length, n, label);
+        if (suite === 'lifecycle') {
+          assert(
+            record.lines.some((line) =>
+              line.startsWith(
+                family === 'chrome' ? 'Chromium extension reload ' : 'Firefox uninstall ',
+              ),
+            ),
+          );
+        }
+      }
+    }
+  }
+  console.log(native.length, scope, 'installed groups, versions and expected results checked.');
+}
+for (const [scope, version] of Object.entries(versions)) {
+  const suffix = scope === 'primary' ? '' : '-minimum';
+  const ff = textLog('background' + suffix).split('\n');
+  assert.equal(ff[0], 'Firefox ' + version.firefox);
+  for (const [i, name] of ['before', 'idle', 'after'].entries()) {
+    assert(ff[i + 1].startsWith(name + ' Background script '));
+    assert(ff[i + 1].endsWith(i === 1 ? 'Stopped' : 'Running'));
+    const image = readFileSync('docs/evidence/firefox/' + name + suffix + '.png');
+    assert.equal(image.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+    assert(image.readUInt32BE(16) > 600 && image.readUInt32BE(20) < 40);
+  }
+  const [before, idle, after] = ff[4].split(' ').slice(-3).map(Number);
+  assert(before >= 3 && idle > before + 200 && after >= idle + 4);
+  assert(ff[5].startsWith('✓ '));
+}
+const restart = textLog('restart').split('\n');
+assert.equal(restart[0], 'chrome ' + versions.primary.chrome);
+assert.equal(restart.filter((r) => r.startsWith('✓ ')).length, 3);
+assert(restart[2].includes('zero actions'));
+const disable = textLog('disable').split('\n');
+for (const [i, [family, version]] of Object.entries(versions.primary).entries()) {
+  const idx = 4 * i;
+  assert.equal(disable[idx], family + ' ' + version);
+  assert(disable[idx + 1].endsWith('accepts input false'));
+  assert(disable[idx + 2].startsWith('✓ disabled during visible playback'));
+  assert(disable[idx + 3].startsWith('✓ re-enabling did not restart playback'));
+}
+console.log('Background status rows, restart and reactivation records checked.');
+const targetLog = textLog('targets');
+for (const [family, version] of Object.entries(versions.primary)) {
+  assert(targetLog.includes(family + ' ' + version + '\n✓ fixed document point'));
+  assert(targetLog.includes('Lab-AAB.json ' + family + ' ' + version));
+}
+for (const state of [
+  'covered',
+  'hidden',
+  'disabled',
+  'inert',
+  'transparent',
+  'aria-disabled',
+  'removed',
+]) {
+  const rows = targetLog
+    .split('\n')
+    .filter((line) => line.startsWith('✓ ' + state + ' during playback'));
+  assert.equal(rows.length, 2);
+  assert(rows.every((line) => line.endsWith('no automatic restart')));
+}
+assert.equal(
+  targetLog.split('explicit start, AABAAB with wait in both loops, 4 on A and 2 on B').length - 1,
+  2,
+);
+for (const [scope, version] of Object.entries(versions)) {
+  const lines = textLog(scope === 'primary' ? 'files' : 'files-minimum').split('\n');
+  const expected = ['empty', 'truncated', 'encoding', 'schema', 'unknown-key', 'size'];
+  for (const [family, build] of Object.entries(version)) {
+    assert.equal(lines.shift(), family + ' ' + build);
+    for (const name of expected)
+      assert.equal(lines.shift(), '✓ ' + name + ' rejected in the native file flow, no actions');
+    assert.equal(lines.shift(), '✓ stepped to 1951–2000, edited step 2000, exact replay BBB');
+  }
+  assert.equal(lines.length, 0);
+}
+console.log('Target restoration, example, invalid files and long editor results checked.');
+const shortcuts = textLog('shortcuts').split('\n');
+const mixed = textLog('sequence').split('\n');
+const conflict = textLog('conflict').split('\n');
+for (const [family, version] of Object.entries(versions.primary)) {
+  for (const record of [shortcuts, mixed, conflict])
+    assert.equal(record.shift(), family + ' ' + version);
+  assert(shortcuts.shift().startsWith('✓ Manage shortcuts opened '));
+  assert(shortcuts.shift().startsWith('✓ Ctrl+Shift+9 shown in the popup'));
+  for (let i = 0; i < 3; i++) {
+    const gaps = mixed.shift().split(' ').slice(-3).map(Number);
+    for (const [j, gap] of gaps.entries()) assert(Math.abs(gap - [220, 420, 110][j]) < 80);
+  }
+  assert(mixed.shift().startsWith('✓ middle A, right B, two left overrides on A'));
+  assert(mixed.shift().startsWith('✓ pause in a 1200 ms wait'));
+  assert(conflict.shift().startsWith('✓ stale approval in the review tab rejected'));
+  const replay = conflict.shift();
+  assert(replay.startsWith('✓ reload and cancel, explicit start retained point A'));
+  assert(Math.abs(Number(replay.split(' ').at(-1)) - 19) < 3);
+}
+for (const record of [shortcuts, mixed, conflict]) assert.equal(record.length, 0);
+console.log('Native shortcut, mixed sequence and conflict results checked.');

@@ -38,8 +38,9 @@ for (const view of tests) {
   if (!view.incomplete.length) continue;
   assert.deepEqual(view.incomplete, ['color-contrast']);
   assert(view.review.length);
-  const gradient = ['clicker', 'count', 'duration', 'delay-count'].includes(view.name);
-  if (!gradient) assert(['help', 'statistics', 'sequence-range'].includes(view.name));
+  const name = view.name.replace(/^restricted-/, '');
+  const gradient = ['clicker', 'count', 'duration', 'delay-count'].includes(name);
+  if (!gradient) assert(['help', 'statistics', 'sequence-range', 'target-range'].includes(name));
   for (const node of view.review) {
     assert.equal(node.rule, 'color-contrast');
     assert(node.reason.includes(gradient ? 'pseudo element' : 'partially obscured'), node.target);
@@ -78,8 +79,9 @@ compare(
   white,
 );
 for (const mode of ['light', 'dark']) {
+  compare(mode + ' / error text', palette('red', mode), palette('redBg', mode));
   for (const foreground of ['ink', 'muted']) {
-    for (const surface of ['paper', 'hover']) {
+    for (const surface of ['paper', 'hover', 'surface']) {
       compare(
         [mode, foreground, surface].join(' / '),
         palette(foreground, mode),

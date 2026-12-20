@@ -34,7 +34,19 @@ pnpm package
 pnpm test:browser integration both
 pnpm test:browser audit chrome
 pnpm test:browser screens both
+xvfb-run -a -s '-screen 0 1420x970x24 -nolisten tcp' node docs/tools/target-check.mjs
+xvfb-run -a -s '-screen 0 1420x970x24 -nolisten tcp' node docs/tools/file-check.mjs
+xvfb-run -a -s '-screen 0 1420x970x24 -nolisten tcp' node docs/tools/background-check.mjs
+xvfb-run -a -s '-screen 0 1420x970x24 -nolisten tcp' node docs/tools/restart-check.mjs
+xvfb-run -a -s '-screen 0 1420x970x24 -nolisten tcp' node docs/tools/disable-check.mjs
+xvfb-run -a -s '-screen 0 1420x970x24 -nolisten tcp' node docs/tools/shortcut-check.mjs
+xvfb-run -a -s '-screen 0 1420x970x24 -nolisten tcp' node docs/tools/sequence-check.mjs
+xvfb-run -a -s '-screen 0 1420x970x24 -nolisten tcp' node docs/tools/conflict-check.mjs
 ```
+
+The target check loads the example file through the extension's local review tab and the native chooser. It also checks scrolling, window resizing, transformed and obscured nodes and the effect of restoring a blocked target. The file check submits six invalid files to each browser, verifies the visible error and checks for unintended actions. It then imports 2,000 steps, edits the last repetition count through the real popup and verifies the exact replay on the receiver. The separate Firefox check reads the status row in the built-in temporary extension manager using OCR. It keeps the fixture visible and focused. The check reads Running, Stopped and Running again, then compares delivery counts. The restart check reopens a temporary Chromium profile after a normal browser exit with playback active. It checks for zero actions before an explicit new start, then checks the saved point and rate. The disable check toggles OpenClick in a second browser window and verifies teardown, continued inactivity after reenabling, then a fresh start and the first Escape. These checks use the same clean Xvfb desktop as the installed suites. The native manager controls depend on browser version and geometry. Inspect the screenshots in artifacts before adjusting coordinates for a new build. The [desktop test sheet](docs/DESKTOP_CHECKS.md) supports manual verification on other platforms.
+
+The shortcut check reassigns the toggle in the temporary browser's own settings. The sequence check verifies registrations on the receiver, including target-specific buttons, interval overrides and an interrupted wait. The conflict check approves an older import preview after saving a change in a second tab. The stale file must be refused and the latest profile must still play. The controls in these tests never touch an existing browser profile.
 
 The runner accepts `chrome`, `firefox` or `both`. Use `check`, `e2e`, `profiles`, `editors`, `surfaces` or `lifecycle` in place of integration for a focused run. For timing work, run these separately on a quiet machine. Do not mix them with other browser or build jobs.
 
@@ -60,6 +72,17 @@ Output goes to ignored `artifacts/` and `coverage/`. Inspect failure screenshots
 Report security problems through [the private reporting procedure](SECURITY.md).
 
 ## Documentation and reproducibility checks
+
+Compare a fresh run against the stored test names and coverage totals with these commands. If `pnpm verify` just completed, its coverage output is sufficient for the second step.
+
+```sh
+mkdir -p artifacts
+pnpm coverage
+pnpm exec vitest run --reporter=json --outputFile=artifacts/vitest.json
+node docs/tools/test-evidence.mjs
+```
+
+For intentional updates, use `node docs/tools/test-evidence.mjs --record` after inspecting the run, then review the data changes in Git. The evidence omits local paths, timings and logs.
 
 Run `node docs/tools/check-docs.mjs` to validate local Markdown references, screenshot dimensions, test counts and archived coverage. Run `node docs/tools/contrast.mjs | diff -u docs/evidence/contrast.json -` to recompute the specific palette checks for unresolved axe items. Compare the archived evidence tables with `node docs/tools/performance.mjs | diff -u docs/evidence/tables.md -`. For binary identity on a matching checkout use `node docs/tools/performance.mjs --verify-build`.
 

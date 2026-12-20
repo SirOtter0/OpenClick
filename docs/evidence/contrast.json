@@ -1,8 +1,8 @@
 {
-  "scanned": 126,
+  "scanned": 186,
   "review": {
-    "pseudo": 24,
-    "scroll": 18
+    "pseudo": 30,
+    "scroll": 30
   },
   "ratios": [
     {
@@ -30,12 +30,20 @@
       "ratio": 8.414
     },
     {
+      "pair": "light / error text",
+      "ratio": 6.223
+    },
+    {
       "pair": "light / ink / paper",
       "ratio": 17.271
     },
     {
       "pair": "light / ink / hover",
       "ratio": 14.844
+    },
+    {
+      "pair": "light / ink / surface",
+      "ratio": 15.833
     },
     {
       "pair": "light / muted / paper",
@@ -46,6 +54,14 @@
       "ratio": 5.345
     },
     {
+      "pair": "light / muted / surface",
+      "ratio": 5.701
+    },
+    {
+      "pair": "dark / error text",
+      "ratio": 6.758
+    },
+    {
       "pair": "dark / ink / paper",
       "ratio": 16.59
     },
@@ -54,12 +70,20 @@
       "ratio": 11.373
     },
     {
+      "pair": "dark / ink / surface",
+      "ratio": 13.805
+    },
+    {
       "pair": "dark / muted / paper",
       "ratio": 9.469
     },
     {
       "pair": "dark / muted / hover",
       "ratio": 6.491
+    },
+    {
+      "pair": "dark / muted / surface",
+      "ratio": 7.879
     }
   ]
 }

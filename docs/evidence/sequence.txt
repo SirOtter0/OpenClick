@@ -1,0 +1,12 @@
+chrome 160.0.8195.19
+ABAA intervals in ms 211.10 423.30 106.80
+ABAA intervals in ms 222.90 425.10 102.00
+ABAA intervals in ms 221.20 425.20 167.40
+✓ middle A, right B, two left overrides on A, three loops of an indefinite sequence
+✓ pause in a 1200 ms wait, resume preserved the wait, Stop cancelled the next loop
+firefox 162.0.1
+ABAA intervals in ms 210.00 421.00 109.00
+ABAA intervals in ms 221.00 419.00 110.00
+ABAA intervals in ms 220.00 420.00 109.00
+✓ middle A, right B, two left overrides on A, three loops of an indefinite sequence
+✓ pause in a 1200 ms wait, resume preserved the wait, Stop cancelled the next loop

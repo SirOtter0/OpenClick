@@ -1,5 +1,107 @@
 # Verification record
 
+## Private 1.0.0 build · 20 December 2026
+
+The acceptance run uses [5ab4be5](https://github.com/SirOtter0/OpenClick/commit/5ab4be5d887476851020dfaa34a8cce44077d8be). The later handoff revision records the evidence. Both browser packages and the review archive have the same build inputs. The phase notes at the end of this file are historical checkpoints, including earlier failures.
+
+### Engineering and coverage
+
+The frozen install, formatting check, ESLint with zero permitted warnings, strict TypeScript check, Vitest with V8 coverage, Chromium and Firefox WXT builds, manifest inspection and strict Mozilla lint passed. Both browser archives have 24 files. Mozilla lint reported zero errors, zero warnings and zero notices. The initial five moderate development dependency alerts were resolved. The final pnpm audit reported no known vulnerabilities.
+
+All **138 tests in 11 files** passed. There were no failed or pending cases. See the [complete list](evidence/vitest.json) and [coverage by file](evidence/coverage.json).
+
+| Suite       | Cases | Focus                                                                                             |
+| ----------- | ----: | ------------------------------------------------------------------------------------------------- |
+| Validation  |    30 | Input ranges, invalid numbers, unsupported shapes, program references                             |
+| Engine      |    18 | Simulated monotonic clock, pause, budgets, cancellation, fallback, late work                      |
+| Page        |    13 | Identity, positioning, privacy filtering and synthetic event sequences                            |
+| Session     |    13 | Visibility, duplicate requests, teardown, removed indicators, disconnected contexts               |
+| Popup       |    14 | Settings, live control, localization, profiles, long lists, editor transactions                   |
+| Coordinator |    11 | Tab routing, sender validation, conflicting commands and revisions                                |
+| Library     |    13 | Data migration, storage conflicts, corruption, JSON and locales                                   |
+| Import      |    10 | File review, confirmation, cancellation, message checks, revision conflicts, mode-specific limits |
+| Program     |     7 | Repetition, wait semantics, loops and macro independence                                          |
+| Recorder    |     6 | Positions, timing, grouping, rejection, discard and bounds                                        |
+| Foundation  |     3 | Browser metadata in all three languages                                                           |
+
+| Measure    | Covered | Total | Coverage |
+| ---------- | ------: | ----: | -------: |
+| Lines      |   1,886 | 2,107 |   89.51% |
+| Statements |   2,045 | 2,339 |   87.43% |
+| Functions  |     451 |   529 |   85.25% |
+| Branches   |   1,022 | 1,289 |   79.28% |
+
+Core line coverage was 398/398, with 98.66% branch coverage. Platform code reached 272/285 lines, UI 823/896 and page integration 387/501. Vitest exercises the production logic with deterministic clocks, a DOM simulation and a simulated browser transport for the coordinator and popup. The 21 entry-point lines have no recorded Vitest hits. The installed browser runs exercise startup and native controls outside the coverage instrumenter.
+
+### Installed desktop packages
+
+Debian Linux 13 x86-64, Node 24.22.3, pnpm 11.25.0, Xvfb 1420 × 970, xdotool, English keyboard commands and normal browser protection and scheduling policies. All website activity was confined to a controlled loopback HTTP fixture. Chromium used the production unpacked MV3 directory and Firefox loaded the actual unsigned XPI temporarily. The builds were compared against their extracted members. The 12 primary groups all passed. See the [native run log](evidence/native.txt) for observed counts and the [browser instructions](../CONTRIBUTING.md#installed-browser-tests-on-linux) to reproduce them.
+
+| Exercise               | Chrome for Testing 160.0.8195.19                                                                                                                                | Firefox 162.0.1                                                                                                                                     |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Install and controls   | Popup, actual command bindings, visual selection, rates, keys and Escape passed                                                                                 | Popup, selection, rates, keys and Escape passed                                                                                                     |
+| Playback               | Cursor, count 7, duration 480 ms, indefinite, popup closure, pause and explicit resume passed                                                                   | Same checks passed                                                                                                                                  |
+| Targets and sequences  | Fixed A and bound B alternated. AABAAB with wait and repeat passed. Replacing B stopped dispatch.                                                               | Same order, timing and replacement checks passed                                                                                                    |
+| Record and edit        | Cancel, physical form exclusion, save, AB replay, edit to AAB, zero before review and explicit new start passed                                                 | Same checks passed                                                                                                                                  |
+| Profiles               | Real download, selection after creation, incompatible schema refusal, JSON import, 23 CPS point, persisted ES/dark and CA/light passed                          | Same transfer, refusal and persistence checks passed                                                                                                |
+| Editors and statistics | Help, shortcuts, 125 ms to 8 CPS, 800 ms delay, keyboard reset in pause and exact 32 total passed. Copy, restore, delete, reorder targets and edit steps passed | Same checks passed, including Firefox keyboard focus on scrollable content                                                                          |
+| Restricted contexts    | Disabled target and chrome://extensions/ rejected. Stop from the toolbar worked under strict page CSP.                                                          | Disabled target and about:addons rejected. Stop under strict CSP passed.                                                                            |
+| Lifecycle              | Hidden pause, explicit resume, history, fragment, navigation, reload, tab close, lost indicator and repeated stop passed                                        | Same checks passed                                                                                                                                  |
+| Background             | Worker disappeared during playback. Stop woke the coordinator.                                                                                                  | 36 seconds of playback without popup or messages and a successful stop. The separate visible status check confirmed event-page suspension and wake. |
+| Context loss           | Extension reload stopped playback. No automatic start. The next explicit run stopped on first Escape.                                                           | Uninstall ended playback. No stale controls accepted input. An inert DOM host can outlast the add-on.                                               |
+
+The [12 matching groups at the lower bounds](evidence/native-minimum.txt) also passed. Chrome for Testing 120.0.6099.109 and Firefox 142.0 both covered valid and invalid transfers, creation of a new profile, keyboard reset of the paused counter, exact delivery of 32 actions and lifecycle invalidation. The native import check measured 22.31 and 23.01 CPS respectively at 23 requested. It observes 46 actions with the original tolerance of ±3 CPS. The longer repeated study is separate. This confirms the field sizing correction and the review-tab flow on Chrome 120.
+
+### Suspension, restart and reactivation
+
+A [separate Firefox status check](evidence/background.txt) used a second window showing the built-in temporary extension manager. The lab stayed visible and focused. Firefox 162.0.1 showed the background script [running at startup](evidence/firefox/before.png), [stopped after 40 seconds](evidence/firefox/idle.png) and [running after the stop command](evidence/firefox/after.png). The receiver advanced from 7 to 408 and then to 413 actions. It continued to receive actions after the stopped status was observed. After the command and teardown the count stayed fixed. The test read only the visible status row, with no debugging session attached to the event page and no privileged Firefox automation flags. It sampled states and did not time the unload itself.
+
+[Firefox 142.0](evidence/background-minimum.txt) also showed [Running](evidence/firefox/before-minimum.png), [Stopped](evidence/firefox/idle-minimum.png) and [Running](evidence/firefox/after-minimum.png). Its native status row is 26 px lower and the first OCR attempt read the wrong row. Sampling the correct row showed 6, 395 and 401 actions at the same checkpoints.
+
+In the [Chromium restart check](evidence/restart.txt), Chrome for Testing was closed normally during playback. A new process with the same disposable browser profile and unpacked directory received zero actions before and after the popup opened. With the pointer over B, an explicit start delivered actions to the saved point A at 17.12 CPS with 17 requested. The count was stable for another second after Stop. A permanent Firefox installation is outside this check.
+
+The [disable check](evidence/disable.txt) used a second window so the receiver remained visible. In both primary browsers the receiver stopped at eight actions when the test disabled OpenClick and remained unchanged on reactivation and popup opening. The initial Firefox check waited for every toolbar element to disappear after a new start and Escape. Firefox had retained the original inert host. The follow-up test tracked both elements individually, verified that the original one no longer accepted pointer input, required the new one to be removed, and checked that delivery ended with the first Escape. The count was stable for a further 1.2 seconds. Chromium also removed the original host.
+
+### Targets, files and concurrent changes
+
+The [target checks](evidence/targets.txt) resized the lab window to 1110 × 805, scrolled the document 135 px and shifted B by 210 px with 0.65 scaling. The absolute point on A and the center of the original B remained correct. A point outside the viewport delivered nothing. Both browsers stopped safely when B was covered, hidden, disabled, inert, transparent, marked aria-disabled or removed. Restoring it never restarted the program. The [example profile](examples/Lab-AAB.json) sent nothing during import, cancellation or confirmation. A separate Start delivered AABAAB including the wait in each loop.
+
+The [native file checks](evidence/files.txt) passed in both primary browsers. The real chooser submitted an empty file, truncated JSON, invalid UTF-8, an unsupported schema version, an unknown property and a file of 524,289 bytes. Each produced the expected error and zero actions. Both browsers then imported a 2,000-step sequence, selected the last range, scrolled to the bottom, edited the last step to three repetitions, closed the action and delivered exactly BBB. The [two minimum versions](evidence/files-minimum.txt) passed the same six rejections and the same long-editor scenario. This gives 24 tested refusals and four exact replays through real native pickers.
+
+A [mixed sequence](evidence/sequence.txt) used middle on A, right on B and a step override for two left clicks on A. The 220 ms and 420 ms target intervals and 110 ms override were checked against individual event gaps with an 80 ms tolerance. Use the separate [timing study](PERFORMANCE.md) for rate estimates. Each primary browser delivered ABAA three times with exactly six auxclicks, three context-menu events and six ordinary clicks. Pausing an indefinite loop for 1,350 ms inside a 1,200 ms wait preserved the unspent time on resume. Stop during the final wait prevented a fourth loop.
+
+A [two-tab conflict check](evidence/conflict.txt) opened a valid file for review. With that preview still open the test changed the requested rate in the lab popup to 19 CPS. Explicit approval in the outdated tab produced a visible conflict and zero actions. Reloading and cancelling the review left point A and the updated rate intact. A fresh start delivered 19.04 CPS in Chromium and 19.03 CPS in Firefox. The first attempt to return to the Firefox review tab with Ctrl+2 did not change tabs on the Linux test desktop. Selecting the visible tab reached the same confirmation flow.
+
+### Key bindings and captures
+
+A [shortcut reassignment](evidence/shortcuts.txt) opened the browser's own shortcut settings from the action in both primary browsers. The test assigned Ctrl+Shift+9 in the native editor. The reopened panel displayed the new keys. They started, paused and resumed playback. The original Stop binding remained effective. In Firefox a click outside the action can be needed to uncover the settings. Reading the individual keycap avoided OCR substitutions in the full-panel image.
+
+The Chromium screenshot run initially failed to locate the still-opening action on a busy desktop. An isolated run of the same suite with unchanged assertions captured all six Chromium views. Firefox had already completed its six views. No edited or reconstructed screenshot is used.
+
+### UI and accessibility
+
+The [186-case UI audit](evidence/popup-audit.json) ran in the installed Chromium extension at 394 × 598 CSS pixels for the popup and 394 × 820 for import using Playwright 1.66.0 and axe 4.14.1. It covered 31 views in English, Spanish and Catalan with each light and dark scheme. Keyboard focus, labels, horizontal sizing and the main configuration area passed. The large-profile cases used 256 targets, 2,000 steps, a macro and a count with a delay. The last step was edited without falling back to the first group. Invalid JSON, invalid UTF-8, future schema and oversized files were refused without creating a profile or starting a run.
+
+The large editor review included six views both with and without a restricted-page warning. The file tab was audited at selection, error, preview and success. The initial prototype lost two of six error messages in Chromium 120 when the native picker closed its popup. A separate local tab now holds the file until confirmation. It is also possible to choose another file before submitting. The tests verify that reloading immediately after two mode changes preserves the last edit across ten consecutive attempts with a large library. The earlier implementation lost that edit on all ten reproductions.
+
+The audit reported 3,382 passing rule results across views, no violations and 60 views with an incomplete color-contrast rule. Decorative backgrounds account for 30. The remaining 30 involved text in scrollable help, statistics, target and sequence areas. The independent [color calculations](evidence/contrast.json) used the CSS declarations for both themes. The lowest ratio among those selected pairs was 4.814 to 1. This supplements the scan and does not establish a general accessibility certification. Native screenshots were inspected separately. These were automated interactions and visual review by the assistant. No human usability or assistive technology session is claimed.
+
+The [12 browser screenshots and three localized panels](images/) use the actual installed action on the local test fixture. The two promotional tiles are separate original graphics. OCR for the native editor test uses the numeric cell for Actions, since full-panel OCR misread a zero. The test verifies both the original and cleared values, then confirms that exactly 32 actions reached the receiver.
+
+### Performance
+
+The [performance study](PERFORMANCE.md) and [readback of raw timestamps](evidence/tables.md) cover 192 series. The 72 timer-only series compare scheduling strategies. The 120 installed trials consist of 70 visible rate trials, 48 scenario trials and two five-minute observations. Six idle samples and six hidden-tab checks provide additional controls. The receiver counted 235,495 logical actions across the installed trials. No action arrived after Escape. The longest observed delay from page key delivery to removal of the bar was 2.1 ms.
+
+At 100 requested CPS the visible medians were 98.203 for Chromium and 98.845 for Firefox. At 1,000 they were 541.805 and 597.209. The separate five-minute runs at 250 requested CPS reached 205.237 and 239.773 respectively. These observations apply to the measured host and workloads. They do not establish an indefinite memory bound or a guaranteed rate.
+
+### Reproduction, CI and security
+
+[Verify 50564820205](https://github.com/SirOtter0/OpenClick/actions/runs/50564820205) passed. Two independent builds, local and on the runner, used the source ZIP, a fresh directory, a frozen lockfile and cached dependencies in offline mode. They reproduced both extension archives, the review source ZIP and dependency inventory byte for byte. The runner logged the same four SHA-256 values for the original and rebuilt packages. A command-line download of an earlier build encountered HTTP 403. The GitHub connector successfully retrieved the private archive. Its reported digest matched its actual bytes and all five members, including SHA256SUMS, matched local output. The exact final workflow link and head SHA are recorded outside the repository in the owner handoff.
+
+The [security review](SECURITY.md) records the findings, their fixes and repeat checks. No unresolved critical or high issue is known. See [measurements](PERFORMANCE.md), [complete timing tables](evidence/tables.md) and [remaining limits](KNOWN_ISSUES.md). No Windows or macOS execution, store-signed update, permanent Firefox installation, human accessibility certification or public distribution is claimed.
+
+## Earlier verification notes
+
 Initial environment inspection on 2026-12-18 found Debian 13 amd64, Node 24.22.3, pnpm 11.25.0, Git 2.56.1, Chromium 156.0.8078.79, 2 CPU quota and 8 GiB cgroup memory. Firefox needs a local test install. No product tests had run at planning time.
 
 Phase 0: frozen install, formatting, ESLint, TypeScript, 3 localization checks, both WXT builds, manifest inspection and strict Mozilla lint passed. pnpm audit returned zero findings after dev tool overrides. These checks cover scaffolding only.
@@ -38,6 +140,6 @@ All 23 coordinator and page-session tests passed. Both browsers ran and stopped 
 
 The last candidate run before staging 1.0.0 passed 119 tests across ten files. Coverage reached 85.97% statements, 78.18% branches, 83.86% functions and 88.09% lines. Core line coverage was 100%. The candidate generated six complete 1280 × 800 captures per browser and three localized action panels from each. The small-height fixture was changed to keep content above the floating bar and the final captures must use the staged build.
 
-## Expanded checks on 19 December
+### Expanded checks on 19 December
 
 The popup and real coordinator now pass 11 integration cases. Two new regressions exercise editing the last step of a 2,000-step list, keyboard focus across group boundaries, independent selection of a target block and contraction after deletion. The installed browser audit expanded to 21 views per language and theme. It exercises maximum-length target lists, long sequence and macro editors, count plus delay, four invalid file categories and a real edit of the last step. Its JSON preserves every inconclusive contrast item for review.

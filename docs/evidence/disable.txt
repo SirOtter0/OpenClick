@@ -1,0 +1,8 @@
+chrome 160.0.8195.19
+Initial host connected after disable false accepts input false
+✓ disabled during visible playback and stable for 1.2 s, total 8
+✓ re-enabling did not restart playback, explicit start on A and the first Escape worked
+firefox 162.0.1
+Initial host connected after disable true accepts input false
+✓ disabled during visible playback and stable for 1.2 s, total 8
+✓ re-enabling did not restart playback, explicit start on A and the first Escape worked

@@ -259,7 +259,7 @@
       "clipped": false,
       "configScroll": 0,
       "height": 360,
-      "controls": 17,
+      "controls": 16,
       "unlabeled": 0,
       "checks": 18,
       "incomplete": [],
@@ -274,7 +274,7 @@
       "clipped": false,
       "configScroll": 0,
       "height": 402,
-      "controls": 14,
+      "controls": 13,
       "unlabeled": 0,
       "checks": 15,
       "incomplete": [],
@@ -599,7 +599,7 @@
       "clipped": false,
       "configScroll": 0,
       "height": 360,
-      "controls": 17,
+      "controls": 16,
       "unlabeled": 0,
       "checks": 18,
       "incomplete": [],
@@ -614,7 +614,7 @@
       "clipped": false,
       "configScroll": 0,
       "height": 402,
-      "controls": 14,
+      "controls": 13,
       "unlabeled": 0,
       "checks": 15,
       "incomplete": [],
@@ -939,7 +939,7 @@
       "clipped": false,
       "configScroll": 0,
       "height": 379,
-      "controls": 17,
+      "controls": 16,
       "unlabeled": 0,
       "checks": 18,
       "incomplete": [],
@@ -954,7 +954,7 @@
       "clipped": false,
       "configScroll": 0,
       "height": 402,
-      "controls": 14,
+      "controls": 13,
       "unlabeled": 0,
       "checks": 15,
       "incomplete": [],
@@ -1279,7 +1279,7 @@
       "clipped": false,
       "configScroll": 0,
       "height": 379,
-      "controls": 17,
+      "controls": 16,
       "unlabeled": 0,
       "checks": 18,
       "incomplete": [],
@@ -1294,7 +1294,7 @@
       "clipped": false,
       "configScroll": 0,
       "height": 402,
-      "controls": 14,
+      "controls": 13,
       "unlabeled": 0,
       "checks": 15,
       "incomplete": [],
@@ -1619,7 +1619,7 @@
       "clipped": false,
       "configScroll": 0,
       "height": 360,
-      "controls": 17,
+      "controls": 16,
       "unlabeled": 0,
       "checks": 18,
       "incomplete": [],
@@ -1634,7 +1634,7 @@
       "clipped": false,
       "configScroll": 0,
       "height": 402,
-      "controls": 14,
+      "controls": 13,
       "unlabeled": 0,
       "checks": 15,
       "incomplete": [],
@@ -1959,7 +1959,7 @@
       "clipped": false,
       "configScroll": 0,
       "height": 360,
-      "controls": 17,
+      "controls": 16,
       "unlabeled": 0,
       "checks": 18,
       "incomplete": [],
@@ -1974,7 +1974,7 @@
       "clipped": false,
       "configScroll": 0,
       "height": 402,
-      "controls": 14,
+      "controls": 13,
       "unlabeled": 0,
       "checks": 15,
       "incomplete": [],
@@ -2050,6 +2050,585 @@
       "violations": []
     },
     {
+      "name": "restricted-imported-profiles",
+      "locale": "en",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 471,
+      "controls": 11,
+      "unlabeled": 0,
+      "checks": 18,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "restricted-delay-count",
+      "locale": "en",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 592,
+      "controls": 22,
+      "unlabeled": 0,
+      "checks": 22,
+      "incomplete": [
+        "color-contrast"
+      ],
+      "review": [
+        {
+          "rule": "color-contrast",
+          "target": "h2",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "button[data-option=\"cps\"]",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "button[data-option=\"ms\"]",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#speed",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": ".equivalent",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "restricted-target-range",
+      "locale": "en",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 598,
+      "controls": 28,
+      "unlabeled": 0,
+      "checks": 21,
+      "incomplete": [
+        "color-contrast"
+      ],
+      "review": [
+        {
+          "rule": "color-contrast",
+          "target": "#edit-256 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "restricted-sequence-range",
+      "locale": "en",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 567,
+      "controls": 215,
+      "unlabeled": 0,
+      "checks": 23,
+      "incomplete": [
+        "color-contrast"
+      ],
+      "review": [
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1956 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1956 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1957 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1957 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1958 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1958 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1959 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1959 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1960 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1960 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1961 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1961 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1962 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1962 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1963 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1963 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1964 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1964 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1965 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1965 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1966 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1966 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1967 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1967 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1968 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1968 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1969 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1969 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1970 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1970 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1971 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1971 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1972 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1972 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1973 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1973 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1974 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1974 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1975 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1975 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1976 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1976 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1977 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1977 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1978 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1978 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1979 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1979 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1980 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1980 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1981 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1981 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1982 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1982 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1983 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1983 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1984 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1984 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1985 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1985 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1986 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1986 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1987 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1987 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1988 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1988 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1989 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1989 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1990 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1990 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1991 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1991 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1992 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1992 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1993 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1993 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1994 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1994 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1995 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1995 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1996 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1996 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1997 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1997 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1998 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1998 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1999 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1999 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-2000 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-2000 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "restricted-step-custom",
+      "locale": "en",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 567,
+      "controls": 222,
+      "unlabeled": 0,
+      "checks": 15,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "restricted-macro-editor",
+      "locale": "en",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 581,
+      "controls": 32,
+      "unlabeled": 0,
+      "checks": 21,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
       "name": "imported-profiles",
       "locale": "en",
       "theme": "light",
@@ -2057,7 +2636,7 @@
       "clipped": false,
       "configScroll": 0,
       "height": 415,
-      "controls": 19,
+      "controls": 11,
       "unlabeled": 0,
       "checks": 18,
       "incomplete": [],
@@ -2072,7 +2651,7 @@
       "clipped": false,
       "configScroll": 0,
       "height": 570,
-      "controls": 29,
+      "controls": 22,
       "unlabeled": 0,
       "checks": 22,
       "incomplete": [
@@ -2081,7 +2660,7 @@
       "review": [
         {
           "rule": "color-contrast",
-          "target": ".speed-title > h2",
+          "target": "h2",
           "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
         },
         {
@@ -2115,7 +2694,7 @@
       "clipped": false,
       "configScroll": 0,
       "height": 580,
-      "controls": 35,
+      "controls": 28,
       "unlabeled": 0,
       "checks": 20,
       "incomplete": [],
@@ -2130,7 +2709,7 @@
       "clipped": false,
       "configScroll": 0,
       "height": 553,
-      "controls": 222,
+      "controls": 215,
       "unlabeled": 0,
       "checks": 23,
       "incomplete": [
@@ -2613,6 +3192,645 @@
       "clipped": false,
       "configScroll": 0,
       "height": 567,
+      "controls": 32,
+      "unlabeled": 0,
+      "checks": 21,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "import-file",
+      "locale": "en",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 275,
+      "controls": 3,
+      "unlabeled": 0,
+      "checks": 11,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "import-rejection",
+      "locale": "en",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 353,
+      "controls": 3,
+      "unlabeled": 0,
+      "checks": 14,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "import-review",
+      "locale": "en",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 621,
+      "controls": 3,
+      "unlabeled": 0,
+      "checks": 13,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "import-done",
+      "locale": "en",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 275,
+      "controls": 1,
+      "unlabeled": 0,
+      "checks": 11,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "restricted-imported-profiles",
+      "locale": "en",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 525,
+      "controls": 12,
+      "unlabeled": 0,
+      "checks": 18,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "restricted-delay-count",
+      "locale": "en",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 592,
+      "controls": 22,
+      "unlabeled": 0,
+      "checks": 22,
+      "incomplete": [
+        "color-contrast"
+      ],
+      "review": [
+        {
+          "rule": "color-contrast",
+          "target": "h2",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "button[data-option=\"cps\"]",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "button[data-option=\"ms\"]",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#speed",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": ".equivalent",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "restricted-target-range",
+      "locale": "en",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 598,
+      "controls": 28,
+      "unlabeled": 0,
+      "checks": 21,
+      "incomplete": [
+        "color-contrast"
+      ],
+      "review": [
+        {
+          "rule": "color-contrast",
+          "target": "#edit-256 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "restricted-sequence-range",
+      "locale": "en",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 567,
+      "controls": 215,
+      "unlabeled": 0,
+      "checks": 23,
+      "incomplete": [
+        "color-contrast"
+      ],
+      "review": [
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1956 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1956 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1957 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1957 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1958 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1958 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1959 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1959 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1960 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1960 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1961 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1961 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1962 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1962 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1963 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1963 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1964 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1964 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1965 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1965 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1966 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1966 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1967 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1967 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1968 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1968 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1969 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1969 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1970 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1970 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1971 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1971 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1972 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1972 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1973 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1973 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1974 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1974 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1975 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1975 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1976 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1976 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1977 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1977 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1978 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1978 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1979 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1979 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1980 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1980 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1981 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1981 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1982 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1982 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1983 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1983 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1984 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1984 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1985 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1985 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1986 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1986 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1987 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1987 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1988 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1988 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1989 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1989 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1990 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1990 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1991 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1991 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1992 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1992 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1993 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1993 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1994 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1994 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1995 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1995 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1996 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1996 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1997 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1997 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1998 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1998 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1999 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1999 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-2000 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-2000 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "restricted-step-custom",
+      "locale": "en",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 567,
+      "controls": 222,
+      "unlabeled": 0,
+      "checks": 15,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "restricted-macro-editor",
+      "locale": "en",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 581,
       "controls": 32,
       "unlabeled": 0,
       "checks": 21,
@@ -2627,8 +3845,8 @@
       "overflow": [],
       "clipped": false,
       "configScroll": 0,
-      "height": 415,
-      "controls": 19,
+      "height": 469,
+      "controls": 12,
       "unlabeled": 0,
       "checks": 18,
       "incomplete": [],
@@ -2643,7 +3861,7 @@
       "clipped": false,
       "configScroll": 0,
       "height": 570,
-      "controls": 29,
+      "controls": 22,
       "unlabeled": 0,
       "checks": 22,
       "incomplete": [
@@ -2652,7 +3870,7 @@
       "review": [
         {
           "rule": "color-contrast",
-          "target": ".speed-title > h2",
+          "target": "h2",
           "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
         },
         {
@@ -2686,7 +3904,7 @@
       "clipped": false,
       "configScroll": 0,
       "height": 580,
-      "controls": 35,
+      "controls": 28,
       "unlabeled": 0,
       "checks": 20,
       "incomplete": [],
@@ -2701,7 +3919,7 @@
       "clipped": false,
       "configScroll": 0,
       "height": 553,
-      "controls": 222,
+      "controls": 215,
       "unlabeled": 0,
       "checks": 23,
       "incomplete": [
@@ -3184,6 +4402,645 @@
       "clipped": false,
       "configScroll": 0,
       "height": 567,
+      "controls": 32,
+      "unlabeled": 0,
+      "checks": 21,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "import-file",
+      "locale": "en",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 275,
+      "controls": 3,
+      "unlabeled": 0,
+      "checks": 11,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "import-rejection",
+      "locale": "en",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 353,
+      "controls": 3,
+      "unlabeled": 0,
+      "checks": 14,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "import-review",
+      "locale": "en",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 621,
+      "controls": 3,
+      "unlabeled": 0,
+      "checks": 13,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "import-done",
+      "locale": "en",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 275,
+      "controls": 1,
+      "unlabeled": 0,
+      "checks": 11,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "restricted-imported-profiles",
+      "locale": "es",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 598,
+      "controls": 13,
+      "unlabeled": 0,
+      "checks": 18,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "restricted-delay-count",
+      "locale": "es",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 593,
+      "controls": 22,
+      "unlabeled": 0,
+      "checks": 22,
+      "incomplete": [
+        "color-contrast"
+      ],
+      "review": [
+        {
+          "rule": "color-contrast",
+          "target": "h2",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "button[data-option=\"cps\"]",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "button[data-option=\"ms\"]",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#speed",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": ".equivalent",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "restricted-target-range",
+      "locale": "es",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 598,
+      "controls": 28,
+      "unlabeled": 0,
+      "checks": 21,
+      "incomplete": [
+        "color-contrast"
+      ],
+      "review": [
+        {
+          "rule": "color-contrast",
+          "target": "#edit-256 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "restricted-sequence-range",
+      "locale": "es",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 568,
+      "controls": 215,
+      "unlabeled": 0,
+      "checks": 23,
+      "incomplete": [
+        "color-contrast"
+      ],
+      "review": [
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1956 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1956 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1957 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1957 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1958 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1958 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1959 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1959 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1960 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1960 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1961 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1961 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1962 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1962 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1963 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1963 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1964 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1964 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1965 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1965 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1966 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1966 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1967 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1967 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1968 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1968 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1969 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1969 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1970 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1970 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1971 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1971 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1972 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1972 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1973 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1973 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1974 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1974 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1975 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1975 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1976 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1976 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1977 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1977 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1978 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1978 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1979 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1979 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1980 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1980 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1981 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1981 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1982 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1982 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1983 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1983 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1984 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1984 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1985 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1985 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1986 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1986 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1987 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1987 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1988 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1988 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1989 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1989 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1990 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1990 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1991 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1991 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1992 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1992 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1993 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1993 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1994 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1994 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1995 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1995 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1996 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1996 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1997 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1997 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1998 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1998 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1999 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1999 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-2000 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-2000 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "restricted-step-custom",
+      "locale": "es",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 568,
+      "controls": 222,
+      "unlabeled": 0,
+      "checks": 15,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "restricted-macro-editor",
+      "locale": "es",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 582,
       "controls": 32,
       "unlabeled": 0,
       "checks": 21,
@@ -3198,8 +5055,8 @@
       "overflow": [],
       "clipped": false,
       "configScroll": 0,
-      "height": 434,
-      "controls": 19,
+      "height": 543,
+      "controls": 13,
       "unlabeled": 0,
       "checks": 18,
       "incomplete": [],
@@ -3214,7 +5071,7 @@
       "clipped": false,
       "configScroll": 0,
       "height": 570,
-      "controls": 29,
+      "controls": 22,
       "unlabeled": 0,
       "checks": 22,
       "incomplete": [
@@ -3223,7 +5080,7 @@
       "review": [
         {
           "rule": "color-contrast",
-          "target": ".speed-title > h2",
+          "target": "h2",
           "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
         },
         {
@@ -3257,7 +5114,7 @@
       "clipped": false,
       "configScroll": 0,
       "height": 580,
-      "controls": 35,
+      "controls": 28,
       "unlabeled": 0,
       "checks": 20,
       "incomplete": [],
@@ -3272,7 +5129,7 @@
       "clipped": false,
       "configScroll": 0,
       "height": 553,
-      "controls": 222,
+      "controls": 215,
       "unlabeled": 0,
       "checks": 23,
       "incomplete": [
@@ -3755,6 +5612,645 @@
       "clipped": false,
       "configScroll": 0,
       "height": 567,
+      "controls": 32,
+      "unlabeled": 0,
+      "checks": 21,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "import-file",
+      "locale": "es",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 275,
+      "controls": 3,
+      "unlabeled": 0,
+      "checks": 11,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "import-rejection",
+      "locale": "es",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 353,
+      "controls": 3,
+      "unlabeled": 0,
+      "checks": 14,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "import-review",
+      "locale": "es",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 642,
+      "controls": 3,
+      "unlabeled": 0,
+      "checks": 13,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "import-done",
+      "locale": "es",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 275,
+      "controls": 1,
+      "unlabeled": 0,
+      "checks": 11,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "restricted-imported-profiles",
+      "locale": "es",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 598,
+      "controls": 14,
+      "unlabeled": 0,
+      "checks": 18,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "restricted-delay-count",
+      "locale": "es",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 593,
+      "controls": 22,
+      "unlabeled": 0,
+      "checks": 22,
+      "incomplete": [
+        "color-contrast"
+      ],
+      "review": [
+        {
+          "rule": "color-contrast",
+          "target": "h2",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "button[data-option=\"cps\"]",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "button[data-option=\"ms\"]",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#speed",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": ".equivalent",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "restricted-target-range",
+      "locale": "es",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 598,
+      "controls": 28,
+      "unlabeled": 0,
+      "checks": 21,
+      "incomplete": [
+        "color-contrast"
+      ],
+      "review": [
+        {
+          "rule": "color-contrast",
+          "target": "#edit-256 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "restricted-sequence-range",
+      "locale": "es",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 568,
+      "controls": 215,
+      "unlabeled": 0,
+      "checks": 23,
+      "incomplete": [
+        "color-contrast"
+      ],
+      "review": [
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1956 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1956 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1957 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1957 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1958 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1958 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1959 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1959 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1960 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1960 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1961 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1961 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1962 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1962 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1963 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1963 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1964 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1964 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1965 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1965 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1966 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1966 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1967 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1967 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1968 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1968 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1969 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1969 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1970 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1970 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1971 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1971 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1972 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1972 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1973 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1973 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1974 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1974 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1975 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1975 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1976 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1976 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1977 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1977 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1978 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1978 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1979 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1979 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1980 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1980 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1981 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1981 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1982 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1982 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1983 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1983 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1984 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1984 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1985 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1985 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1986 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1986 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1987 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1987 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1988 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1988 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1989 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1989 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1990 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1990 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1991 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1991 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1992 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1992 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1993 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1993 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1994 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1994 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1995 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1995 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1996 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1996 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1997 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1997 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1998 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1998 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1999 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1999 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-2000 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-2000 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "restricted-step-custom",
+      "locale": "es",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 568,
+      "controls": 222,
+      "unlabeled": 0,
+      "checks": 15,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "restricted-macro-editor",
+      "locale": "es",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 582,
       "controls": 32,
       "unlabeled": 0,
       "checks": 21,
@@ -3769,8 +6265,8 @@
       "overflow": [],
       "clipped": false,
       "configScroll": 0,
-      "height": 434,
-      "controls": 19,
+      "height": 545,
+      "controls": 14,
       "unlabeled": 0,
       "checks": 18,
       "incomplete": [],
@@ -3785,7 +6281,7 @@
       "clipped": false,
       "configScroll": 0,
       "height": 570,
-      "controls": 29,
+      "controls": 22,
       "unlabeled": 0,
       "checks": 22,
       "incomplete": [
@@ -3794,7 +6290,7 @@
       "review": [
         {
           "rule": "color-contrast",
-          "target": ".speed-title > h2",
+          "target": "h2",
           "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
         },
         {
@@ -3828,7 +6324,7 @@
       "clipped": false,
       "configScroll": 0,
       "height": 580,
-      "controls": 35,
+      "controls": 28,
       "unlabeled": 0,
       "checks": 20,
       "incomplete": [],
@@ -3843,7 +6339,7 @@
       "clipped": false,
       "configScroll": 0,
       "height": 553,
-      "controls": 222,
+      "controls": 215,
       "unlabeled": 0,
       "checks": 23,
       "incomplete": [
@@ -4326,6 +6822,645 @@
       "clipped": false,
       "configScroll": 0,
       "height": 567,
+      "controls": 32,
+      "unlabeled": 0,
+      "checks": 21,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "import-file",
+      "locale": "es",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 275,
+      "controls": 3,
+      "unlabeled": 0,
+      "checks": 11,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "import-rejection",
+      "locale": "es",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 353,
+      "controls": 3,
+      "unlabeled": 0,
+      "checks": 14,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "import-review",
+      "locale": "es",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 642,
+      "controls": 3,
+      "unlabeled": 0,
+      "checks": 13,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "import-done",
+      "locale": "es",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 275,
+      "controls": 1,
+      "unlabeled": 0,
+      "checks": 11,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "restricted-imported-profiles",
+      "locale": "ca",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 583,
+      "controls": 15,
+      "unlabeled": 0,
+      "checks": 19,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "restricted-delay-count",
+      "locale": "ca",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 593,
+      "controls": 22,
+      "unlabeled": 0,
+      "checks": 22,
+      "incomplete": [
+        "color-contrast"
+      ],
+      "review": [
+        {
+          "rule": "color-contrast",
+          "target": "h2",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "button[data-option=\"cps\"]",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "button[data-option=\"ms\"]",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#speed",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": ".equivalent",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "restricted-target-range",
+      "locale": "ca",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 598,
+      "controls": 28,
+      "unlabeled": 0,
+      "checks": 21,
+      "incomplete": [
+        "color-contrast"
+      ],
+      "review": [
+        {
+          "rule": "color-contrast",
+          "target": "#edit-256 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "restricted-sequence-range",
+      "locale": "ca",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 568,
+      "controls": 215,
+      "unlabeled": 0,
+      "checks": 23,
+      "incomplete": [
+        "color-contrast"
+      ],
+      "review": [
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1956 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1956 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1957 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1957 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1958 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1958 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1959 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1959 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1960 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1960 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1961 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1961 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1962 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1962 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1963 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1963 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1964 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1964 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1965 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1965 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1966 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1966 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1967 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1967 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1968 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1968 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1969 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1969 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1970 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1970 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1971 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1971 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1972 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1972 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1973 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1973 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1974 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1974 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1975 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1975 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1976 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1976 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1977 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1977 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1978 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1978 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1979 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1979 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1980 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1980 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1981 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1981 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1982 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1982 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1983 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1983 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1984 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1984 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1985 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1985 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1986 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1986 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1987 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1987 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1988 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1988 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1989 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1989 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1990 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1990 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1991 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1991 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1992 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1992 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1993 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1993 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1994 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1994 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1995 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1995 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1996 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1996 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1997 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1997 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1998 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1998 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1999 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1999 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-2000 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-2000 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "restricted-step-custom",
+      "locale": "ca",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 568,
+      "controls": 222,
+      "unlabeled": 0,
+      "checks": 15,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "restricted-macro-editor",
+      "locale": "ca",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 582,
       "controls": 32,
       "unlabeled": 0,
       "checks": 21,
@@ -4340,10 +7475,10 @@
       "overflow": [],
       "clipped": false,
       "configScroll": 0,
-      "height": 415,
-      "controls": 19,
+      "height": 526,
+      "controls": 15,
       "unlabeled": 0,
-      "checks": 18,
+      "checks": 19,
       "incomplete": [],
       "review": [],
       "violations": []
@@ -4356,7 +7491,7 @@
       "clipped": false,
       "configScroll": 0,
       "height": 570,
-      "controls": 29,
+      "controls": 22,
       "unlabeled": 0,
       "checks": 22,
       "incomplete": [
@@ -4365,7 +7500,7 @@
       "review": [
         {
           "rule": "color-contrast",
-          "target": ".speed-title > h2",
+          "target": "h2",
           "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
         },
         {
@@ -4399,7 +7534,7 @@
       "clipped": false,
       "configScroll": 0,
       "height": 580,
-      "controls": 35,
+      "controls": 28,
       "unlabeled": 0,
       "checks": 20,
       "incomplete": [],
@@ -4414,7 +7549,7 @@
       "clipped": false,
       "configScroll": 0,
       "height": 553,
-      "controls": 222,
+      "controls": 215,
       "unlabeled": 0,
       "checks": 23,
       "incomplete": [
@@ -4897,6 +8032,645 @@
       "clipped": false,
       "configScroll": 0,
       "height": 567,
+      "controls": 32,
+      "unlabeled": 0,
+      "checks": 21,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "import-file",
+      "locale": "ca",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 275,
+      "controls": 3,
+      "unlabeled": 0,
+      "checks": 11,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "import-rejection",
+      "locale": "ca",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 353,
+      "controls": 3,
+      "unlabeled": 0,
+      "checks": 14,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "import-review",
+      "locale": "ca",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 642,
+      "controls": 3,
+      "unlabeled": 0,
+      "checks": 13,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "import-done",
+      "locale": "ca",
+      "theme": "light",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 275,
+      "controls": 1,
+      "unlabeled": 0,
+      "checks": 11,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "restricted-imported-profiles",
+      "locale": "ca",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 583,
+      "controls": 16,
+      "unlabeled": 0,
+      "checks": 19,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "restricted-delay-count",
+      "locale": "ca",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 593,
+      "controls": 22,
+      "unlabeled": 0,
+      "checks": 22,
+      "incomplete": [
+        "color-contrast"
+      ],
+      "review": [
+        {
+          "rule": "color-contrast",
+          "target": "h2",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "button[data-option=\"cps\"]",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "button[data-option=\"ms\"]",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#speed",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": ".equivalent",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "restricted-target-range",
+      "locale": "ca",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 598,
+      "controls": 28,
+      "unlabeled": 0,
+      "checks": 21,
+      "incomplete": [
+        "color-contrast"
+      ],
+      "review": [
+        {
+          "rule": "color-contrast",
+          "target": "#edit-256 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "restricted-sequence-range",
+      "locale": "ca",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 568,
+      "controls": 215,
+      "unlabeled": 0,
+      "checks": 23,
+      "incomplete": [
+        "color-contrast"
+      ],
+      "review": [
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1956 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1956 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1957 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1957 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1958 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1958 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1959 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1959 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1960 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1960 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1961 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1961 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1962 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1962 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1963 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1963 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1964 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1964 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1965 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1965 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1966 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1966 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1967 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1967 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1968 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1968 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1969 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1969 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1970 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1970 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1971 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1971 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1972 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1972 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1973 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1973 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1974 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1974 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1975 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1975 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1976 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1976 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1977 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1977 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1978 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1978 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1979 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1979 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1980 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1980 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1981 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1981 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1982 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1982 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1983 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1983 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1984 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1984 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1985 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1985 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1986 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1986 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1987 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1987 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1988 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1988 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1989 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1989 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1990 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1990 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1991 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1991 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1992 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1992 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1993 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1993 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1994 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1994 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1995 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1995 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1996 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1996 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1997 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1997 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1998 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1998 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1999 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-1999 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-2000 > .entry > b",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        },
+        {
+          "rule": "color-contrast",
+          "target": "#edit-2000 > .entry > small",
+          "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "restricted-step-custom",
+      "locale": "ca",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 568,
+      "controls": 222,
+      "unlabeled": 0,
+      "checks": 15,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "restricted-macro-editor",
+      "locale": "ca",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 582,
       "controls": 32,
       "unlabeled": 0,
       "checks": 21,
@@ -4911,10 +8685,10 @@
       "overflow": [],
       "clipped": false,
       "configScroll": 0,
-      "height": 415,
-      "controls": 19,
+      "height": 526,
+      "controls": 16,
       "unlabeled": 0,
-      "checks": 18,
+      "checks": 19,
       "incomplete": [],
       "review": [],
       "violations": []
@@ -4927,7 +8701,7 @@
       "clipped": false,
       "configScroll": 0,
       "height": 570,
-      "controls": 29,
+      "controls": 22,
       "unlabeled": 0,
       "checks": 22,
       "incomplete": [
@@ -4936,7 +8710,7 @@
       "review": [
         {
           "rule": "color-contrast",
-          "target": ".speed-title > h2",
+          "target": "h2",
           "reason": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
         },
         {
@@ -4970,7 +8744,7 @@
       "clipped": false,
       "configScroll": 0,
       "height": 580,
-      "controls": 35,
+      "controls": 28,
       "unlabeled": 0,
       "checks": 20,
       "incomplete": [],
@@ -4985,7 +8759,7 @@
       "clipped": false,
       "configScroll": 0,
       "height": 553,
-      "controls": 222,
+      "controls": 215,
       "unlabeled": 0,
       "checks": 23,
       "incomplete": [
@@ -5471,6 +9245,66 @@
       "controls": 32,
       "unlabeled": 0,
       "checks": 21,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "import-file",
+      "locale": "ca",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 275,
+      "controls": 3,
+      "unlabeled": 0,
+      "checks": 11,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "import-rejection",
+      "locale": "ca",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 353,
+      "controls": 3,
+      "unlabeled": 0,
+      "checks": 14,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "import-review",
+      "locale": "ca",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 642,
+      "controls": 3,
+      "unlabeled": 0,
+      "checks": 13,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "import-done",
+      "locale": "ca",
+      "theme": "dark",
+      "overflow": [],
+      "clipped": false,
+      "configScroll": 0,
+      "height": 275,
+      "controls": 1,
+      "unlabeled": 0,
+      "checks": 11,
       "incomplete": [],
       "review": [],
       "violations": []

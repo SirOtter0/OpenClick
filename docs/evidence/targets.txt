@@ -1,0 +1,28 @@
+chrome 160.0.8195.19
+✓ fixed document point and live HTML element after window resize, scroll, translation and scaling
+✓ offscreen point produced no clicks
+✓ covered during playback, received ABA, no automatic restart
+✓ hidden during playback, received ABA, no automatic restart
+✓ disabled during playback, received ABA, no automatic restart
+✓ inert during playback, received ABA, no automatic restart
+✓ transparent during playback, received ABA, no automatic restart
+✓ aria-disabled during playback, received ABA, no automatic restart
+✓ removed during playback, received ABA, no automatic restart
+✓ explicit start with the same nodes restored
+Lab-AAB.json chrome 160.0.8195.19
+✓ import, cancelled review and confirmation all sent zero actions
+✓ explicit start, AABAAB with wait in both loops, 4 on A and 2 on B
+firefox 162.0.1
+✓ fixed document point and live HTML element after window resize, scroll, translation and scaling
+✓ offscreen point produced no clicks
+✓ covered during playback, received ABA, no automatic restart
+✓ hidden during playback, received ABA, no automatic restart
+✓ disabled during playback, received ABA, no automatic restart
+✓ inert during playback, received ABA, no automatic restart
+✓ transparent during playback, received ABA, no automatic restart
+✓ aria-disabled during playback, received ABA, no automatic restart
+✓ removed during playback, received ABA, no automatic restart
+✓ explicit start with the same nodes restored
+Lab-AAB.json firefox 162.0.1
+✓ import, cancelled review and confirmation all sent zero actions
+✓ explicit start, AABAAB with wait in both loops, 4 on A and 2 on B

@@ -1,0 +1,6 @@
+chrome 160.0.8195.19
+✓ Manage shortcuts opened chrome://extensions/shortcuts
+✓ Ctrl+Shift+9 shown in the popup, start, pause and resume on A, default Stop retained
+firefox 162.0.1
+✓ Manage shortcuts opened about:addons
+✓ Ctrl+Shift+9 shown in the popup, start, pause and resume on A, default Stop retained

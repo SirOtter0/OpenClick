@@ -1,6 +1,6 @@
 {
-  "tests": 121,
-  "passed": 121,
+  "tests": 138,
+  "passed": 138,
   "failed": 0,
   "pending": 0,
   "files": [
@@ -21,6 +21,10 @@
         },
         {
           "name": "extension coordinator rejects sender ID, wrong view, foreign frame, malformed payload and disconnection",
+          "result": "passed"
+        },
+        {
+          "name": "extension coordinator validates edit identities, rejected continuations and acknowledgements",
           "result": "passed"
         },
         {
@@ -144,8 +148,65 @@
       ]
     },
     {
+      "file": "tests/import.test.ts",
+      "cases": [
+        {
+          "name": "local file review only exposes preferences and rejects unrelated senders, frames and operations",
+          "result": "passed"
+        },
+        {
+          "name": "local file review validates message shape, revision, file byte length and schema again at the writer",
+          "result": "passed"
+        },
+        {
+          "name": "local file review keeps rejection visible, clears stale previews, escapes text and allows choosing a different file",
+          "result": "passed"
+        },
+        {
+          "name": "local file review imports only once after explicit confirmation and gives every element a fresh binding",
+          "result": "passed"
+        },
+        {
+          "name": "local file review rejects stale reviews even when two import tabs approve simultaneously",
+          "result": "passed"
+        },
+        {
+          "name": "local file review keeps newer settings and presents a reload action on conflict",
+          "result": "passed"
+        },
+        {
+          "name": "local file review shows the selected macro loop policy and delay even when the unrelated clicker has a duration",
+          "result": "passed"
+        },
+        {
+          "name": "local file review shows clicker limits, units and the default action before confirmation",
+          "result": "passed"
+        },
+        {
+          "name": "local file review prevents capacity and storage failures from becoming apparent successes",
+          "result": "passed"
+        },
+        {
+          "name": "local file review fails closed if the settings reply cannot be validated",
+          "result": "passed"
+        }
+      ]
+    },
+    {
       "file": "tests/library.test.ts",
       "cases": [
+        {
+          "name": "local profile transactions coalesces only adjacent pending snapshots, preserving intervening reads",
+          "result": "passed"
+        },
+        {
+          "name": "local profile transactions rejects unknown, reused and wrong-base predecessors, including a different writer between edits",
+          "result": "passed"
+        },
+        {
+          "name": "local profile transactions invalidates pending continuations after an import or coordinator restart",
+          "result": "passed"
+        },
         {
           "name": "local profile transactions serializes competing creations then rejects stale revisions without data loss",
           "result": "passed"
@@ -285,7 +346,19 @@
           "result": "passed"
         },
         {
+          "name": "popup, actual coordinator and simulated WebExtension transport hands off the last valid edit even if the popup is disposed while saving a previous one",
+          "result": "passed"
+        },
+        {
+          "name": "popup, actual coordinator and simulated WebExtension transport waits for the last submitted edit before starting playback",
+          "result": "passed"
+        },
+        {
           "name": "popup, actual coordinator and simulated WebExtension transport refuses stale starts and recovers after reloading the library",
+          "result": "passed"
+        },
+        {
+          "name": "popup, actual coordinator and simulated WebExtension transport opens the local review tab from the action and dismisses the Firefox popup",
           "result": "passed"
         },
         {

@@ -1,0 +1,72 @@
+{
+  "format": "OpenClick",
+  "schema": 1,
+  "profile": {
+    "id": "111111111111111111111111",
+    "name": "Click Lab · AAB × 2",
+    "mode": "sequence",
+    "intervalMs": 200,
+    "unit": "cps",
+    "button": "left",
+    "limit": {
+      "kind": "count",
+      "value": 6
+    },
+    "delayMs": 0,
+    "pick": "element",
+    "markers": true,
+    "targets": [
+      {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaa",
+        "spec": {
+          "kind": "element",
+          "ref": "cccccccccccccccccccccccc",
+          "path": [1, 1, 2, 0],
+          "tag": "button",
+          "u": 0.5,
+          "v": 0.5
+        },
+        "button": null,
+        "intervalMs": null
+      },
+      {
+        "id": "bbbbbbbbbbbbbbbbbbbbbbbb",
+        "spec": {
+          "kind": "element",
+          "ref": "dddddddddddddddddddddddd",
+          "path": [1, 1, 2, 1],
+          "tag": "button",
+          "u": 0.5,
+          "v": 0.5
+        },
+        "button": null,
+        "intervalMs": null
+      }
+    ],
+    "sequence": {
+      "steps": [
+        {
+          "kind": "click",
+          "targetId": "aaaaaaaaaaaaaaaaaaaaaaaa",
+          "button": null,
+          "intervalMs": null,
+          "repeat": 2
+        },
+        {
+          "kind": "wait",
+          "ms": 350
+        },
+        {
+          "kind": "click",
+          "targetId": "bbbbbbbbbbbbbbbbbbbbbbbb",
+          "button": null,
+          "intervalMs": null,
+          "repeat": 1
+        }
+      ],
+      "loops": 2
+    },
+    "macros": [],
+    "macroId": null
+  }
+}
