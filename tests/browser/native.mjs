@@ -95,6 +95,7 @@ export function click(d, u, v) {
 export async function setField(d, u, v, text) {
   click(d, u, v);
   key('ctrl+a');
+  key('BackSpace');
   x('type', '--delay', '18', String(text));
   await delay(180);
 }

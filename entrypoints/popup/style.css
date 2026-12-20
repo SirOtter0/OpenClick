@@ -197,6 +197,14 @@ select {
   font-size: 13px;
   font-weight: 520;
 }
+/* A fixed height can leave an empty editor without a caret in Chromium 120.
+   Let its line box, padding and borders make up the same 39 px control. */
+input[type='text'],
+input[type='number'] {
+  height: auto;
+  line-height: 17px;
+  padding-block: 10px;
+}
 input:user-invalid {
   border-color: var(--red);
 }

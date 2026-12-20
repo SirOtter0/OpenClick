@@ -23,6 +23,8 @@ const d = await launch(process.argv[2]);
 const keys = bindings(d);
 const name = async (value) => {
   key('ctrl+a');
+  // Typing over selected text can pass even if an empty field loses its caret.
+  key('BackSpace');
   x('type', '--delay', 25, value);
   key('Return');
   await delay(320);

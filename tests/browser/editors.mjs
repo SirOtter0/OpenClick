@@ -25,16 +25,27 @@ const keys = bindings(d);
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
 const state = () => d.page('lab.state');
 const clear = () => d.page('lab.reset()');
-function read(id) {
+function read(id, region) {
   const file = panel(d, 'editors-' + id);
-  const input = execFileSync('convert', [file, '+repage', '-resize', '200%', 'png:-']);
-  return execFileSync('tesseract', ['stdin', 'stdout', '--psm', '6'], { input, encoding: 'utf8' });
+  const crop = region ? ['-crop', region, '+repage'] : [];
+  const input = execFileSync('convert', [
+    file,
+    '+repage',
+    ...crop,
+    '-resize',
+    region ? '300%' : '200%',
+    'png:-',
+  ]);
+  return execFileSync('tesseract', ['stdin', 'stdout', '--psm', region ? '7' : '6'], {
+    input,
+    encoding: 'utf8',
+  });
 }
 function actionCount(id) {
   // With the full stats panel, OCR can confuse Geist's zero with letters.
   // Read only the numeric Actions cell and verify it both before and after.
   const file = panel(d, 'editors-' + id);
-  const digits = (region, mode) => {
+  const digits = (region, mode, threshold = '75%') => {
     const input = execFileSync('convert', [
       file,
       '+repage',
@@ -44,7 +55,7 @@ function actionCount(id) {
       '-resize',
       '550%',
       '-threshold',
-      '75%',
+      threshold,
       'png:-',
     ]);
     return execFileSync(
@@ -53,7 +64,13 @@ function actionCount(id) {
       { input, encoding: 'utf8' },
     ).trim();
   };
-  return digits('48x27+316+198', '7') || digits('22x23+346+200', '8');
+  // Older Chromium uses a wider, non-overlay scrollbar.
+  return (
+    digits('48x27+316+198', '7') ||
+    digits('22x23+346+200', '8') ||
+    digits('22x26+335+195', '7', '60%') ||
+    digits('22x23+333+195', '8', '60%')
+  );
 }
 async function confirm(id) {
   // The dialog puts keyboard focus on Cancel. Tab accepts the explicit action.
@@ -101,7 +118,7 @@ async function settings() {
   await popup(d);
   await press(d, 189, 543);
   const stats = read('stats');
-  assert.match(stats, /Statistics/i);
+  assert.match(read('stats-header', '205x38+52+10'), /Statistics/i);
   assert.match(stats, /Paused/i);
   assert.equal(actionCount('before-count'), String(first.a));
   // Keyboard activation also checks the scrollable statistics panel.
