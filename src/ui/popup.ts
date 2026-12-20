@@ -1,11 +1,11 @@
 import { browser } from 'wxt/browser';
-import { getActive, getMacro, newLibrary, problem, requireThat } from '../core/model';
+import { getActive, getMacro, newLibrary, problem, requireThat, uid } from '../core/model';
 import type { Library, ErrorCode, Profile, Mode } from '../core/model';
 import { checkLibrary } from '../core/validate';
 import { detect } from '../i18n/page';
 import { translate } from '../i18n/strings';
 import type { Key } from '../i18n/strings';
-import { library, openTab, shortcuts, control, openImporter } from '../platform/browser';
+import { library, saveEdit, openTab, shortcuts, control, openImporter } from '../platform/browser';
 import type { Intent, Status } from '../platform/protocol';
 import { btn, el, group, icon, identify, tool, segmented, hint } from './dom';
 import { clicker, controls, statPanel, patchStats } from './clicker';
@@ -34,7 +34,7 @@ export class Popup {
   private notice: ErrorCode | null = null;
   private saving: Promise<void> | undefined;
   private failedSave = false;
-  private dirty = false;
+  private editId: string | null = null;
   private acting = false;
   private refreshTimer: number | undefined;
   private readonly events = new AbortController();
@@ -190,21 +190,26 @@ export class Popup {
     this.data = await library({ type: 'load' });
   }
   private async persist() {
+    // Send synchronously on each valid edit. The service worker owns the queue
+    // even if the popup disappears before the previous write replies.
+    const id = uid();
+    const after = this.editId;
+    this.editId = id;
     try {
-      while (this.dirty) {
-        this.dirty = false;
-        const saved = await library({ type: 'save', data: structuredClone(this.data) });
-        this.data.revision = saved.revision;
-      }
+      const revision = await saveEdit(this.data, id, after);
+      if (this.editId === id) this.data.revision = revision;
     } catch (e) {
+      if (!this.failedSave) this.showError(problem(e));
       this.failedSave = true;
-      this.showError(problem(e));
     } finally {
-      this.saving = undefined;
+      if (this.editId === id) {
+        this.editId = null;
+        this.saving = undefined;
+      }
     }
   }
   private async flush() {
-    await this.saving;
+    while (this.saving) await this.saving;
     requireThat(!this.failedSave, 'conflict');
   }
 
@@ -224,8 +229,7 @@ export class Popup {
       return false;
     }
     this.notice = null;
-    this.dirty = true;
-    this.saving ??= this.persist();
+    this.saving = this.persist();
     if (redraw) this.draw(true);
     else this.errorText();
     return true;

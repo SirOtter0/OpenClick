@@ -61,8 +61,12 @@ export interface Stamp {
 
 export class LibraryStore {
   private tail: Promise<void> = Promise.resolve();
+  private lastEdit: { id: string; base: number; revision: number } | undefined;
+  private waiting: { change: { data: Library; id: string }; result: Promise<Library> } | undefined;
   constructor(private readonly area: Store) {}
   private serial<T>(work: () => Promise<T>): Promise<T> {
+    // A read, another writer or a capture must see its own place in the queue.
+    this.waiting = undefined;
     const next = this.tail.then(work);
     this.tail = next.then(
       () => {},
@@ -76,6 +80,7 @@ export class LibraryStore {
     requireThat(byteSize(JSON.stringify(next)) <= LIMITS.storeBytes, 'oversize');
     try {
       await this.area.write(next);
+      this.lastEdit = undefined;
     } catch {
       throw new Fault('storage');
     }
@@ -96,12 +101,35 @@ export class LibraryStore {
   read() {
     return this.serial(() => this.load());
   }
-  save(candidate: Library) {
-    return this.serial(async () => {
+  save(data: Library, id = uid(), after: string | null = null) {
+    // Consecutive snapshots from the same popup may replace a waiting one.
+    // Once a write has started its input is immutable. No library is cached
+    // after completion, only the last successful edit's ID and revision pair.
+    const queued = this.waiting;
+    if (queued && after === queued.change.id && data.revision === queued.change.data.revision) {
+      queued.change.data = data;
+      queued.change.id = id;
+      return queued.result;
+    }
+    const change = { data, id };
+    const result = this.serial(async () => {
+      if (this.waiting?.change === change) this.waiting = undefined;
       const current = await this.load();
-      requireThat(current.revision === candidate.revision, 'conflict');
-      return this.write({ ...candidate, revision: current.revision + 1 });
+      const base = change.data.revision;
+      if (after === null) requireThat(current.revision === base, 'conflict');
+      else
+        requireThat(
+          this.lastEdit?.id === after &&
+            this.lastEdit.base === base &&
+            this.lastEdit.revision === current.revision,
+          'conflict',
+        );
+      const saved = await this.write({ ...change.data, revision: current.revision + 1 });
+      this.lastEdit = { id: change.id, base, revision: saved.revision };
+      return saved;
     });
+    this.waiting = { change, result };
+    return result;
   }
   importProfile(revision: number, text: string) {
     return this.serial(async () => {

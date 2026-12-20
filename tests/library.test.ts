@@ -19,6 +19,49 @@ function memory(initial?: unknown) {
 }
 
 describe('local profile transactions', () => {
+  it('coalesces only adjacent pending snapshots, preserving intervening reads', async () => {
+    const base = newLibrary();
+    const { store, writes } = memory(base);
+    const firstId = uid(),
+      secondId = uid(),
+      thirdId = uid();
+    const one = store.save({ ...base, theme: 'dark' }, firstId);
+    const two = store.save({ ...base, theme: 'light' }, secondId, firstId);
+    const snapshot = store.read();
+    const three = store.save({ ...base, language: 'ca' }, thirdId, secondId);
+    expect(await one).toMatchObject({ revision: 1, theme: 'light' });
+    expect(await two).toEqual(await snapshot);
+    expect(await three).toMatchObject({ revision: 2, language: 'ca' });
+    expect(writes()).toBe(2);
+  });
+  it('rejects unknown, reused and wrong-base predecessors, including a different writer between edits', async () => {
+    const base = newLibrary();
+    const { store, writes } = memory(base);
+    const firstId = uid();
+    const first = await store.save({ ...base, theme: 'dark' }, firstId);
+    await expect(store.save(first, uid(), firstId)).rejects.toThrow('conflict');
+    await expect(store.save(base, uid(), uid())).rejects.toThrow('conflict');
+    const nextId = uid();
+    const next = await store.save({ ...base, theme: 'light' }, nextId, firstId);
+    await expect(store.save(base, uid(), firstId)).rejects.toThrow('conflict');
+    const other = await store.save({ ...next, language: 'es' });
+    await expect(store.save({ ...base, language: 'ca' }, uid(), nextId)).rejects.toThrow(
+      'conflict',
+    );
+    expect(await store.read()).toEqual(other);
+    expect(writes()).toBe(3);
+  });
+  it('invalidates pending continuations after an import or coordinator restart', async () => {
+    const base = newLibrary();
+    const { store } = memory(base);
+    const firstId = uid();
+    const first = await store.save({ ...base, theme: 'light' }, firstId);
+    const restarted = memory(first);
+    await expect(restarted.store.save(base, uid(), firstId)).rejects.toThrow('conflict');
+    await store.importProfile(first.revision, encodeProfile(newProfile('Import')));
+    await expect(store.save(base, uid(), firstId)).rejects.toThrow('conflict');
+    expect(getActive(await store.read()).name).toBe('Import');
+  });
   it('serializes competing creations then rejects stale revisions without data loss', async () => {
     const { store, writes } = memory();
     const [first, other] = await Promise.all([store.read(), store.read()]);

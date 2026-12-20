@@ -169,7 +169,7 @@ async function ui(msg: Ui) {
     case 'load':
       return store.read();
     case 'save':
-      return store.save(msg.data);
+      return (await store.save(msg.data, msg.id, msg.after)).revision;
     case 'recover':
       return store.recover();
     case 'control':

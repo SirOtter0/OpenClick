@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, afterEach, describe, it, expect, vi } from 'vitest';
 import { browser, env, reset } from './webextension';
+import { library } from '../src/platform/browser';
 import { coordinate } from '../src/platform/coordinator';
 import { getActive, newTarget, uid } from '../src/core/model';
 import { Popup } from '../src/ui/popup';
@@ -309,6 +310,49 @@ describe('popup, actual coordinator and simulated WebExtension transport', () =>
     expect(saved().macros).toHaveLength(0);
     expect(node('#primary').disabled).toBe(true);
     expect(node('#record').disabled).toBe(false);
+  });
+  it('hands off the last valid edit even if the popup is disposed while saving a previous one', async () => {
+    let release: () => void = () => {
+      throw Error('read pending');
+    };
+    const blocked = new Promise<{ library: typeof env.data }>((resolve) => {
+      release = () => resolve({ library: structuredClone(env.data) });
+    });
+    browser.storage.local.get.mockReturnValueOnce(blocked);
+    app.edit(() => {
+      app.profile.mode = 'macro';
+    });
+    await settle();
+    app.edit(() => {
+      app.profile.mode = 'sequence';
+    });
+    app.edit(() => {
+      app.profile.mode = 'click';
+      app.profile.intervalMs = 25;
+    });
+    app.dispose();
+    // The following load is already queued before the blocked write can finish.
+    const loaded = library({ type: 'load' });
+    release();
+    const latest = await loaded;
+    expect(getActive(latest)).toMatchObject({ mode: 'click', intervalMs: 25 });
+    expect(latest.revision).toBe(2);
+    expect(browser.storage.local.set).toHaveBeenCalledTimes(2);
+    expect(env.frames.some((f) => f.action.op === 'start')).toBe(false);
+  });
+  it('waits for the last submitted edit before starting playback', async () => {
+    app.edit(() => {
+      app.profile.intervalMs = 100;
+    });
+    app.edit(() => {
+      app.profile.intervalMs = 25;
+    });
+    app.act({ op: 'start' });
+    await settle();
+    const runs = env.frames.filter((f) => f.action.op === 'start');
+    expect(runs).toHaveLength(1);
+    expect(runs[0]?.action).toMatchObject({ profile: { intervalMs: 25 } });
+    expect(app.data.revision).toBe(env.data.revision);
   });
   it('refuses stale starts and recovers after reloading the library', async () => {
     env.data.revision++;

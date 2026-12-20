@@ -3,6 +3,7 @@ import { env, reset, message, browser, uiSender } from './webextension';
 import {
   control,
   library,
+  saveEdit,
   openTab,
   report,
   shortcuts,
@@ -69,9 +70,24 @@ describe('extension coordinator', () => {
     browser.runtime.sendMessage.mockRejectedValueOnce(Error('port closed'));
     await expect(openTab()).rejects.toThrow('disconnected');
   });
+  it('validates edit identities, rejected continuations and acknowledgements', async () => {
+    const id = uid();
+    const save = { type: 'save', data: env.data, id, after: null };
+    for (const patch of [{ id: 'bad' }, { after: 1 }, { after: id }, { extra: true }])
+      expect(await message({ channel: 'ui', body: { ...save, ...patch } })).toEqual({
+        ok: false,
+        error: 'invalid',
+      });
+    browser.storage.local.set.mockRejectedValueOnce(Error('quota'));
+    await expect(saveEdit(env.data, id, null)).rejects.toThrow('storage');
+    await expect(saveEdit(env.data, uid(), id)).rejects.toThrow('conflict');
+    expect(env.data.revision).toBe(0);
+    browser.runtime.sendMessage.mockResolvedValueOnce({ ok: true, value: 0 });
+    await expect(saveEdit(env.data, uid(), null)).rejects.toThrow('range');
+  });
   it('does not execute a different revision than the one the user approved', async () => {
     const data = await library({ type: 'load' });
-    await library({ type: 'save', data: { ...data, language: 'es' } });
+    await saveEdit({ ...data, language: 'es' }, uid(), null);
     for (const op of ['start', 'record'] as const)
       await expect(run({ op }, data.revision)).rejects.toThrow('conflict');
     expect(env.frames).toHaveLength(0);

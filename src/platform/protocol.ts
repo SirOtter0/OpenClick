@@ -49,7 +49,7 @@ export function checkTransfer(value: unknown): asserts value is Transfer {
 
 export type Ui =
   | { type: 'open' | 'load' | 'recover' }
-  | { type: 'save'; data: Library }
+  | { type: 'save'; data: Library; id: string; after: string | null }
   | { type: 'control'; tabId: number; documentId: string; revision: number; intent: Intent };
 export type Action =
   | { op: 'status' | 'pause' | 'resume' | 'stop' | 'reset' | 'clear' | 'finish' }
@@ -123,7 +123,10 @@ export function checkUi(value: unknown): asserts value is Ui {
       exact(value, 'type');
       break;
     case 'save':
-      exact(value, 'type data');
+      exact(value, 'type data id after');
+      checkId(value.id);
+      maybeId(value.after);
+      requireThat(value.id !== value.after);
       checkLibrary(value.data);
       break;
     case 'control': {

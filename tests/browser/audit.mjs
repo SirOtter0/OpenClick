@@ -306,6 +306,19 @@ try {
       await finishImport(view);
     }
   }
+  // A large library used to lose the last edit if the document disappeared
+  // before the previous background write replied. Do not pause before reload.
+  for (let i = 0; i < 10; i++) {
+    await tab('macro');
+    await tab('click');
+    await d.main.bringToFront();
+    await page.reload();
+    await page.waitForSelector('#speed');
+    await page.bringToFront();
+    assert.equal(await page.locator('#speed').inputValue(), '125');
+    assert.equal(await page.locator('[data-option="click"]').getAttribute('aria-pressed'), 'true');
+  }
+  console.log('✓ latest mode and rate survived ten immediate reloads with seven large imports');
   assert.equal(await d.page('lab.state.times.length'), 0, 'import and editing never dispatch');
   console.log('✓ rejected corrupt, malformed UTF-8, future and oversized files, edited step 2000');
   assert.equal(tests.length, 186);

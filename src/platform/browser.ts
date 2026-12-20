@@ -20,12 +20,16 @@ async function request(
 export async function report(body: Report) {
   requireThat((await request('report', body)) === null);
 }
-export async function library(
-  requestData: { type: 'load' | 'recover' } | { type: 'save'; data: Library },
-) {
+export async function library(requestData: { type: 'load' | 'recover' }) {
   const value = await request('ui', requestData);
   checkLibrary(value);
   return value;
+}
+export async function saveEdit(data: Library, id: string, after: string | null) {
+  const base = data.revision;
+  const revision = await request('ui', { type: 'save', data, id, after });
+  range(revision, base + 1, Number.MAX_SAFE_INTEGER - 1, true);
+  return revision;
 }
 export async function openTab() {
   const view = await request('ui', { type: 'open' });
