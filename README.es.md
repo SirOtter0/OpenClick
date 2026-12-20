@@ -21,6 +21,8 @@ OpenClick es una extensión gratuita para automatizar clics en Chromium y Firefo
 
 La [guía de instalación](docs/INSTALLATION.md) explica cómo verificar los archivos. Con el código fuente extraído, ejecuta `node tests/browser/server.mjs` para abrir el [laboratorio local](http://127.0.0.1:4173/). Prueba los objetivos A y B antes de usar otras páginas.
 
+Para probar una secuencia en ese laboratorio, pon los contadores a cero. Abre **Perfiles → Importar JSON** y elige [el perfil de ejemplo](docs/examples/Lab-AAB.json) en la nueva pestaña. Revisa los ajustes, pulsa **Importar y seleccionar** y cierra esa pestaña. Abre OpenClick de nuevo en el laboratorio. Pulsa **Iniciar** y confirma solo si los marcadores señalan A y B. Pulsa **Iniciar** de nuevo. La secuencia se detiene después de cuatro eventos en A y dos en B.
+
 ## Funciones
 
 | Área         | Qué puedes hacer                                                                                                                          |
@@ -46,7 +48,7 @@ Consulta las asignaciones reales en **Ajustes → Atajos de teclado**. El navega
 
 **Úsalo solo donde tengas autorización.** Los eventos son sintéticos. Una página puede ignorarlos o ejecutar acciones reales al recibirlos. Si cambia el diseño, un punto fijo puede coincidir con otro control. Cuando se pierde la referencia a un elemento guardado, revisa los marcadores, confirma y pulsa Iniciar de nuevo. Hay restricciones en páginas internas, marcos y Shadow DOM.
 
-El intervalo mínimo es de 1 ms. Solicitar 1.000 CPS no garantiza recibirlos. Consulta los [resultados medidos](docs/PERFORMANCE.md). Las pruebas reales se hicieron en Linux con Chrome for Testing 160.0.8195.19 y Firefox 162.0.1. Queda pendiente la comprobación nativa en Windows y macOS.
+El intervalo mínimo es de 1 ms. Solicitar 1.000 CPS no garantiza recibirlos. Consulta los [resultados medidos](docs/PERFORMANCE.md). Las [pruebas de instalación en Linux](docs/TEST_REPORT.md) cubren Chrome for Testing 120.0.6099.109 y 160.0.8195.19, y Firefox 142.0 y 162.0.1. Las mediciones de rendimiento corresponden a las dos versiones más recientes de este grupo. Queda pendiente la comprobación nativa en Windows y macOS.
 
 ## Compilar
 
@@ -61,6 +63,6 @@ pnpm package
 
 Las carpetas de carga son `.output/chrome-mv3/` y `.output/firefox-mv3/`. Los paquetes, el inventario y los hashes se generan en `dist/`. Los únicos permisos son activeTab, scripting y storage. OpenClick guarda los perfiles en el dispositivo y no envía datos al desarrollador.
 
-[Guía de uso](docs/USER_GUIDE.md) · [Privacidad](PRIVACY.md) · [Limitaciones](docs/KNOWN_ISSUES.md) · [Pruebas](docs/TEST_REPORT.md) · [Seguridad](SECURITY.md) · [Contribuir](CONTRIBUTING.md) · [Licencia MIT](LICENSE)
+[Guía de uso](docs/USER_GUIDE.md) · [Privacidad](PRIVACY.md) · [Limitaciones](docs/KNOWN_ISSUES.md) · [Pruebas](docs/TEST_REPORT.md) · [Matriz de verificación](docs/MATRIZ.es.md) · [Seguridad](SECURITY.md) · [Contribuir](CONTRIBUTING.md) · [Licencia MIT](LICENSE)
 
 La documentación técnica principal está en inglés.

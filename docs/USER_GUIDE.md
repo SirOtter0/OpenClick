@@ -47,7 +47,7 @@ A saved element stores its local tag, structural child indexes and relative loca
 4. Select a row to edit it, use the arrows to move it, or use its trash button to remove it. In a long track use **Show items** to jump to any group of 50 steps. Select **Once**, **Set loops** or **Until stopped**. A track needs at least one click to start. The Clicker count and duration limits belong only to Clicker.
 5. Use Start, Pause, Resume and Stop as usual. The current position and completed loops appear in Statistics.
 
-For a concrete lab check, add a click on A repeated twice, a 350 ms wait, then a click on B. Set two loops. The expected order is **A A B A A B**. B occurs after the 350 ms gap, with no extra A interval added before B.
+To reproduce the [lab example](INSTALLATION.md#try-a-complete-sequence) by hand, add a click on A repeated twice, a 350 ms wait, then a click on B. Set two loops. The expected order is **A A B A A B**. B occurs after the 350 ms gap, with no extra A interval added before B.
 
 ## Mouse macros
 
@@ -63,7 +63,9 @@ Choose **Macros → Record**, or the recording icon next to an existing macro. T
 
 Open **Profiles** from the header or Settings. Create, rename, duplicate or select a profile. The selected profile is marked. **Reset profile** restores its defaults and removes its targets, sequence and macros while preserving its name. Deleting a profile selects another one. The final profile cannot be deleted. Back up profiles first.
 
-**Export JSON** downloads one profile, including its clicker settings, targets, sequence and macros. **Import JSON** validates a UTF-8 OpenClick schema-1 file, creates a new profile and activates it. Import never starts a session. Files with unknown fields, invalid ranges, missing references, invalid names or incompatible versions are rejected. Give imported actions the same review as manually configured actions.
+**Export JSON** downloads one profile, including its clicker settings, targets, sequence and macros. **Import JSON** opens a local extension tab. Select **Choose file** to read a UTF-8 OpenClick schema-1 file. Review the name, active mode, targets, limits and settings. Click **Import and select** to save a new profile and activate it. **Choose another** discards the preview. **Cancel** or closing the tab before approval leaves the library unchanged. If a different window edited the library, reload the review tab and select the file again. Close the tab and reopen OpenClick on the intended page. Import never starts a session.
+
+The preview shows the active mode and its settings. Clicker uses its click count or duration. Sequences and macros use their own loop counts, even when Clicker has a limit. Each target and click step can override the default click type and interval. Check the full program before starting. Files with unknown fields, invalid ranges, missing references, invalid names or incompatible versions are rejected. Give imported actions the same review as manually configured actions.
 
 Settings are stored locally. Language and theme apply to the entire library. **System** chooses English, Spanish or Catalan from the browser language, with English as the fallback, and uses the system color scheme. You can override either separately. **Help & privacy** includes usage guidance and version information. Use Tab, Shift+Tab, Enter, Space and native select keys for the popup. Selecting a physical page point and recording physical clicks require pointer input.
 
@@ -79,7 +81,7 @@ Changes from different popups have revision checks. If another window changed th
 | Select the primary profile target | Ctrl+Shift+7     | Ctrl+Shift+7    |
 | Stop on the focused web page      | Esc              | Esc             |
 
-Open **Settings → Keyboard shortcuts** for actual assignments and the browser configuration button. Chromium uses `chrome://extensions/shortcuts`. In Firefox use the extensions manager gear and **Manage Extension Shortcuts**. Browser versions, keyboard layouts, OS reservations and other extensions can leave a command unassigned. On macOS Alt corresponds to Option and the browser can map Ctrl to Command. Check the displayed assignment. Commands are scoped to the browser. The picker shortcut edits the first main target. To change a recorded macro's targets, use its own editor.
+Open **Settings → Keyboard shortcuts** for actual assignments and the browser configuration button. Chromium uses `chrome://extensions/shortcuts`. In Firefox you can also use the extensions manager gear and **Manage Extension Shortcuts**. If the Firefox action stays above the settings tab, click an empty part of the tab to dismiss it. Reopen the action after editing to see the new keys. Browser versions, keyboard layouts, OS reservations and other extensions can leave a command unassigned. On macOS Alt corresponds to Option and the browser can map Ctrl to Command. Check the displayed assignment. Commands are scoped to the browser. The picker shortcut edits the first main target. To change a recorded macro's targets, use its own editor.
 
 ## Read the statistics
 

@@ -20,14 +20,14 @@ No unresolved critical or high issue is known from the reviewed scope. This file
 - Keyboard commands are browser-scoped. OS shortcuts, menu focus and other extensions can reserve keys. Check actual bindings. Escape in a menu or dialog may close that UI first.
 - Only saved profiles and preferences persist. A concurrent library edit can invalidate a pending capture or popup write. OpenClick rejects the stale write, so coordinate profile editing across windows.
 - Macros capture eligible clicks and gaps only. Timing is rounded to milliseconds. The recorder excludes ordinary form surfaces, but a custom widget may resemble a generic element. Never record sensitive workflows.
-- The extension may be destroyed without a final script callback. On Firefox uninstall an inert host can remain in the document until navigation. Its visual layer expires after roughly 2.8 seconds under normal scheduling. Native tests confirmed that no additional actions were delivered and no stale control accepted pointer input.
+- The extension may be destroyed without a final script callback. When the extension is disabled or removed, Firefox can leave an inert element in the document until navigation. Its visual layer expires after roughly 2.8 seconds under normal scheduling. The [disable and re-enable test](evidence/disable.txt) confirmed a stable count, no pointer interception by the old element, explicit restart and successful removal of the new controls on the first Escape.
 - Profiles and exports are local and unencrypted. Removing or moving a development installation may alter its storage. Export profiles before reinstalling.
 
 ## Verification scope
 
-- Installed and tested on Debian Linux x86-64 using Chrome for Testing 160.0.8195.19 and Firefox 162.0.1. Windows and macOS, other Chromium derivatives, browser minimum versions, mobile browsers, alternative keyboard layouts and HiDPI display combinations were not exercised natively.
-- The Chromium worker was observed terminating during playback. Firefox continued through a 36-second idle period and responded to a command. Its exact event-page unload time was not observed.
-- Runtime reload and temporary extension removal exercise context invalidation. An update through a signed store, an enterprise-managed install and a permanent Firefox install remain untested.
+- Tested on Debian Linux x86-64 using Chrome for Testing 160.0.8195.19 and Firefox 162.0.1. Separate [compatibility checks](TEST_REPORT.md) cover Chrome for Testing 120.0.6099.109 and Firefox 142.0. Windows, macOS, other Chromium derivatives, mobile browsers, alternative keyboard layouts and HiDPI display combinations were not exercised natively.
+- The Chromium worker was observed terminating during playback. Firefox's own [status display](evidence/background.txt) showed the background script stopped during playback and running again after Stop. The check sampled states and did not measure the exact moment the script unloaded.
+- Runtime reload, temporary extension removal and disabling during playback exercise context invalidation. The [Chromium restart check](evidence/restart.txt) preserves the profile and requires a new start. An update through a signed store, an enterprise-managed install and a permanent Firefox install remain untested.
 - The verified popup width is 394 CSS pixels. Long settings and tracks scroll. Screens smaller than that or unusual browser scaling may require additional review. Automated accessibility scans and visual review do not establish full screen-reader or accessibility certification.
 - Browser performance was sampled on one host. The five-minute runs are bounded observations. Whole-browser RSS includes shared mappings, the fixture's arrays and unrelated browser services.
 

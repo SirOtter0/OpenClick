@@ -139,3 +139,27 @@ The expanded UI review detected overflowing long names in the file preview and e
 The same rapid-change experiment now restored Clicker in ten of ten runs with six large imports. The background owns pending snapshots. Same-chain changes can replace an unstarted write and the reply contains only the revision. The edits of an unrelated window cannot take over a pending chain. The focused 38 tests passed, including disposal while storage is blocked, load ordering, latest-edit playback, stale continuations, failed writes and malformed acknowledgements.
 
 The installed Chromium checks passed 186 combinations of 31 views, three locales and two themes. That covers six large editor states both with and without a page warning, plus all four file review states. 3,382 passing rule results, no flagged violations, no measured overflow and no missing labels. The 60 incomplete contrast cases are addressed separately by the palette checks. A preview now shows the actual loop policy of a sequence or macro and only shows the clicker limit in clicker mode. Added the immediate-reload regression directly to the installed suite for the final run.
+
+## December 20 · Packaged regression pass
+
+The [software revision](https://github.com/SirOtter0/OpenClick/commit/5ab4be5d887476851020dfaa34a8cce44077d8be) passed the frozen installation, registry audit, strict verification, 138 tests, build inspection and offline rebuild. Checked the [successful private workflow](https://github.com/SirOtter0/OpenClick/actions/runs/50564820205), its original and rebuilt digests and the downloaded artifact. The four outputs and SHA256SUMS matched byte for byte.
+
+Both the [primary installations](evidence/native.txt) and the [minimum versions](evidence/native-minimum.txt) completed their 12 groups. The separate Chromium accessibility and layout run passed all 186 states and ten consecutive immediate reloads with seven large imports. The geometry tests and the included [lab example](examples/Lab-AAB.json) passed on both primary browsers. File checks covered six invalid inputs and the last editor step on both browsers.
+
+The Firefox automation protocol restricts direct evaluation inside extension pages. Read the built-in status indicator from a visible second window instead. The [primary](evidence/background.txt) and [minimum](evidence/background-minimum.txt) Firefox installations showed the background stopped while the receiver continued to count. The Stop command woke it. The first attempt on 142 read a different row. Adjusted the capture location for this version and repeated the same assertions. Chromium kept the profile and stayed idle after a full process restart.
+
+Both [disable and re-enable checks](evidence/disable.txt) passed. The first Firefox check confused an inert node left after disabling with the replacement toolbar. Verified pointer hit testing on the original node, a distinct active replacement, removal of the replacement on the first Escape and a stable receiver after shutdown. The original host can remain until navigation.
+
+## December 20 · Additional installed coverage
+
+All four versions passed the [native file](evidence/files.txt) and [minimum version](evidence/files-minimum.txt) cases. Across the four profiles the native pickers rejected 24 invalid inputs and the last step of a 2,000-step list replayed BBB four times. Both primary installations also passed [mixed-button sequence and wait](evidence/sequence.txt), [remapped command](evidence/shortcuts.txt) and [two-tab conflict](evidence/conflict.txt) checks.
+
+The original full-panel shortcut OCR confused plus signs and small letters. Reading the exact keycap and then using the new assignment verified the setting. The Firefox Linux test selected the visible review tab when Ctrl+2 did not change tabs. The first Chromium capture could not locate a still-opening action. Running the unchanged capture group by itself completed all six views. Refreshed all 12 installed screenshots and the three localized action panels.
+
+## December 20 · Final measured packages
+
+Kept the software revision fixed for the full [performance study](PERFORMANCE.md). The installed packages completed 70 visible trials, 48 scenario trials and two five-minute runs. The receiver counted 235,495 logical actions and observed none after Escape. The longest interval from key delivery to removal of the controls was 2.1 ms. At 1,000 requested CPS, visible medians were 541.805 in Chromium and 597.209 in Firefox.
+
+The [independent readback](evidence/tables.md) covered all 192 timing series including 72 timer-only comparisons, verified the package fingerprints and reproduced the tables. The verification tools now check the installed records, localized screenshots, sample profile, test names, coverage totals, accessible names and measured color pairs. The [release checklist](RELEASE_CHECKLIST.md) distinguishes the tested builds from the final handoff revision. The Spanish report delivered with the archives records the final commit, private workflow and downloaded artifact comparison.
+
+The private engineering phases are complete. Windows and macOS native checks, assistive technology coverage, owner review and store signing are outside the verified Linux installations. See the [desktop worksheet](DESKTOP_CHECKS.md) and [remaining limits](KNOWN_ISSUES.md). No account enrollment, payment, submission, release or visibility change was performed.

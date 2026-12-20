@@ -21,6 +21,8 @@ OpenClick és una extensió gratuïta per automatitzar clics al Chromium i al Fi
 
 Consulta la [guia d’instal·lació](docs/INSTALLATION.md) per verificar els fitxers. Amb el codi font extret, executa `node tests/browser/server.mjs` per obrir el [laboratori local](http://127.0.0.1:4173/). Prova els objectius A i B abans de fer servir altres pàgines.
 
+Per provar una seqüència en aquest laboratori, posa els comptadors a zero. Obre **Perfils → Importa JSON** i tria [el perfil d’exemple](docs/examples/Lab-AAB.json) a la pestanya nova. Revisa la configuració, prem **Importa i selecciona** i tanca aquesta pestanya. Torna a obrir l’OpenClick al laboratori. Prem **Inicia** i confirma només si els marcadors assenyalen A i B. Torna a prémer **Inicia**. La seqüència s’atura després de quatre esdeveniments a A i dos a B.
+
 ## Funcions
 
 | Àrea          | Què pots fer                                                                                                                           |
@@ -46,7 +48,7 @@ Consulta les assignacions reals a **Ajustos → Dreceres de teclat**. El navegad
 
 **Fes-ho servir només on tinguis autorització.** Els esdeveniments són sintètics. Una pàgina pot ignorar-los o executar accions reals quan els rep. Si canvia la disposició de la pàgina, un punt fix pot coincidir amb un altre control. Si es perd la referència a un element desat, revisa els marcadors, confirma’ls i torna a prémer Inicia. Hi ha restriccions a les pàgines internes, als marcs i al Shadow DOM.
 
-L’interval mínim és d’1 ms. Demanar 1.000 CPS no garanteix que la pàgina els rebi. Consulta els [resultats mesurats](docs/PERFORMANCE.md). Les proves reals s’han fet en Linux amb Chrome for Testing 160.0.8195.19 i Firefox 162.0.1. Queda pendent la comprovació nativa al Windows i al macOS.
+L’interval mínim és d’1 ms. Demanar 1.000 CPS no garanteix que la pàgina els rebi. Consulta els [resultats mesurats](docs/PERFORMANCE.md). Les [proves d’instal·lació al Linux](docs/TEST_REPORT.md) cobreixen Chrome for Testing 120.0.6099.109 i 160.0.8195.19, i Firefox 142.0 i 162.0.1. Les mesures de rendiment corresponen a les dues versions més recents d’aquest grup. Queda pendent la comprovació nativa al Windows i al macOS.
 
 ## Compilació
 
@@ -61,6 +63,6 @@ pnpm package
 
 Les carpetes per carregar l’extensió són `.output/chrome-mv3/` i `.output/firefox-mv3/`. Els paquets, l’inventari i les sumes de verificació es generen a `dist/`. Els únics permisos són activeTab, scripting i storage. OpenClick desa els perfils al dispositiu i no envia dades al desenvolupador.
 
-[Guia d’ús](docs/USER_GUIDE.md) · [Privadesa](PRIVACY.md) · [Limitacions](docs/KNOWN_ISSUES.md) · [Proves](docs/TEST_REPORT.md) · [Seguretat](SECURITY.md) · [Contribucions](CONTRIBUTING.md) · [Llicència MIT](LICENSE)
+[Guia d’ús](docs/USER_GUIDE.md) · [Privadesa](PRIVACY.md) · [Limitacions](docs/KNOWN_ISSUES.md) · [Proves](docs/TEST_REPORT.md) · [Matriu de verificació en castellà](docs/MATRIZ.es.md) · [Seguretat](SECURITY.md) · [Contribucions](CONTRIBUTING.md) · [Llicència MIT](LICENSE)
 
 La documentació tècnica principal està en anglès.

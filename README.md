@@ -21,6 +21,8 @@ OpenClick is a free, local mouse automation extension for desktop Chromium and F
 
 See [installation and checksums](docs/INSTALLATION.md) for all platforms. With an extracted source copy, run `node tests/browser/server.mjs` to try the [local click lab](http://127.0.0.1:4173/).
 
+To try a sequence in that lab, reset its counters. Open **Profiles → Import JSON**. Choose the [example profile](docs/examples/Lab-AAB.json) in the new tab. Review the settings, click **Import and select** and close the tab. Reopen OpenClick on the lab. Select **Start** to review the two markers. Confirm only if they point to A and B. Press **Start** again. The sequence stops after four events on A and two on B.
+
 ## What you can configure
 
 | Area       | Controls                                                                                                        |
@@ -35,7 +37,7 @@ See [installation and checksums](docs/INSTALLATION.md) for all platforms. With a
 
 **Use only where authorized.** Browser events are synthetic. Pages may ignore them or perform real actions in response. A point can hit different content after reflow. Saved elements needing a new binding require visual confirmation and another Start. The extension cannot control browser chrome, the operating system, inaccessible frames or protected pages.
 
-The minimum interval is 1 ms. At 1,000 requested CPS, delivery depends on the browser and page. Read the [measured rates, distributions and resource costs](docs/PERFORMANCE.md). The installed-browser evidence covers Linux, Chrome for Testing 160.0.8195.19 and Firefox 162.0.1. Native Windows and macOS verification is pending.
+The minimum interval is 1 ms. At 1,000 requested CPS, delivery depends on the browser and page. Read the [measured rates, distributions and resource costs](docs/PERFORMANCE.md). The [Linux installation tests](docs/TEST_REPORT.md) cover Chrome for Testing 120.0.6099.109 and 160.0.8195.19, and Firefox 142.0 and 162.0.1. The performance study uses the newer pair. Native Windows and macOS verification is pending.
 
 ## Build from source
 
@@ -54,6 +56,6 @@ The two loadable directories are `.output/chrome-mv3/` and `.output/firefox-mv3/
 
 - [User guide](docs/USER_GUIDE.md) · [Known limits](docs/KNOWN_ISSUES.md) · [Privacy](PRIVACY.md)
 - [Architecture](docs/ARCHITECTURE.md) · [Decisions](docs/DECISIONS.md) · [Security review](docs/SECURITY.md) · [Report a problem privately](SECURITY.md)
-- [Test report](docs/TEST_REPORT.md) · [Release gates](docs/RELEASE_CHECKLIST.md) · [Store kit](docs/STORES.md)
+- [Test report](docs/TEST_REPORT.md) · [Feature matrix in Spanish](docs/MATRIZ.es.md) · [Release gates](docs/RELEASE_CHECKLIST.md) · [Store kit](docs/STORES.md)
 - [Roadmap](docs/ROADMAP.md) · [Progress](docs/PROGRESS.md) · [Changelog](CHANGELOG.md)
 - [Contributing](CONTRIBUTING.md) · [Reviewer build](SOURCE.md) · [Third-party notices](THIRD_PARTY.md) · [MIT license](LICENSE)

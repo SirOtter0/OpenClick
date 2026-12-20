@@ -15,4 +15,16 @@ Target a free, offline, MIT-licensed extension for Chromium and Firefox on Windo
 | 8. Audit             | Review trust boundaries, races, lifecycle, resources, dependencies, UX and architecture independently from implementation                                                         | Classified findings, fixes, tests after fixes and second pass                                                                      |
 | 9. Distribution      | Verify official store guidance, localize readmes, finish installation, privacy, contribution and release documents, package and hash archives, inventory licenses                 | Inspect extracted artifacts, compare rebuilds, verify private remote and CI, Spanish report, complete matrix and explicit GO/NO-GO |
 
-No store submission, payments or public release. Keep version 1.0.0-rc.1 while a required check is blocked. A passing build alone never closes a browser test.
+## Status on the 1.0.0 software revision
+
+| Scope | Status and evidence                                                                                                                                                                                                           |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0–5   | Implemented. [Architecture](ARCHITECTURE.md), [decisions](DECISIONS.md), [user guide](USER_GUIDE.md), [138 test cases](evidence/vitest.json) and [coverage](evidence/coverage.json).                                          |
+| 6     | Timer comparisons, tuning and repeated trials. [Measurement conditions](PERFORMANCE.md) and [independently validated tables](evidence/tables.md).                                                                             |
+| 7     | Installed tests on both supported browser families under Linux. See the [verification record](TEST_REPORT.md) for lower version checks and [feature matrix](MATRIZ.es.md) for the scope of each claim.                        |
+| 8     | Two-pass [security and lifecycle review](SECURITY.md), UI and keyboard checks, dependency audit and regression tests completed. [Known limits](KNOWN_ISSUES.md) remain explicit.                                              |
+| 9     | Private build, packaging and reproducibility workflow implemented. [Release gates](RELEASE_CHECKLIST.md), [store kit](STORES.md), [installation guide](INSTALLATION.md) and owner handoff document the distribution boundary. |
+
+The [delivery log](PROGRESS.md) retains the development history. Verify the last evidence commit against remote main and its own CI result in the private handoff. A failed gate keeps the build a candidate.
+
+Future work requires separate evidence. Use the [desktop verification sheet](DESKTOP_CHECKS.md) for Windows, macOS, alternative keyboard layouts, scaling and screen readers. Signing, store enrollment, payments, publication and changes to repository visibility are outside this plan.

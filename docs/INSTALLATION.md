@@ -26,7 +26,7 @@ Keep the files together. Run the command in their directory and compare against 
 
 ## Chromium
 
-1. Extract the Chromium ZIP. Find the directory containing **manifest.json**, **engine.js** and **popup.html** directly inside it. Keep this directory in place.
+1. Extract the Chromium ZIP. Find the directory containing **manifest.json**, **engine.js**, **popup.html** and **import.html** directly inside it. Keep this directory in place.
 2. Open `chrome://extensions/` or the browser's extension manager, such as `edge://extensions/`. Turn on **Developer mode** for manual loading. A managed browser can prohibit this.
 3. Choose **Load unpacked** and select that directory. From a repository build you can select `.output/chrome-mv3/` directly.
 4. Pin OpenClick from the extensions menu if desired. Visit an ordinary page you control and open the action. Pinning is optional.
@@ -55,6 +55,17 @@ Open [the loopback lab](http://127.0.0.1:4173/) in the same machine and browser.
 2. Reopen the action. Set **10 CPS**, choose the count limit and enter **7**. Start. The lab should report seven events on A and zero on B. The popup may close and reopen without restarting the run.
 3. Set **Until stopped** and start again. On the page press **Esc**. Verify that the counter stops increasing. Also try the page's **Stop** button and the browser stop command.
 4. If the toolbar covers a target, use its **↕** button to move it. See [the user guide](USER_GUIDE.md) for multiple targets, sequence timing, recording, controls, messages and data backup.
+
+## Try a complete sequence
+
+The [Click Lab example](examples/Lab-AAB.json) is in the repository and in the full owner handoff under `proyecto/docs/examples/`. The standalone source ZIP contains the build inputs and the fixture. The example is a separate documentation file.
+
+1. In the lab, select **Reset**. Leave **Target A** and **Target B** visible, enabled and uncovered. Open **Profiles → Import JSON** and select **Choose file** in the new tab. Choose **Lab-AAB.json**. Check **Click Lab · AAB × 2**, two targets and two loops. Select **Import and select**, then **Close**. OpenClick creates a new local profile. No events are sent.
+2. Reopen OpenClick on the lab and select **Start** once. Check that the numbered markers are on A and B in that order. If either is wrong, press **Esc**. Select **Confirm** to accept the correct markers. Both counters should still be zero.
+3. Start again. OpenClick sends two clicks to A, waits 350 ms, then sends one to B. It repeats that cycle once. At the end A should show **4** and B **2**. Pressing Esc early stops the sequence.
+4. To return to your original settings, open **Profiles** and select your previous profile. You can delete the example separately. Use the example only on the local lab.
+
+See [the desktop test sheet](DESKTOP_CHECKS.md) for additional keyboard, accessibility and lifecycle checks.
 
 ## Build and develop
 
