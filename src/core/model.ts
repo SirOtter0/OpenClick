@@ -91,6 +91,13 @@ export interface Library {
   language: Locale | 'auto';
 }
 
+export function fixedPoint(profile: Profile): Point | undefined {
+  const spec = profile.targets[0]?.spec;
+  return profile.mode === 'click' && profile.targets.length === 1 && spec?.kind === 'point'
+    ? spec
+    : undefined;
+}
+
 export function uid(): string {
   return Array.from(crypto.getRandomValues(new Uint8Array(12)), (n) =>
     n.toString(16).padStart(2, '0'),

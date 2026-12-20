@@ -21,7 +21,8 @@ type Modal = {
   action?: string;
   danger?: boolean;
 };
-const stateKey = (s: Status | null) => [s?.stats.state, s?.tool, s?.issue].join('-');
+const stateKey = (s: Status | null) =>
+  [s?.stats.state, s?.tool, s?.issue, s?.backgroundId].join('-');
 
 export class Popup {
   data: Library = newLibrary();
@@ -40,6 +41,7 @@ export class Popup {
   private readonly events = new AbortController();
   private epoch = 0;
   private loaded = false;
+  private remoteId: string | null = null;
   private readonly box = el('dialog');
   private readonly alert = el('div', 'alert');
   private readonly message = el('span');
@@ -107,12 +109,16 @@ export class Popup {
   async start() {
     try {
       const [data, view, keys] = await Promise.all([
-        library({ type: 'load' }),
+        library({ type: 'load' }).catch((error: unknown) => problem(error)),
         openTab(),
         shortcuts().catch(() => []),
       ]);
-      this.data = data;
+      // A damaged library must not remove access to a live remote stop.
+      if (typeof data === 'string') {
+        if (!view.remote) return this.recovery(data);
+      } else this.data = data;
       this.status = view.status;
+      this.remoteId = view.remote ? (view.status?.backgroundId ?? null) : null;
       this.tab = view.tabId;
       this.loadIssue = view.issue;
       this.keys = keys;
@@ -155,6 +161,7 @@ export class Popup {
   private async poll() {
     const status = this.status;
     if (!status || this.loadIssue) return;
+    if (this.remoteId && this.remoteId !== status.backgroundId) return;
     const epoch = this.epoch;
     try {
       if (!this.acting && !this.box.open) {
@@ -273,7 +280,8 @@ export class Popup {
 
   act(intent: Intent) {
     if (intent.op !== 'stop' && this.acting) return;
-    if (intent.op === 'start' && this.invalid()) return;
+    if (this.remoteId && intent.op !== 'stop') return;
+    if ((intent.op === 'start' || intent.op === 'background') && this.invalid()) return;
     const run = async () => {
       const before = this.status;
       if (!before) {
@@ -286,7 +294,12 @@ export class Popup {
       try {
         if (!['stop', 'pause', 'reset'].includes(intent.op)) await this.flush();
         if (epoch !== this.epoch) return;
-        const result = await control(this.tab, before.documentId, this.data.revision, intent);
+        const result = await control(
+          this.tab,
+          before.documentId,
+          this.data.revision,
+          this.remoteId ? { op: 'stopBackground', runId: this.remoteId } : intent,
+        );
         if (epoch !== this.epoch) return;
         this.status = result;
         if (intent.op === 'pick' || intent.op === 'record' || result.tool === 'review') {
@@ -321,10 +334,12 @@ export class Popup {
       el('h1', '', this.screen === 'main' ? 'OpenClick' : t(this.screen)),
     );
     if (this.loaded) {
-      const key = this.statusKey;
+      const key =
+        this.remoteId && this.remoteId !== this.status?.backgroundId ? 'IDLE' : this.statusKey;
       const badge = el('span', 'state ' + key, el('i'), t(key));
       badge.setAttribute('role', 'status');
       header.append(badge);
+      if (this.remoteId) return header;
       if (onMain) {
         header.append(
           el(
@@ -419,6 +434,45 @@ export class Popup {
     return el('div', 'main', tabs, el('div', 'configuration', content), controls(this));
   }
 
+  confirmBackground() {
+    if (this.busy || this.acting || this.invalid()) return;
+    const t = this.t;
+    const shortcut = this.keys.find((k) => k.name === 'stop')?.shortcut;
+    this.modal({
+      title: t('backgroundTitle'),
+      body: el(
+        'div',
+        'stack',
+        el('p', '', t('backgroundHelp')),
+        el('p', '', t('backgroundStop')),
+        shortcut && group(icon('keys'), el('kbd', '', shortcut), t('stop')),
+      ),
+      action: t('start'),
+      submit: () => this.act({ op: 'background' }),
+    });
+  }
+
+  private remote() {
+    const t = this.t;
+    const running = this.status?.backgroundId === this.remoteId && !this.loadIssue;
+    const cell = (key: 'actions' | 'effective' | 'elapsed') =>
+      el('span', 'metric', el('span', '', t(key)), identify('stat-' + key, el('b')));
+    return el(
+      'section',
+      'remote stack padded',
+      group(icon('tabs', 22), el('h2', '', t(running || this.loadIssue ? 'remoteTitle' : 'ended'))),
+      running && hint(t('remoteHelp')),
+      running &&
+        el('div', 'row summary-stats', cell('actions'), cell('effective'), cell('elapsed')),
+      running
+        ? identify(
+            'stop',
+            btn(t('stop'), () => this.act({ op: 'stop' }), 'solid-danger', 'stop'),
+          )
+        : btn(t('close'), () => window.close(), 'outline'),
+    );
+  }
+
   draw(keep = false) {
     const old = this.shell.querySelector('.scroll') ?? this.shell.querySelector('.configuration');
     const pos = keep ? (old?.scrollTop ?? 0) : 0;
@@ -439,7 +493,7 @@ export class Popup {
       help: () => help(this),
       shortcuts: () => keySettings(this),
     };
-    const body = pages[this.screen]();
+    const body = this.remoteId ? this.remote() : pages[this.screen]();
     this.errorText();
     this.shell.replaceChildren(this.header(), this.alert, body);
     const area = this.shell.querySelector('.scroll') ?? this.shell.querySelector('.configuration');

@@ -3,7 +3,7 @@ import type { State } from '../core/engine';
 import { pageClock } from '../core/clock';
 import type { Clock } from '../core/clock';
 import { compile } from '../core/program';
-import { Fault, problem, requireThat, uid } from '../core/model';
+import { Fault, fixedPoint, problem, requireThat, uid } from '../core/model';
 import type { ErrorCode, Locale, Target, TargetSpec } from '../core/model';
 import { pageText } from '../i18n/page';
 import type { Action, Command, Report, Status, Tool } from '../platform/protocol';
@@ -42,6 +42,7 @@ export class PageSession {
   private issue: ErrorCode | null = null;
   private lastMark = 0;
   private marks = false;
+  private background: { id: string; node: WeakRef<Element> } | undefined;
   private watch: ReturnType<typeof setInterval> | undefined;
   private epoch = 0;
   private disposed = false;
@@ -53,14 +54,18 @@ export class PageSession {
     this.engine = new ClickEngine(
       clock,
       (action) => {
-        this.guard();
+        this.guard(Boolean(this.background));
         const hit = this.resolver.resolve(action.target.spec);
+        if (this.background) requireThat(this.background.node.deref() === hit.node, 'blocked');
         const sent = dispatchClick(
           hit,
           action.button,
-          () => this.engine.active && location.href === this.href && !document.hidden,
+          () =>
+            this.engine.active &&
+            location.href === this.href &&
+            (!document.hidden || !!this.background),
         );
-        if (this.marks && this.clock.now() - this.lastMark >= 100) {
+        if (this.marks && !document.hidden && this.clock.now() - this.lastMark >= 100) {
           this.lastMark = this.clock.now();
           this.overlay.mark([hit]);
         }
@@ -112,7 +117,7 @@ export class PageSession {
           return;
         }
         if (this.tool !== 'none') this.halt();
-        else this.engine.pause();
+        else if (!this.background) this.engine.pause();
       },
       options,
     );
@@ -128,11 +133,13 @@ export class PageSession {
     if (!this.disposed && !this.bridge.valid()) this.dispose();
     return !this.disposed;
   }
-  private guard() {
+  private guard(allowHidden = false) {
     requireThat(!this.disposed && this.bridge.valid(), 'disconnected');
-    requireThat(!document.hidden, 'inactive');
+    requireThat(!document.hidden || allowHidden, 'inactive');
     requireThat(location.href === this.href, 'navigation');
-    requireThat(this.overlay.connected && !this.overlay.expired, 'indicator');
+    // Hidden documents may throttle the animation and its renewal differently.
+    // The host and its mutation observer still guard every dispatch.
+    requireThat(this.overlay.connected && (document.hidden || !this.overlay.expired), 'indicator');
   }
   private navigated = () => {
     this.halt();
@@ -187,7 +194,9 @@ export class PageSession {
           ? this.text.move
           : s.remainingDelayMs > 0
             ? this.text.delay
-            : this.text.running,
+            : this.background
+              ? this.text.background
+              : this.text.running,
     );
   }
   private changed(state: State) {
@@ -208,6 +217,7 @@ export class PageSession {
       this.label();
       this.badge(paused ? 'pause' : 'on');
     } else {
+      this.endBackground();
       this.overlay.clear();
       this.badge(state === 'ERROR' ? 'error' : 'off');
       if (state === 'ERROR' && this.bridge.valid()) this.errorBar();
@@ -236,9 +246,16 @@ export class PageSession {
     if (this.bridge.valid()) this.errorBar();
     this.watchdog();
   }
+  private endBackground() {
+    if (!this.background) return;
+    const runId = this.background.id;
+    this.background = undefined;
+    if (this.bridge.valid()) void this.bridge.notify({ type: 'ended', runId }).catch(() => {});
+  }
   private halt() {
     this.epoch++;
     this.engine.stop();
+    this.endBackground();
     this.recording?.recorder.discard();
     this.pick = undefined;
     this.recording = undefined;
@@ -381,12 +398,22 @@ export class PageSession {
     this.commit({ type: 'recorded', stamp: r.action.stamp, macro });
   }
 
-  private begin(action: Extract<Action, { op: 'start' | 'pick' | 'record' }>) {
+  private begin(action: Extract<Action, { op: 'start' | 'background' | 'pick' | 'record' }>) {
     requireThat(!document.hidden, 'inactive');
     this.halt();
     this.locale = action.locale;
     this.href = location.href;
-    if (action.op === 'start') {
+    if (action.op === 'start' || action.op === 'background') {
+      if (action.op === 'background') {
+        const point = fixedPoint(action.profile);
+        requireThat(point);
+        // Pin the original hit while the user can still inspect the page, even
+        // with a start delay. Never transfer unattended clicks to another node.
+        this.background = {
+          id: action.runId,
+          node: new WeakRef(this.resolver.resolve(point).node),
+        };
+      }
       const targets = programTargets(action.profile);
       if (this.review(targets)) return;
       this.marks = action.profile.markers;
@@ -421,6 +448,7 @@ export class PageSession {
   status(): Status {
     const stats = this.engine.snapshot();
     return {
+      backgroundId: this.background?.id ?? null,
       documentId: this.documentId,
       stats,
       issue: this.issue ?? stats.error,
@@ -442,6 +470,7 @@ export class PageSession {
     this.seen.add(id);
     switch (action.op) {
       case 'start':
+      case 'background':
       case 'pick':
       case 'record':
         requireThat(!this.engine.active && this.tool === 'none', 'busy');
@@ -459,6 +488,9 @@ export class PageSession {
         break;
       case 'pause':
         this.engine.pause();
+        break;
+      case 'stopBackground':
+        if (action.runId === this.background?.id) this.halt();
         break;
       case 'stop':
         this.halt();

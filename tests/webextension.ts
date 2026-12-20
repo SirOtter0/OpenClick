@@ -33,6 +33,7 @@ const onRemoved = hook<Removed>();
 const onCommand = hook<Shortcut>();
 export const env = {
   data: newLibrary(),
+  session: {} as Record<string, unknown>,
   active: 8,
   frames: [] as Command[],
   status: blank(),
@@ -40,6 +41,7 @@ export const env = {
 };
 function blank(): Status {
   return {
+    backgroundId: null,
     documentId: uid(),
     issue: null,
     tool: 'none',
@@ -51,6 +53,7 @@ export function reset() {
   vi.clearAllMocks();
   Object.assign(env, {
     data: newLibrary(),
+    session: {},
     active: 8,
     frames: [],
     status: blank(),
@@ -71,6 +74,15 @@ export const browser = {
     sendMessage: vi.fn((raw: unknown) => message(raw)),
   },
   storage: {
+    session: {
+      get: vi.fn(async () => structuredClone(env.session)),
+      set: vi.fn(async (data: Record<string, unknown>) => {
+        Object.assign(env.session, structuredClone(data));
+      }),
+      remove: vi.fn(async (key: string) => {
+        delete env.session[key];
+      }),
+    },
     local: {
       get: vi.fn(async () => ({ library: structuredClone(env.data) })),
       set: vi.fn(async ({ library }: { library: Library }) => {
@@ -87,9 +99,20 @@ export const browser = {
       if (!env.installed || id !== 8 || frameId !== 0) throw Error('no receiver');
       env.frames.push(cmd);
       const s = env.status;
+      if (cmd.action.op === 'background') {
+        s.backgroundId = cmd.action.runId;
+        s.stats.state = 'RUNNING';
+      }
       if (cmd.action.op === 'start' || cmd.action.op === 'resume') s.stats.state = 'RUNNING';
       if (cmd.action.op === 'pause') s.stats.state = 'PAUSED';
-      if (cmd.action.op === 'clear' || cmd.action.op === 'stop') s.stats.state = 'IDLE';
+      if (
+        cmd.action.op === 'clear' ||
+        cmd.action.op === 'stop' ||
+        (cmd.action.op === 'stopBackground' && cmd.action.runId === s.backgroundId)
+      ) {
+        s.stats.state = 'IDLE';
+        s.backgroundId = null;
+      }
       return { ok: true, value: structuredClone(s) };
     }),
     getCurrent: vi.fn(async (): Promise<{ id: number } | undefined> => ({ id: 42 })),

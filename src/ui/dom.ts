@@ -26,6 +26,7 @@ const paths = {
   trash: 'M3 6h18M9 6V3h6v3M5 6l1 14h12l1-14 M10 10v6m4-6v6',
   edit: 'M4 16L16.5 3.5a1.5 1.5 0 0 1 2 0l2 2a1.5 1.5 0 0 1 0 2L8 20l-5 1zM14 6l4 4',
   copy: 'M9 8h11v13H9z M5 16H3V3h11v2',
+  tabs: 'M3 16V5q0-2 2-2h10q2 0 2 2v1 M8 9h12q1 0 1 1v10q0 1-1 1H8q-1 0-1-1V10q0-1 1-1z M7 13h14',
   check: 'M4 12l5 5L20 6',
   import: 'M12 16V3M7 11l5 5 5-5M4 16v4h16v-4',
   export: 'M12 16V3M7 8l5-5 5 5M4 16v4h16v-4',

@@ -34,6 +34,33 @@ export const words = {
   up: ['Move up', 'Subir', 'Puja'],
   down: ['Move down', 'Bajar', 'Baixa'],
   start: ['Start', 'Iniciar', 'Inicia'],
+  background: ['Across tabs', 'Segundo plano', 'Segon pla'],
+  backgroundTitle: [
+    'Keep clicking when you switch tabs?',
+    '¿Seguir al cambiar de pestaña?',
+    'Vols continuar en canviar de pestanya?',
+  ],
+  backgroundHelp: [
+    'Only this run will continue at the fixed point in this tab. The browser may slow or suspend clicks. If another element covers the point, playback stops.',
+    'Solo esta ejecución seguirá en el punto fijo de esta pestaña. El navegador puede reducir la velocidad o suspender los clics. Si otro elemento ocupa el punto, se detendrá.',
+    'Només aquesta execució continuarà al punt fix d’aquesta pestanya. El navegador pot alentir o suspendre els clics. Si un altre element ocupa el punt, s’aturarà.',
+  ],
+  backgroundStop: [
+    'To stop, open OpenClick in any tab and press Stop.',
+    'Para parar, abre OpenClick en cualquier pestaña y pulsa Detener.',
+    'Per aturar-ho, obre OpenClick en qualsevol pestanya i prem Atura.',
+  ],
+  remoteTitle: [
+    'Fixed point in another tab',
+    'Punto fijo en otra pestaña',
+    'Punt fix en una altra pestanya',
+  ],
+  remoteHelp: [
+    'Clicks stay in the original tab. Return there to pause or resume.',
+    'Los clics siguen en la pestaña original. Vuelve a ella para pausar o reanudar.',
+    'Els clics es mantenen a la pestanya original. Torna-hi per fer una pausa o reprendre els clics.',
+  ],
+  ended: ['Session ended', 'Sesión finalizada', 'Sessió finalitzada'],
   pause: ['Pause', 'Pausar', 'Pausa'],
   resume: ['Resume', 'Reanudar', 'Reprèn'],
   stop: ['Stop', 'Detener', 'Atura'],
@@ -191,9 +218,9 @@ export const words = {
     'Una espera defineix tot l’interval entre dues accions. Cada pas pot canviar l’interval i el tipus de clic de l’objectiu. Les seqüències i macros tenen cicles propis.',
   ],
   helpStop: [
-    'Use Stop or Esc on the page. Hiding the tab pauses playback. Navigation stops it. Closing this panel keeps playback running.',
-    'Usa Detener o Esc en la página. Ocultar la pestaña pausa la ejecución y navegar la detiene. Cerrar el panel permite que continúe.',
-    'Utilitza Atura o Esc a la pàgina. Amagar la pestanya pausa l’execució i navegar l’atura. Tancar el tauler permet que continuï.',
+    'Stop or Esc on the page ends playback. Switching tabs pauses a normal run. For one fixed point, choose Across tabs to continue. Stop it from any tab. Navigation ends the run.',
+    'Detener o Esc en la página finaliza la sesión. Cambiar de pestaña la pausa. Con un solo punto fijo, elige Segundo plano para continuar. Puedes detenerlo desde otra pestaña. Navegar finaliza la sesión.',
+    'Atura o Esc a la pàgina posa fi a la sessió. Canviar de pestanya la posa en pausa. Amb un sol punt fix, tria Segon pla per continuar. Pots aturar-la des d’una altra pestanya. Navegar posa fi a la sessió.',
   ],
   helpLimit: [
     'Synthetic events can be ignored. Browser pages, protected sites, embedded frames and shadow trees have restrictions. Use only where authorized.',

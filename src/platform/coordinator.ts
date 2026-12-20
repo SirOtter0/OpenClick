@@ -1,9 +1,19 @@
 import { browser } from 'wxt/browser';
 import type { Browser } from 'wxt/browser';
-import { Fault, getActive, getMacro, LIMITS, problem, requireThat, uid } from '../core/model';
+import {
+  Fault,
+  fixedPoint,
+  getActive,
+  getMacro,
+  LIMITS,
+  problem,
+  requireThat,
+  uid,
+} from '../core/model';
 import type { Profile } from '../core/model';
 import { exact } from '../core/validate';
 import { LibraryStore } from '../core/library';
+import { BackgroundRun } from './background-run';
 import { detect } from '../i18n/page';
 import { checkReport, checkStatus, checkTransfer, checkUi, respond, unwrap } from './protocol';
 import type { Action, Command, Intent, Report, Status, Transfer, Ui, View } from './protocol';
@@ -14,6 +24,7 @@ const store = new LibraryStore({
 });
 const installing = new Map<number, Promise<Status>>();
 const epochs = new Map<number, number>();
+const background = new BackgroundRun(send);
 
 async function active(): Promise<number> {
   const [tab] = await browser.tabs.query({ active: true, lastFocusedWindow: true });
@@ -76,6 +87,9 @@ function ensure(tabId: number) {
 async function open(): Promise<View> {
   const tabId = await active();
   try {
+    // A cross-tab stop needs no injection into the newly selected page.
+    const remote = await background.view(tabId);
+    if (remote) return remote;
     return { tabId, status: await ensure(tabId), issue: null };
   } catch (error) {
     return { tabId, status: null, issue: problem(error) };
@@ -113,6 +127,11 @@ async function route(
   initial = epoch(tabId),
   expectedRevision?: number,
 ) {
+  if (intent.op === 'stopBackground') {
+    const status = await send(tabId, documentId, intent);
+    await background.ended(tabId, intent.runId);
+    return status;
+  }
   if (intent.op === 'stop') {
     invalidate(tabId);
     return send(tabId, documentId, { op: 'stop' });
@@ -130,6 +149,7 @@ async function route(
     requireThat(epoch(tabId) === initial, 'cancelled');
     return send(tabId, documentId, { op: 'resume' });
   }
+  const generation = background.generation;
   const data = await store.read();
   // Never run a different profile if a second window changed the library.
   requireThat(expectedRevision === undefined || data.revision === expectedRevision, 'conflict');
@@ -137,7 +157,17 @@ async function route(
   const locale = detect(data.language, browser.i18n.getUILanguage());
   const stamp = { revision: data.revision, profileId: p.id, macroId: null };
   let action: Action;
-  if (intent.op === 'pick') {
+  if (intent.op === 'background') {
+    requireThat(fixedPoint(p));
+    requireThat(tabId === (await active()), 'inactive');
+    requireThat(epoch(tabId) === initial, 'cancelled');
+    return background.start(tabId, documentId, generation, async (runId, check) => {
+      requireThat(tabId === (await active()), 'inactive');
+      requireThat(epoch(tabId) === initial, 'cancelled');
+      check();
+      return send(tabId, documentId, { op: 'background', profile: forPage(p), locale, runId });
+    });
+  } else if (intent.op === 'pick') {
     const track = intent.macroId === null ? p : p.macros.find((m) => m.id === intent.macroId);
     requireThat(
       track && (intent.replace === null || track.targets.some((t) => t.id === intent.replace)),
@@ -178,15 +208,22 @@ async function ui(msg: Ui) {
 }
 
 async function badge(tabId: number, value: Extract<Report, { type: 'badge' }>['value']) {
-  const text = { on: 'ON', pause: 'II', off: '', rec: 'REC', pick: '+', error: '!' }[value];
+  // null clears a tab override so the browser can display the shared BG badge.
+  const text = { on: 'ON', pause: 'II', off: null, rec: 'REC', pick: '+', error: '!' }[value];
   const color = value === 'error' || value === 'rec' ? '#bc1e3c' : '#1746c9';
+  // Both browsers accept null to remove an override. The Chromium declarations
+  // expose only the optional string form.
+  const action = browser.action as typeof browser.action & {
+    setBadgeText(details: { tabId: number; text: string | null }): Promise<void>;
+  };
   await Promise.all([
     browser.action.setBadgeBackgroundColor({ tabId, color }),
-    browser.action.setBadgeText({ tabId, text }),
+    action.setBadgeText({ tabId, text }),
   ]);
 }
 async function fromPage(tabId: number, msg: Report) {
   if (msg.type === 'badge') await badge(tabId, msg.value);
+  else if (msg.type === 'ended') await background.ended(tabId, msg.runId);
   else if (msg.type === 'picked')
     await store.capture(msg.stamp, { spec: msg.spec, replace: msg.replace });
   else await store.capture(msg.stamp, { macro: msg.macro });
@@ -234,13 +271,19 @@ async function shortcut(command: string, id?: number) {
   const tabId = id ?? (await active());
   if (command === 'stop') {
     invalidate(tabId);
-    await send(tabId, null, { op: 'stop' }).catch(() => badge(tabId, 'off'));
+    await Promise.all([
+      send(tabId, null, { op: 'stop' }).catch(() => badge(tabId, 'off')),
+      background.stop(),
+    ]);
     return;
   }
   if (command !== 'toggle' && command !== 'pick') return;
   const initial = epoch(tabId);
   try {
-    const status = await ensure(tabId);
+    const view = await background.view(tabId);
+    // A toggle in another tab must not silently duplicate the fixed point.
+    if (view?.remote || initial !== epoch(tabId)) return;
+    const status = view?.status ?? (await ensure(tabId));
     if (status.tool !== 'none') return;
     if (command === 'pick') {
       const data = await store.read();
@@ -276,11 +319,9 @@ export function coordinate() {
     void shortcut(command, tab?.id).catch(() => {});
   });
   browser.tabs.onUpdated.addListener((id, changes) => {
-    // Browser tab events also cover tabs the owner never selected. Ignore
-    // them. A fresh worker has no pending commands. The document continues
-    // to enforce navigation and visibility independently.
-    if (!epochs.has(id) && !installing.has(id)) return;
-    if (changes.status === 'loading' || changes.url !== undefined) {
+    if (changes.status === 'loading' || changes.url !== undefined || changes.discarded) {
+      void background.tabLost(id, false).catch(() => {});
+      if (!epochs.has(id) && !installing.has(id)) return;
       invalidate(id);
       void send(id, null, { op: 'clear' }).catch(() => {});
       void badge(id, 'off').catch(() => {});
@@ -289,6 +330,7 @@ export function coordinate() {
   browser.tabs.onRemoved.addListener((id) => {
     epochs.delete(id);
     installing.delete(id);
+    void background.tabLost(id, true).catch(() => {});
   });
   if (typeof browser.storage.local.setAccessLevel === 'function') {
     void browser.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' }).catch(() => {});

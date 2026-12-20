@@ -10,7 +10,7 @@ import {
   openShortcuts,
 } from '../src/platform/browser';
 import { coordinate } from '../src/platform/coordinator';
-import { uid } from '../src/core/model';
+import { uid, getActive, newTarget } from '../src/core/model';
 import type { Intent, Report } from '../src/platform/protocol';
 
 vi.mock('wxt/browser', async () => ({ browser: (await import('./webextension')).browser }));
@@ -18,6 +18,9 @@ coordinate();
 beforeEach(reset);
 const run = (intent: Intent, revision = env.data.revision) =>
   control(8, env.status.documentId, revision, intent);
+function pickPoint() {
+  getActive(env.data).targets = [newTarget({ kind: 'point', x: 20, y: 31 })];
+}
 const viewer = {
   id: browser.runtime.id,
   tab: { id: 8 },
@@ -185,5 +188,111 @@ describe('extension coordinator', () => {
     }
     await fire({ type: 'badge', value: 'on' });
     expect(browser.action.setBadgeText).toHaveBeenCalledWith({ tabId: 8, text: 'ON' });
+  });
+  it('reserves one opted-in document, routes the remote popup without injection, and releases on completion', async () => {
+    pickPoint();
+    const started = await run({ op: 'background' });
+    const runId = started.backgroundId;
+    if (!runId) throw Error('missing registration');
+    expect(runId).toMatch(/^[a-f0-9]{24}$/);
+    expect(env.session.backgroundRun).toEqual({
+      tabId: 8,
+      documentId: env.status.documentId,
+      runId,
+    });
+    expect(browser.action.setBadgeText).toHaveBeenCalledWith({ text: 'BG' });
+    await expect(run({ op: 'background' })).rejects.toThrow('busy');
+    env.active = 13;
+    expect(await openTab()).toMatchObject({ remote: true, tabId: 8, status: started });
+    expect(browser.scripting.executeScript).not.toHaveBeenCalled();
+    await fire({ type: 'ended', runId: uid() });
+    expect(env.session.backgroundRun).toBeDefined();
+    await fire({ type: 'ended', runId });
+    expect(env.session).toEqual({});
+    expect(browser.action.setBadgeText).toHaveBeenCalledWith({ text: '' });
+  });
+  it('keeps the normal shortcut local but routes the emergency stop across tabs', async () => {
+    pickPoint();
+    const { backgroundId } = await run({ op: 'background' });
+    env.active = 17;
+    browser.commands.onCommand.get()('stop', { id: 17 });
+    await vi.waitFor(() => expect(env.session).toEqual({}));
+    expect(env.frames.at(-1)?.action).toEqual({ op: 'stopBackground', runId: backgroundId });
+    expect(env.status.stats.state).toBe('IDLE');
+    expect(browser.scripting.executeScript).not.toHaveBeenCalled();
+  });
+  it('fails closed on a stale revision, a cursor, an inactive source or unavailable session storage', async () => {
+    await expect(run({ op: 'background' }, 9)).rejects.toThrow('conflict');
+    await expect(run({ op: 'background' })).rejects.toThrow('invalid');
+    pickPoint();
+    env.active = 11;
+    await expect(run({ op: 'background' })).rejects.toThrow('inactive');
+    env.active = 8;
+    browser.storage.session.set.mockRejectedValueOnce(Error());
+    await expect(run({ op: 'background' })).rejects.toThrow();
+    expect(env.frames).toHaveLength(0);
+    expect(env.session).toEqual({});
+  });
+  it('does not send a pending background start after a stop in a different tab', async () => {
+    pickPoint();
+    let acknowledge = () => {};
+    const pending = new Promise<void>((resolve) => {
+      acknowledge = resolve;
+    });
+    browser.storage.session.set.mockImplementationOnce(async (data) => {
+      Object.assign(env.session, data);
+      await pending;
+    });
+    const starting = run({ op: 'background' });
+    await vi.waitFor(() => expect(env.session.backgroundRun).toBeDefined());
+    browser.commands.onCommand.get()('stop', { id: 19 });
+    acknowledge();
+    await expect(starting).rejects.toThrow('cancelled');
+    expect(env.frames.some((f) => f.action.op === 'background')).toBe(false);
+    expect(env.session).toEqual({});
+  });
+  it('reconciles an obsolete route and clears the browser badge on tab close', async () => {
+    env.session.backgroundRun = { tabId: 8, documentId: uid(), runId: uid() };
+    expect((await openTab()).remote).toBeUndefined();
+    expect(env.session).toEqual({});
+    pickPoint();
+    await run({ op: 'background' });
+    browser.tabs.onRemoved.get()(8);
+    await vi.waitFor(() => expect(env.session).toEqual({}));
+    expect(browser.action.setBadgeText).toHaveBeenCalledWith({ text: '' });
+  });
+  it('refuses to toggle or pick on another site while the opted-in session is active', async () => {
+    pickPoint();
+    await run({ op: 'background' });
+    env.active = 13;
+    for (const command of ['toggle', 'pick']) browser.commands.onCommand.get()(command, { id: 13 });
+    // The following read is ordered after the two shortcut queries.
+    expect((await openTab()).remote).toBe(true);
+    expect(browser.scripting.executeScript).not.toHaveBeenCalled();
+    expect(env.frames.filter((f) => f.action.op !== 'status').map((f) => f.action.op)).toEqual([
+      'background',
+    ]);
+    await run({ op: 'stopBackground', runId: env.status.backgroundId ?? '' });
+  });
+  it('rejects a stale popup stop and cancels any registered run on tab navigation', async () => {
+    pickPoint();
+    const { backgroundId } = await run({ op: 'background' });
+    await run({ op: 'stopBackground', runId: uid() });
+    expect(env.status.backgroundId).toBe(backgroundId);
+    expect(env.session.backgroundRun).toBeDefined();
+    browser.tabs.onUpdated.get()(8, { status: 'loading' });
+    await vi.waitFor(() => expect(env.session).toEqual({}));
+    expect(env.status.stats.state).toBe('IDLE');
+    expect(browser.action.setBadgeText).toHaveBeenCalledWith({ text: '' });
+  });
+  it('revokes an unacknowledged start with the correct run ID', async () => {
+    pickPoint();
+    browser.tabs.sendMessage.mockRejectedValueOnce(Error('lost acknowledgement'));
+    await expect(run({ op: 'background' })).rejects.toThrow('disconnected');
+    const sent = browser.tabs.sendMessage.mock.calls.map((call) => call[1].action);
+    const first = sent[0];
+    if (first?.op !== 'background') throw Error('missing start');
+    expect(sent[1]).toEqual({ op: 'stopBackground', runId: first.runId });
+    expect(env.session).toEqual({});
   });
 });

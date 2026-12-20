@@ -391,4 +391,76 @@ describe('popup, actual coordinator and simulated WebExtension transport', () =>
     await click('#profiles');
     expect(node('#new-profile').disabled).toBe(false);
   });
+  it('only offers the opt-in for one fixed point and requires a separate confirmation', async () => {
+    expect(document.querySelector('#background')).toBeNull();
+    app.edit(() => {
+      app.profile.targets = [newTarget({ kind: 'point', x: 10, y: 15 })];
+    });
+    await settle();
+    await click('#background');
+    expect(document.querySelector('dialog')?.textContent).toContain('Alt+Shift+S');
+    await click('dialog button:first-child');
+    expect(env.frames.some((f) => f.action.op === 'background')).toBe(false);
+    await click('#background');
+    await submit();
+    expect(env.status.backgroundId).toBeTruthy();
+    expect(node('#run-info').textContent).toContain('Across tabs');
+    expect(document.querySelector('#background')).toBeNull();
+    await click('#stop');
+    expect(env.status.stats.state).toBe('IDLE');
+    expect(saved()).not.toHaveProperty('background');
+    app.edit(() => {
+      app.profile.targets.push(newTarget({ kind: 'point', x: 44, y: 28 }));
+    });
+    await settle();
+    expect(document.querySelector('#background')).toBeNull();
+  });
+  it('shows only live stats and the scoped stop in another tab', async () => {
+    app.edit(() => {
+      app.profile.targets = [newTarget({ kind: 'point', x: 10, y: 15 })];
+    });
+    await settle();
+    await click('#background');
+    await submit();
+    const runId = env.status.backgroundId;
+    app.dispose();
+    env.active = 13;
+    await open();
+    expect(node('.remote').textContent).toContain('another tab');
+    expect(document.querySelector('#primary')).toBeNull();
+    expect(document.querySelector('#settings')).toBeNull();
+    expect(document.querySelector('#speed')).toBeNull();
+    expect(node('#stat-actions').textContent).toBe('0');
+    await click('#stop');
+    expect(env.frames.at(-1)?.action).toEqual({ op: 'stopBackground', runId });
+    expect(env.session).toEqual({});
+    expect(document.querySelector('#stop')).toBeNull();
+    expect(node('.remote').textContent).toContain('Session ended');
+  });
+  it('does not open a confirmation or start a run with invalid live fields', async () => {
+    app.edit(() => {
+      app.profile.targets = [newTarget({ kind: 'point', x: 10, y: 15 })];
+    });
+    await settle();
+    await type('#speed', '0');
+    await click('#background');
+    expect(document.querySelector('dialog[open]')).toBeNull();
+    expect(env.frames.some((f) => f.action.op === 'background')).toBe(false);
+  });
+  it('still offers the remote stop if a library read fails', async () => {
+    app.edit(() => {
+      app.profile.targets = [newTarget({ kind: 'point', x: 10, y: 15 })];
+    });
+    await settle();
+    await click('#background');
+    await submit();
+    app.dispose();
+    env.active = 15;
+    browser.storage.local.get.mockRejectedValueOnce(Error('storage offline'));
+    await open();
+    expect(node('.remote').textContent).toContain('another tab');
+    await click('#stop');
+    expect(env.session).toEqual({});
+    expect(env.status.stats.state).toBe('IDLE');
+  });
 });

@@ -24,6 +24,12 @@ const start = (): Action => ({
   profile: { ...newProfile('A'), targets: [newTarget({ kind: 'point', x: 10, y: 15 })] },
   locale: 'es',
 });
+const acrossTabs = (): Extract<Action, { op: 'background' }> => ({
+  op: 'background',
+  locale: 'es',
+  runId: uid(),
+  profile: { ...newProfile('A'), targets: [newTarget({ kind: 'point', x: 10, y: 15 })] },
+});
 const command = (action: Action): Command => ({
   action,
   channel: 'page',
@@ -37,6 +43,7 @@ function hidden(isHidden: boolean) {
   document.dispatchEvent(new Event('visibilitychange'));
 }
 beforeEach(() => {
+  notify.mockClear();
   valid = true;
   clock = new FakeClock();
   hidden(false);
@@ -80,6 +87,145 @@ describe('per-document lifecycle', () => {
     run({ op: 'resume' });
     clock.advance(60);
     expect(page.status().stats.actions).toBe(2);
+  });
+  it('keeps only an explicitly authorized point running and ends at the original count', () => {
+    const action = acrossTabs();
+    action.profile.limit = { kind: 'count', value: 5 };
+    checkCommand(command(action));
+    const click = vi.fn();
+    target.addEventListener('click', click);
+    run(action);
+    clock.advance(40);
+    hidden(true);
+    clock.advance(270);
+    const state = page.status();
+    checkStatus(state);
+    expect(state.backgroundId).toBe(action.runId);
+    expect(state.stats.actions).toBe(4);
+    hidden(false);
+    hidden(true);
+    clock.advance(1000);
+    expect(click).toHaveBeenCalledTimes(5);
+    expect(clock.pending.size).toBe(0);
+    expect(page.status().backgroundId).toBeNull();
+    expect(notify).toHaveBeenCalledWith({ type: 'ended', runId: action.runId });
+    hidden(false);
+    run(start());
+    hidden(true);
+    expect(page.status().stats.state).toBe('PAUSED');
+  });
+  it('does not start or resume in a hidden tab, including a delayed run', () => {
+    const action = acrossTabs();
+    action.profile.delayMs = 250;
+    hidden(true);
+    expect(() => run(action)).toThrow('inactive');
+    expect(clock.pending.size).toBe(0);
+    hidden(false);
+    run(action);
+    clock.advance(100);
+    hidden(true);
+    clock.advance(100);
+    expect(page.status().stats.actions).toBe(0);
+    clock.advance(90);
+    expect(page.status().stats.actions).toBe(1);
+    run({ op: 'pause' });
+    expect(() => run({ op: 'resume' })).toThrow('inactive');
+    hidden(false);
+    clock.advance(1000);
+    expect(page.status().stats.actions).toBe(1);
+    run({ op: 'resume' });
+    hidden(true);
+    clock.advance(100);
+    expect(page.status().stats.actions).toBe(2);
+  });
+  it('binds a delayed background point before it can move onto a replacement', () => {
+    const action = acrossTabs();
+    action.profile.delayMs = 500;
+    run(action);
+    hidden(true);
+    const original = target;
+    target = document.createElement('button');
+    const click = vi.fn();
+    target.addEventListener('click', click);
+    original.replaceWith(target);
+    clock.advance(600);
+    expect(click).not.toHaveBeenCalled();
+    expect(page.status()).toMatchObject({
+      backgroundId: null,
+      issue: 'blocked',
+      stats: { state: 'ERROR', actions: 0 },
+    });
+    expect(clock.pending.size).toBe(0);
+  });
+  it('allows remote stop only for the chosen run and drops permission on navigation', () => {
+    const action = acrossTabs();
+    run(action);
+    hidden(true);
+    clock.advance(30);
+    run({ op: 'stopBackground', runId: uid() });
+    expect(page.status().stats.state).toBe('RUNNING');
+    const stop = command({ op: 'stopBackground', runId: action.runId });
+    checkCommand(stop);
+    page.run(stop);
+    expect(clock.pending.size).toBe(0);
+    hidden(false);
+    run(acrossTabs());
+    run(stop.action);
+    expect(page.status().stats.state).toBe('RUNNING');
+    hidden(true);
+    window.dispatchEvent(new Event('pagehide'));
+    expect(page.status().backgroundId).toBeNull();
+    clock.advance(600);
+    expect(page.status().stats.actions).toBe(0);
+    expect(clock.pending.size).toBe(0);
+  });
+  it('checks time budgets, loss of the toolbar and extension invalidation while hidden', async () => {
+    const action = acrossTabs();
+    action.profile.limit = { kind: 'duration', value: 270 };
+    run(action);
+    hidden(true);
+    clock.advance(1500);
+    expect(page.status()).toMatchObject({
+      backgroundId: null,
+      stats: { actions: 3, state: 'IDLE' },
+    });
+    hidden(false);
+    run(acrossTabs());
+    hidden(true);
+    document.documentElement.lastElementChild?.remove();
+    await Promise.resolve();
+    expect(page.status()).toMatchObject({ backgroundId: null, issue: 'indicator' });
+    hidden(false);
+    run(acrossTabs());
+    hidden(true);
+    valid = false;
+    clock.advance(100);
+    expect(page.status().backgroundId).toBeNull();
+    expect(clock.pending.size).toBe(0);
+  });
+  it('rejects invalid background grants, non-point programs and extra import fields', () => {
+    const action = acrossTabs();
+    const p = action.profile;
+    for (const profile of [
+      newProfile('cursor'),
+      { ...p, mode: 'macro' as const },
+      { ...p, mode: 'sequence' as const },
+      { ...p, targets: [...p.targets, newTarget({ kind: 'point', x: 0, y: 0 })] },
+      { ...p, targets: [] },
+    ]) {
+      expect(() => checkCommand(command({ ...action, profile }))).toThrow();
+      expect(() => run({ ...action, profile })).toThrow();
+      expect(clock.pending.size).toBe(0);
+    }
+    expect(() => checkCommand(command({ ...action, runId: 'bad' }))).toThrow();
+    expect(() =>
+      checkCommand(command({ ...action, profile: { ...p, background: true } as typeof p })),
+    ).toThrow();
+    expect(() => checkReport({ type: 'ended', runId: 0 })).toThrow();
+    expect(() =>
+      checkView({ tabId: 8, issue: null, status: page.status(), remote: true }),
+    ).toThrow();
+    expect(() => checkStatus({ ...page.status(), backgroundId: uid() })).toThrow();
   });
   it('invalidates old commands after navigation including BFCache pagehide', () => {
     const before = command(start());

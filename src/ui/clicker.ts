@@ -1,4 +1,4 @@
-import { buttons, LIMITS } from '../core/model';
+import { buttons, fixedPoint, LIMITS } from '../core/model';
 import type { Target, Unit, Limit } from '../core/model';
 import { fromCps, toCps } from '../core/validate';
 import {
@@ -216,6 +216,14 @@ export function controls(app: Popup) {
     btn(t('stop'), () => app.act({ op: 'stop' }), 'stop', 'stop'),
   );
   stop.disabled = !app.busy && !s?.issue;
+  const alternate =
+    stop.disabled && app.canRun && fixedPoint(app.profile)
+      ? identify(
+          'background',
+          btn(t('background'), () => app.confirmBackground(), 'outline across-tabs', 'tabs'),
+        )
+      : stop;
+  if (alternate !== stop) main.classList.add('paired');
   const actions = toolActive
     ? group(
         ...(s.tool === 'record'
@@ -228,7 +236,7 @@ export function controls(app: Popup) {
           : []),
         btn(t('cancel'), () => app.act({ op: 'stop' }), 'solid-danger'),
       )
-    : group(main, stop);
+    : group(main, alternate);
   const info = identify('run-info', el('div', 'run-info'));
   const bar = identify('progress', label(el('progress'), t('progress')));
   bar.max = 1;
@@ -320,7 +328,10 @@ export function patchStats(app: Popup) {
                   ? ''
                   : values.progress
           : '';
-    info.hidden = !message;
-    if (info.textContent !== message) info.textContent = message;
+    const text = status?.backgroundId
+      ? [t('background'), message].filter(Boolean).join(' · ')
+      : message;
+    info.hidden = !text;
+    if (info.textContent !== text) info.textContent = text;
   }
 }

@@ -163,3 +163,9 @@ Kept the software revision fixed for the full [performance study](PERFORMANCE.md
 The [independent readback](evidence/tables.md) covered all 192 timing series including 72 timer-only comparisons, verified the package fingerprints and reproduced the tables. The verification tools now check the installed records, localized screenshots, sample profile, test names, coverage totals, accessible names and measured color pairs. The [release checklist](RELEASE_CHECKLIST.md) distinguishes the tested builds from the final handoff revision. The Spanish report delivered with the archives records the final commit, private workflow and downloaded artifact comparison.
 
 The private engineering phases are complete. Windows and macOS native checks, assistive technology coverage, owner review and store signing are outside the verified Linux installations. See the [desktop worksheet](DESKTOP_CHECKS.md) and [remaining limits](KNOWN_ISSUES.md). No account enrollment, payment, submission, release or visibility change was performed.
+
+## December 20 · 1.1.0 fixed point across tabs
+
+Added per-run confirmation for one point, an identity check before dispatch, a shared BG badge, a scoped remote stop and a session-only route back to the original receiver. No new permissions or changes to the profile format. Ordinary starts pause when hidden. Language and theme checks cover the new controls. Updated the architecture, privacy and permission reviews.
+
+The first focused checks passed strict TypeScript and 156 test cases. The new browser scan initially used an implicit Chrome global. Referencing the browser global explicitly fixed lint. The installed Firefox 162.0.1 and Chrome for Testing 160.0.8195.19 builds delivered 42 actions each in a 42-second hidden window at 10 requested CPS. The second page received no actions. Returning did not restart a manually paused run. Both stop paths worked.

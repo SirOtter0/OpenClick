@@ -1,4 +1,12 @@
-# Delivery plan for OpenClick 1.0
+# Delivery plan for OpenClick
+
+## 1.1 · Opt-in fixed-point playback across tab changes
+
+1. Keep regular starts and shortcuts on the existing pause policy. Add an explicit per-run choice for one fixed point, bind it to the original document and node, and retain every stop condition.
+2. Provide an extension badge, an emergency stop from another tab and localized popup controls. Do not store permission to run in a profile or request new permissions.
+3. Check both choices with deterministic tests and real tab changes on the local receiver. Measure throttling, verify remote stop after background suspension and package a private update.
+
+## 1.0 · Initial delivery
 
 Target a free, offline, MIT-licensed extension for Chromium and Firefox on Windows, Linux and macOS. A release candidate stays private until all acceptance gates pass. Each phase ends with targeted checks, documentation and a Git checkpoint. Dependencies set the order of work, independent verification may overlap.
 
