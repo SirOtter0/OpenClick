@@ -54,10 +54,21 @@ const sources = [
   'vitest.config.ts',
   'eslint.config.js',
 ];
-for (const dir of ['src', 'public', 'entrypoints', 'scripts', 'design', 'fixtures', 'tests']) {
+for (const dir of [
+  'src',
+  'public',
+  'entrypoints',
+  'scripts',
+  'patches',
+  'design',
+  'fixtures',
+  'tests',
+]) {
   for (const name of filesUnder(dir)) {
     assert(
-      /^[a-zA-Z0-9_][a-zA-Z0-9_./-]*\.(?:ts|mjs|js|css|html|png|svg|txt|json|sh)$/.test(name),
+      /^[a-zA-Z0-9_][a-zA-Z0-9_./@-]*\.(?:ts|mjs|js|css|html|png|svg|txt|json|sh|patch)$/.test(
+        name,
+      ),
       name,
     );
     assert(!name.includes('/.'), name);

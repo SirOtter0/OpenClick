@@ -31,5 +31,6 @@ For additional assurance run `pnpm verify` for formatting, lint, type checking, 
 - `src/page/` contains the target resolver, recorder, event dispatcher, visible controls and session owner.
 - `src/platform/` contains the browser integration and runtime message validators.
 - `src/ui/` and `src/i18n/` contain the editors and translations.
+- `patches/` contains one compatibility patch for a dependency of the Firefox linter. pnpm applies it at install time. Nothing from it is bundled.
 - `public/` contains original icons, browser metadata translations and bundled license notices. Use the supplied icons for the exact build. Regeneration is optional via `sh scripts/icons.sh`.
 - `tests/` includes simulated-clock checks, local integration tests and installed-browser scripts.
