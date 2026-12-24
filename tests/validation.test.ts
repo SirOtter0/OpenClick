@@ -67,6 +67,12 @@ describe('defensive model', () => {
     expect(() => checkLibrary(lib)).toThrow();
     expect(() => checkLibrary({ ...lib, profiles: [newProfile('B')] })).toThrow();
     expect(() => checkLibrary({ ...lib, schema: 2 })).toThrow('version');
+    // Only a real list can be too long. Anything else is malformed.
+    for (const profiles of [{}, null, 'many', { length: 1 }])
+      expect(() => checkLibrary({ ...lib, profiles })).toThrow('invalid');
+    expect(() =>
+      checkLibrary({ ...lib, profiles: Array.from({ length: 1000 }, () => lib.profiles[0]) }),
+    ).toThrow('capacity');
     expect(() => checkProfile(new Date())).toThrow();
     expect(() => checkProfile(JSON.parse('{"__proto__":{}}'))).toThrow();
   });

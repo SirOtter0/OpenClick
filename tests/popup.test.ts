@@ -3,7 +3,7 @@ import { beforeEach, afterEach, describe, it, expect, vi } from 'vitest';
 import { browser, env, reset } from './webextension';
 import { library } from '../src/platform/browser';
 import { coordinate } from '../src/platform/coordinator';
-import { getActive, newTarget, uid } from '../src/core/model';
+import { getActive, newProfile, newTarget, uid } from '../src/core/model';
 import { Popup } from '../src/ui/popup';
 
 vi.mock('wxt/browser', async () => ({ browser: (await import('./webextension')).browser }));
@@ -35,10 +35,10 @@ const tab = (id: string) => click('[data-option="' + id + '"]');
 const submit = () => click('dialog button[type=submit]');
 const back = () => click('header button:first-child');
 const saved = () => getActive(env.data);
-async function open() {
-  const mount = document.createElement('main');
-  document.body.replaceChildren(mount);
-  app = new Popup(mount);
+function mount() {
+  const root = document.createElement('main');
+  document.body.replaceChildren(root);
+  app = new Popup(root);
   // jsdom provides the dialog DOM but lacks the two top-layer methods.
   // Native input and modal focus are exercised in the browser suite.
   const box = node<HTMLDialogElement>('dialog');
@@ -48,6 +48,9 @@ async function open() {
   box.close ??= () => {
     box.open = false;
   };
+}
+async function open() {
+  mount();
   await app.start();
   await settle();
 }
@@ -82,6 +85,33 @@ describe('popup, actual coordinator and simulated WebExtension transport', () =>
     expect(node<HTMLInputElement>('#speed').value).toBe('1000');
     await type('#speed', '2.5');
     expect(saved().intervalMs).toBe(400);
+  });
+  it('steps through slow rates one leading digit at a time', async () => {
+    const press = async (id: string, count: number) => {
+      const seen: string[] = [];
+      while (seen.length < count) {
+        await click(id);
+        seen.push(node<HTMLInputElement>('#speed').value);
+      }
+      return seen;
+    };
+    await type('#speed', '2.5');
+    expect(await press('#minus', 4)).toEqual(['1.5', '1', '0.9', '0.8']);
+    expect(await press('#plus', 4)).toEqual(['0.9', '1', '2', '3']);
+    await type('#speed', '0.15');
+    expect(await press('#minus', 3)).toEqual(['0.1', '0.09', '0.08']);
+    expect(await press('#plus', 3)).toEqual(['0.09', '0.1', '0.2']);
+  });
+  it('names the group of modes and never splits a character of a copied name', async () => {
+    expect(node('.tabs').getAttribute('aria-label')).toBe('Mode');
+    app.edit(() => {
+      app.profile.name = 'x'.repeat(48) + '\u{1f600} end';
+    });
+    await click('#profiles');
+    await click('fieldset .grid button:nth-child(2)');
+    await submit();
+    expect(env.data.profiles).toHaveLength(2);
+    expect(saved().name).toBe('x'.repeat(48) + ' · Copy');
   });
   it('saves count, duration and delay, then starts, pauses, resumes and stops', async () => {
     await choose('#button', 'middle');
@@ -462,5 +492,257 @@ describe('popup, actual coordinator and simulated WebExtension transport', () =>
     await click('#stop');
     expect(env.session).toEqual({});
     expect(env.status.stats.state).toBe('IDLE');
+  });
+});
+
+describe('a page that does not answer', () => {
+  const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+  beforeEach(() => {
+    app.dispose();
+    vi.useFakeTimers();
+  });
+  afterEach(async () => {
+    // The coordinator outlives a popup. Let its last waits end.
+    app.dispose();
+    await pass(10_000);
+    vi.useRealTimers();
+  });
+  async function openBlocked(ms: number) {
+    env.blocked = true;
+    mount();
+    void app.start();
+    await pass(ms);
+  }
+
+  it('shows the saved settings at once, then explains the wait and reconnects alone', async () => {
+    getActive(env.data).intervalMs = 40;
+    await openBlocked(500);
+    expect(node<HTMLInputElement>('#speed').value).toBe('25');
+    expect(node('.state').textContent).toBe('Connecting');
+    expect(node('.alert').hidden).toBe(true);
+    expect(node('#primary').disabled).toBe(true);
+    expect(node('#stop').disabled).toBe(false);
+    await pass(3000);
+    expect(node('.alert').hidden).toBe(false);
+    expect(node('.alert').textContent).toContain('not responding');
+    expect(node('#primary').disabled).toBe(true);
+    // An unchanged problem must not repeat its announcement or lose the focus.
+    const alert = node('.alert span');
+    node('#stop').focus();
+    const announced = alert.firstChild;
+    await pass(8000);
+    expect(node('.alert span').firstChild).toBe(announced);
+    expect(document.activeElement?.id).toBe('stop');
+    env.blocked = false;
+    await pass(5000);
+    expect(node('.alert').hidden).toBe(true);
+    expect(node('.state').textContent).toBe('Idle');
+    expect(node('#primary').disabled).toBe(false);
+  });
+  it('sends the emergency stop before it knows the document of the page', async () => {
+    await openBlocked(300);
+    node('#stop').click();
+    await pass(10);
+    expect(env.frames.at(-1)).toMatchObject({ documentId: null, action: { op: 'stop' } });
+    env.status.stats.state = 'RUNNING';
+    env.blocked = false;
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await pass(5000);
+    expect(env.status.stats.state).toBe('IDLE');
+    expect(node('#primary').disabled).toBe(false);
+  });
+  it('leaves Escape to the browser until the saved settings are known', async () => {
+    env.blocked = true;
+    mount();
+    void app.start();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await pass(300);
+    expect(env.frames.some((frame) => frame.action.op === 'stop')).toBe(false);
+    expect(node('#profiles')).toBeTruthy();
+  });
+  it('offers Stop as soon as a start gets no reply', async () => {
+    mount();
+    await Promise.all([app.start(), pass(300)]);
+    env.blocked = true;
+    node('#primary').click();
+    await pass(3000);
+    expect(node('.alert').textContent).toContain('not responding');
+    expect(node('#stop').disabled).toBe(false);
+    env.blocked = false;
+    await pass(5000);
+    expect(node('.alert').hidden).toBe(true);
+  });
+  it('keeps the last known run and its stop when an open page gets stuck', async () => {
+    mount();
+    await Promise.all([app.start(), pass(300)]);
+    node('#primary').click();
+    await pass(10);
+    expect(app.statusKey).toBe('RUNNING');
+    env.blocked = true;
+    await pass(5000);
+    expect(node('.alert').textContent).toContain('not responding');
+    expect(app.statusKey).toBe('RUNNING');
+    expect(node('#primary').disabled).toBe(true);
+    node('#stop').click();
+    await pass(10);
+    expect(env.frames.at(-1)?.action.op).toBe('stop');
+    env.blocked = false;
+    node('#stop').click();
+    await pass(5000);
+    expect(app.statusKey).toBe('IDLE');
+    expect(node('.alert').hidden).toBe(true);
+  });
+  it('shows a blocked run of another tab with a working stop', async () => {
+    getActive(env.data).targets = [newTarget({ kind: 'point', x: 10, y: 15 })];
+    mount();
+    await Promise.all([app.start(), pass(300)]);
+    app.act({ op: 'background' });
+    await pass(10);
+    const runId = env.status.backgroundId;
+    expect(runId).toBeTruthy();
+    app.dispose();
+    env.active = 13;
+    await openBlocked(4000);
+    expect(node('.remote').textContent).toContain('another tab');
+    expect(node('.alert').textContent).toContain('not responding');
+    expect(document.querySelector('#primary')).toBeNull();
+    node('#stop').click();
+    await pass(10);
+    expect(env.frames.at(-1)?.action).toEqual({ op: 'stopBackground', runId });
+    expect(node('.remote').textContent).not.toContain('Session ended');
+    env.blocked = false;
+    await pass(5000);
+    node('#stop').click();
+    await pass(10);
+    expect(env.session).toEqual({});
+    expect(node('.remote').textContent).toContain('Session ended');
+  });
+  it('asks to reopen when the document was still loading', async () => {
+    env.installed = false;
+    browser.scripting.executeScript.mockRejectedValueOnce(Error('no access yet'));
+    browser.tabs.query.mockResolvedValue([{ id: 8, status: 'loading' }]);
+    try {
+      mount();
+      await Promise.all([app.start(), pass(300)]);
+      expect(node('.alert').textContent).toContain('still loading');
+      expect(node('.alert').textContent).not.toMatch(/Reload/);
+      expect(node('#primary').disabled).toBe(true);
+    } finally {
+      browser.tabs.query.mockImplementation(async () => [{ id: env.active }]);
+    }
+  });
+});
+
+describe('problems that are not damaged data', () => {
+  it('keeps the settings and offers no reset when the tab cannot be identified', async () => {
+    app.dispose();
+    browser.tabs.query.mockResolvedValueOnce([]);
+    await open();
+    expect(node('#primary').disabled).toBe(true);
+    expect(node('.alert').hidden).toBe(false);
+    expect(document.querySelector('#reset-data')).toBeNull();
+    await click('#profiles');
+    expect(node('#new-profile').disabled).toBe(false);
+  });
+  it('offers only a reload while the storage is unavailable', async () => {
+    app.dispose();
+    browser.storage.local.get.mockRejectedValueOnce(Error('offline'));
+    await open();
+    expect(document.body.textContent).toContain('Local storage is unavailable');
+    expect(document.body.textContent).not.toContain('Resetting removes');
+    expect(document.querySelector('#reset-data')).toBeNull();
+    expect(node('.primary').textContent).toContain('Reload');
+  });
+  it('saves a copy of damaged data before a confirmed reset', async () => {
+    app.dispose();
+    const damaged = { ...env.data, schema: 7, note: 'kept' };
+    env.data = damaged as unknown as typeof env.data;
+    const files: Blob[] = [];
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, {
+        createObjectURL: (blob: Blob) => 'blob:' + files.push(blob),
+        revokeObjectURL: () => {},
+      }),
+    );
+    await open();
+    expect(document.body.textContent).toContain('Unsupported data version');
+    const link = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    await click('#save-copy');
+    expect(link).toHaveBeenCalledOnce();
+    expect(JSON.parse((await files[0]?.text()) ?? '')).toEqual(damaged);
+    link.mockRestore();
+    // Esc belongs to the browser here. It must not draw an editor on top.
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await settle();
+    expect(document.querySelector('#primary')).toBeNull();
+    await click('#reset-data');
+    expect(env.data).toEqual(damaged);
+    await submit();
+    expect(env.data).toMatchObject({ schema: 1, revision: 0 });
+    await vi.waitFor(() => expect(node('#primary').disabled).toBe(false));
+  });
+});
+
+describe('keyboard position', () => {
+  it('survives a state change found by polling', async () => {
+    vi.useFakeTimers();
+    try {
+      app.dispose();
+      mount();
+      await Promise.all([app.start(), vi.advanceTimersByTimeAsync(300)]);
+      node('#statistics').focus();
+      env.status.stats.state = 'RUNNING';
+      await vi.advanceTimersByTimeAsync(1500);
+      expect(app.statusKey).toBe('RUNNING');
+      expect(document.activeElement?.id).toBe('statistics');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it('moves next to the controls, never onto Start, when Stop becomes unavailable', async () => {
+    await click('#primary');
+    node('#stop').focus();
+    await click('#stop');
+    expect(node('#stop').disabled).toBe(true);
+    expect(document.activeElement).toBe(node('footer'));
+  });
+  it('tells apart controls that share their words', async () => {
+    app.edit(() => {
+      for (const name of ['Twin', 'import', 'Twin']) app.data.profiles.push(newProfile(name));
+    });
+    await click('#profiles');
+    const last = () => node('.profile:last-child');
+    last().focus();
+    await click('.profile:last-child');
+    expect(last().getAttribute('aria-pressed')).toBe('true');
+    expect(document.activeElement).toBe(last());
+    node('#import').focus();
+    app.draw(true);
+    expect(document.activeElement?.id).toBe('import');
+  });
+  it('returns to the opener of a dialog and to the row after a deleted step', async () => {
+    await tab('sequence');
+    for (const ms of ['100', '200', '300']) {
+      node('#add-wait').focus();
+      await click('#add-wait');
+      node('#wait').focus();
+      await type('#wait', ms);
+      await submit();
+      expect(document.activeElement?.id).toBe('add-wait');
+    }
+    const remove = (row: number) => {
+      const button = node('.list-row:nth-child(' + row + ') .delete');
+      button.focus();
+      button.click();
+      return settle();
+    };
+    await remove(2);
+    expect(document.activeElement?.id).toBe('edit-2');
+    expect(node('#edit-2').textContent).toContain('300');
+    await remove(2);
+    expect(document.activeElement?.id).toBe('edit-1');
+    await remove(1);
+    expect(document.activeElement?.id).toBe('add-click');
   });
 });

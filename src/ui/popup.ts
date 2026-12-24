@@ -5,9 +5,18 @@ import { checkLibrary } from '../core/validate';
 import { detect } from '../i18n/page';
 import { translate } from '../i18n/strings';
 import type { Key } from '../i18n/strings';
-import { library, saveEdit, openTab, shortcuts, control, openImporter } from '../platform/browser';
-import type { Intent, Status } from '../platform/protocol';
-import { btn, el, group, icon, identify, tool, segmented, hint } from './dom';
+import {
+  library,
+  rawLibrary,
+  saveEdit,
+  openTab,
+  shortcuts,
+  control,
+  halt,
+  openImporter,
+} from '../platform/browser';
+import type { Intent, Status, View } from '../platform/protocol';
+import { btn, el, group, icon, identify, tool, saveFile, segmented, hint } from './dom';
 import { clicker, controls, statPanel, patchStats } from './clicker';
 import { targetList, trackEditor } from './tracks';
 import { preferences, help, profiles, keySettings } from './preferences';
@@ -41,7 +50,10 @@ export class Popup {
   private readonly events = new AbortController();
   private epoch = 0;
   private loaded = false;
+  // The Across tabs run of another tab, and its ID once that page has replied.
+  private away = false;
   private remoteId: string | null = null;
+  private opener = '';
   private readonly box = el('dialog');
   private readonly alert = el('div', 'alert');
   private readonly message = el('span');
@@ -55,10 +67,11 @@ export class Popup {
     document.addEventListener(
       'keydown',
       (e) => {
-        if (e.key === 'Escape' && !this.box.open && (this.busy || this.acting)) {
-          e.preventDefault();
-          this.act({ op: 'stop' });
-        }
+        if (e.key !== 'Escape' || this.box.open) return;
+        const live = this.busy || this.acting;
+        if (live) e.preventDefault();
+        // A silent page may hide a run. Stop it, and let the panel close too.
+        if (live || (this.loaded && this.waiting)) this.act({ op: 'stop' });
       },
       { signal: this.events.signal },
     );
@@ -85,6 +98,10 @@ export class Popup {
         status.tool !== 'none'),
     );
   }
+  // No reply from the page yet, or none any more.
+  get waiting() {
+    return this.loadIssue === 'unresponsive' || (!this.status && !this.loadIssue);
+  }
   get canRun() {
     return Boolean(this.status && !this.loadIssue);
   }
@@ -99,6 +116,7 @@ export class Popup {
   }
   get statusKey(): Key {
     const s = this.status;
+    if (!s && this.waiting) return 'connecting';
     if (s?.tool === 'pick') return 'pickState';
     if (s?.tool === 'record') return 'recording';
     if (s?.tool === 'saving' || s?.tool === 'review') return s.tool;
@@ -107,89 +125,144 @@ export class Popup {
   }
 
   async start() {
-    try {
-      const [data, view, keys] = await Promise.all([
-        library({ type: 'load' }).catch((error: unknown) => problem(error)),
-        openTab(),
-        shortcuts().catch(() => []),
-      ]);
-      // A damaged library must not remove access to a live remote stop.
-      if (typeof data === 'string') {
-        if (!view.remote) return this.recovery(data);
-      } else this.data = data;
-      this.status = view.status;
-      this.remoteId = view.remote ? (view.status?.backgroundId ?? null) : null;
-      this.tab = view.tabId;
-      this.loadIssue = view.issue;
-      this.keys = keys;
-      this.loaded = true;
-      this.draw();
-      this.poll();
-    } catch (error) {
-      this.recovery(problem(error));
+    const { epoch } = this;
+    const opening = this.connect();
+    const [data, keys] = await Promise.all([
+      library({ type: 'load' }).catch((error: unknown) => problem(error)),
+      shortcuts().catch(() => []),
+    ]);
+    this.keys = keys;
+    if (typeof data !== 'string') {
+      this.data = data;
+      // Nearly every page replies within this pause. Never flash a waiting
+      // state for those, and never hold the panel for a page that is stuck.
+      const pause = new Promise<null>((resolve) => window.setTimeout(resolve, 200, null));
+      if (!(await Promise.race([opening, pause]))) {
+        this.loaded = true;
+        this.draw();
+      }
     }
+    const view = await opening;
+    // A damaged library must not remove access to a live remote stop.
+    if (typeof data === 'string' && !view.remote) return this.recovery(data);
+    if (epoch !== this.epoch) return; // A stop has already asked again.
+    this.loaded = true;
+    this.accept(view);
+    this.draw(true);
+    void this.poll();
   }
 
+  // A page out of reach says nothing about the saved library. Never reject.
+  private async connect(): Promise<View> {
+    try {
+      return await openTab();
+    } catch (error) {
+      return { tabId: 0, status: null, issue: problem(error) };
+    }
+  }
+  private accept(view: View) {
+    const away = view.remote === true;
+    // A stuck page keeps its last known state, which may include a live run.
+    const stale = view.issue === 'unresponsive' && view.tabId === this.tab && away === this.away;
+    if (!stale) {
+      this.status = view.status;
+      this.remoteId = away ? (view.status?.backgroundId ?? null) : null;
+    }
+    this.tab = view.tabId;
+    this.away = away;
+    this.loadIssue = view.issue;
+    if (this.notice === 'unresponsive') this.notice = null;
+  }
+
+  // Only a library that was read and rejected may be replaced. A storage or
+  // worker failure is no evidence against the saved profiles.
   private recovery(error: ErrorCode) {
     const t = this.t;
+    const damaged = !['storage', 'disconnected', 'failed', 'conflict'].includes(error);
+    this.loadIssue = error;
     this.shell.replaceChildren(
       this.header(),
       el(
         'section',
         'stack padded',
         el('h2', '', t(error)),
-        hint(t('recoveryHelp')),
+        damaged && hint(t('recoveryHelp')),
         btn(t('reload'), () => location.reload(), 'primary', 'reset'),
-        btn(
-          t('recovery'),
-          () =>
-            this.confirm(
-              t('recoveryHelp'),
-              () => {
-                void library({ type: 'recover' })
-                  .then(() => location.reload())
-                  .catch((e) => this.recovery(problem(e)));
-              },
+        damaged &&
+          identify(
+            'save-copy',
+            btn(t('saveCopy'), () => this.copy(), 'outline', 'export'),
+          ),
+        damaged &&
+          identify(
+            'reset-data',
+            btn(
               t('recovery'),
+              () =>
+                this.confirm(
+                  t('recoveryHelp'),
+                  () => {
+                    void library({ type: 'recover' })
+                      .then(() => this.start())
+                      .catch((e) => this.recovery(problem(e)));
+                  },
+                  t('recovery'),
+                ),
+              'danger',
             ),
-          'danger',
-        ),
+          ),
       ),
     );
   }
+  private copy() {
+    void rawLibrary()
+      .then((json) => saveFile('OpenClick-backup.json', json))
+      .catch(() => this.recovery('storage'));
+  }
 
   private async poll() {
-    const status = this.status;
-    if (!status || this.loadIssue) return;
-    if (this.remoteId && this.remoteId !== status.backgroundId) return;
+    const { status, waiting } = this;
+    if (!waiting && (!status || this.loadIssue)) return;
+    if (this.remoteId && this.remoteId !== status?.backgroundId) return;
     const epoch = this.epoch;
+    const current = () => epoch === this.epoch && !this.acting;
     try {
       if (!this.acting && !this.box.open) {
-        const value = await control(this.tab, status.documentId, this.data.revision, {
-          op: 'status',
-        });
-        if (epoch === this.epoch && !this.acting) {
-          if (stateKey(value) !== stateKey(status)) {
+        if (waiting || !status) {
+          const before = [stateKey(status), this.loadIssue, this.away].join();
+          const view = await this.connect();
+          if (current()) {
+            this.accept(view);
+            // Repeat neither an announcement nor a redraw for the same silence.
+            if (before !== [stateKey(this.status), this.loadIssue, this.away].join()) {
+              if (status && status.tool !== 'none') await this.refresh();
+              this.draw(true);
+            }
+          }
+        } else {
+          const value = await control(this.tab, status.documentId, this.data.revision, {
+            op: 'status',
+          });
+          if (current()) {
             this.status = value;
-            if (status.tool !== 'none' && value.tool === 'none') await this.refresh();
-            this.draw();
-          } else {
-            this.status = value;
-            patchStats(this);
+            if (stateKey(value) !== stateKey(status)) {
+              if (status.tool !== 'none' && value.tool === 'none') await this.refresh();
+              this.draw(true);
+            } else patchStats(this);
           }
         }
       }
     } catch (error) {
       if (epoch === this.epoch) {
         this.loadIssue = problem(error);
-        this.draw();
+        this.draw(true);
       }
     }
     if (epoch === this.epoch) this.scheduleRefresh();
   }
   private scheduleRefresh() {
     window.clearTimeout(this.refreshTimer);
-    if (!this.events.signal.aborted && !document.hidden && !this.loadIssue)
+    if (!this.events.signal.aborted && !document.hidden && (!this.loadIssue || this.waiting))
       this.refreshTimer = window.setTimeout(() => void this.poll(), this.busy ? 250 : 1000);
   }
   private async refresh() {
@@ -268,7 +341,7 @@ export class Popup {
     this.acting = true;
     try {
       await this.flush();
-      if (this.status)
+      if (this.status && !this.waiting)
         await control(this.tab, this.status.documentId, this.data.revision, { op: 'clear' });
       await openImporter();
     } catch (error) {
@@ -279,19 +352,29 @@ export class Popup {
   }
 
   act(intent: Intent) {
-    if (intent.op !== 'stop' && this.acting) return;
-    if (this.remoteId && intent.op !== 'stop') return;
+    const stop = intent.op === 'stop';
+    if (!stop && (this.acting || this.away)) return;
     if ((intent.op === 'start' || intent.op === 'background') && this.invalid()) return;
     const run = async () => {
-      const before = this.status;
-      if (!before) {
-        this.showError(this.loadIssue ?? 'restricted');
+      const { status: before, waiting } = this;
+      if (waiting ? !stop : !before) {
+        this.showError(this.loadIssue ?? 'unresponsive');
         return;
       }
       const epoch = ++this.epoch;
       this.acting = true;
       this.notice = null;
       try {
+        if (waiting || !before) {
+          // No document can confirm itself. Take the route of the shortcut,
+          // which stays queued in a stuck page until it can run.
+          await halt();
+          const view = await this.connect();
+          if (epoch !== this.epoch) return;
+          this.accept(view);
+          this.draw(true);
+          return;
+        }
         if (!['stop', 'pause', 'reset'].includes(intent.op)) await this.flush();
         if (epoch !== this.epoch) return;
         const result = await control(
@@ -308,7 +391,13 @@ export class Popup {
         }
         this.draw(true);
       } catch (error) {
-        if (epoch === this.epoch) this.showError(problem(error));
+        if (epoch !== this.epoch) return;
+        const code = problem(error);
+        if (code === 'unresponsive') {
+          // The page may still have begun. Offer Stop while asking again.
+          this.loadIssue = code;
+          this.draw(true);
+        } else this.showError(code);
       } finally {
         if (epoch === this.epoch) {
           this.acting = false;
@@ -334,12 +423,12 @@ export class Popup {
       el('h1', '', this.screen === 'main' ? 'OpenClick' : t(this.screen)),
     );
     if (this.loaded) {
-      const key =
-        this.remoteId && this.remoteId !== this.status?.backgroundId ? 'IDLE' : this.statusKey;
+      const ended = this.remoteId && this.remoteId !== this.status?.backgroundId;
+      const key = ended ? 'IDLE' : this.statusKey;
       const badge = el('span', 'state ' + key, el('i'), t(key));
       badge.setAttribute('role', 'status');
       header.append(badge);
-      if (this.remoteId) return header;
+      if (this.away) return header;
       if (onMain) {
         header.append(
           el(
@@ -384,14 +473,43 @@ export class Popup {
       h.focus({ preventScroll: true });
     }
   }
+  // A redraw replaces every control. Its ID, or its words and its turn among
+  // equal ones, finds the same control again.
+  private places() {
+    const places = new Map<string, HTMLElement>();
+    for (const node of this.shell.querySelectorAll<HTMLElement>('button, input, select, footer')) {
+      const words = node.dataset.option ?? node.getAttribute('aria-label') ?? node.textContent;
+      let place = node.id ? '#' + node.id : '=' + words;
+      while (places.has(place)) place += '=';
+      places.set(place, node);
+    }
+    return places;
+  }
+  private get focused() {
+    if (!this.shell.contains(document.activeElement)) return '';
+    for (const [place, node] of this.places()) if (node === document.activeElement) return place;
+    return '';
+  }
+  // Return to the same control, or beside it if it is gone or disabled. Never
+  // choose Start instead, because a key that is still held would play again.
+  private focus(place: string) {
+    if (!place) return;
+    const same = this.places().get(place);
+    const near = same?.matches(':disabled') === false ? same : this.shell.querySelector('footer');
+    if (near) near.focus({ preventScroll: true });
+    else this.focusHeader();
+  }
   showError(code: ErrorCode) {
     this.notice = code;
     this.errorText();
   }
   private errorText() {
     const code = this.notice ?? this.loadIssue ?? this.status?.issue;
+    // Reloading the panel cannot help with the page itself.
     const recover =
-      this.failedSave || code === 'conflict' || (this.loadIssue && this.loadIssue !== 'restricted');
+      this.failedSave ||
+      code === 'conflict' ||
+      (this.loadIssue && !['restricted', 'unresponsive', 'loading'].includes(this.loadIssue));
     this.alert.hidden = !code;
     this.message.textContent = code ? this.t(code) : '';
     this.alert.replaceChildren(
@@ -413,7 +531,7 @@ export class Popup {
   private main() {
     const t = this.t;
     const tabs = segmented<Mode>(
-      'OpenClick',
+      t('mode'),
       this.mode,
       [
         ['click', t('click'), 'click'],
@@ -454,7 +572,8 @@ export class Popup {
 
   private remote() {
     const t = this.t;
-    const running = this.status?.backgroundId === this.remoteId && !this.loadIssue;
+    const running =
+      this.waiting || (this.status?.backgroundId === this.remoteId && !this.loadIssue);
     const cell = (key: 'actions' | 'effective' | 'elapsed') =>
       el('span', 'metric', el('span', '', t(key)), identify('stat-' + key, el('b')));
     return el(
@@ -463,6 +582,7 @@ export class Popup {
       group(icon('tabs', 22), el('h2', '', t(running || this.loadIssue ? 'remoteTitle' : 'ended'))),
       running && hint(t('remoteHelp')),
       running &&
+        this.status &&
         el('div', 'row summary-stats', cell('actions'), cell('effective'), cell('elapsed')),
       running
         ? identify(
@@ -476,12 +596,7 @@ export class Popup {
   draw(keep = false) {
     const old = this.shell.querySelector('.scroll') ?? this.shell.querySelector('.configuration');
     const pos = keep ? (old?.scrollTop ?? 0) : 0;
-    const focus =
-      keep && document.activeElement instanceof HTMLElement ? document.activeElement.id : '';
-    const choice =
-      keep && document.activeElement instanceof HTMLElement
-        ? document.activeElement.dataset.option
-        : '';
+    const focused = keep ? this.focused : '';
     document.documentElement.dataset.theme = this.data.theme;
     document.documentElement.lang = this.locale;
     const pages = {
@@ -493,20 +608,18 @@ export class Popup {
       help: () => help(this),
       shortcuts: () => keySettings(this),
     };
-    const body = this.remoteId ? this.remote() : pages[this.screen]();
+    const body = this.away ? this.remote() : pages[this.screen]();
     this.errorText();
     this.shell.replaceChildren(this.header(), this.alert, body);
     const area = this.shell.querySelector('.scroll') ?? this.shell.querySelector('.configuration');
     if (area) area.scrollTop = pos;
-    if (focus) document.getElementById(focus)?.focus({ preventScroll: true });
-    else if (choice)
-      Array.from(this.shell.querySelectorAll('button'))
-        .find((b) => b.dataset.option === choice)
-        ?.focus({ preventScroll: true });
+    this.focus(focused);
     patchStats(this);
   }
   close() {
     this.box.close();
+    // The browser returns to the opener only if no edit has redrawn it.
+    if (!this.focused) this.focus(this.opener);
   }
   modal({ title, body, submit, action, danger }: Modal) {
     const t = this.t;
@@ -528,6 +641,7 @@ export class Popup {
         warning.textContent = t(problem(error));
       }
     });
+    if (!this.box.contains(document.activeElement)) this.opener = this.focused;
     this.box.setAttribute('aria-label', title);
     this.box.replaceChildren(form);
     if (!this.box.open) this.box.showModal();

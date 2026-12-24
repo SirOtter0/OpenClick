@@ -70,7 +70,8 @@ export function checkName(name: unknown): asserts name is string {
 }
 
 function list(value: unknown, max: number): asserts value is unknown[] {
-  requireThat(Array.isArray(value) && value.length <= max, 'capacity');
+  requireThat(Array.isArray(value));
+  requireThat(value.length <= max, 'capacity');
   for (let i = 0; i < value.length; i++) requireThat(Object.hasOwn(value, i));
 }
 

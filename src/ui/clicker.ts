@@ -22,6 +22,15 @@ import { pickMenu, targetName } from './tracks';
 import type { Popup } from './popup';
 import type { Key } from '../i18n/strings';
 
+// One unit per press. Below 1 CPS a whole unit would fall to the slowest rate,
+// one click a day, so move by the leading digit there.
+function nudge(value: number, direction: 1 | -1) {
+  if (value > 1 || (value === 1 && direction === 1)) return Math.max(1, value + direction);
+  const [digits = 1, exponent = 0] = value.toExponential().split('e').map(Number);
+  const digit = direction === 1 ? Math.floor(digits) + 1 : Math.ceil(digits) - 1;
+  return Number(digit ? digit + 'e' + exponent : '9e' + (exponent - 1));
+}
+
 export function speed(app: Popup) {
   const { profile: p, t } = app;
   const cps = p.unit === 'cps';
@@ -60,21 +69,17 @@ export function speed(app: Popup) {
     setRate(n);
     refresh();
   });
-  const shift = (d: number) => {
-    const next = Math.max(low, Math.min(high, rounded(current + d)));
-    app.edit(() => setRate(next));
-  };
   const minus = identify(
     'minus',
-    tool(t('decrease'), () => shiftFromInput(-1), 'minus', 'adjust'),
+    tool(t('decrease'), () => shift(-1), 'minus', 'adjust'),
   );
   const plus = identify(
     'plus',
-    tool(t('increase'), () => shiftFromInput(1), 'plus', 'adjust'),
+    tool(t('increase'), () => shift(1), 'plus', 'adjust'),
   );
-  function shiftFromInput(d: number) {
-    if (!value.validity.valid) return shift(d);
-    const next = Math.max(low, Math.min(high, rounded(value.valueAsNumber + d)));
+  function shift(direction: 1 | -1) {
+    const from = value.validity.valid ? value.valueAsNumber : current;
+    const next = Math.max(low, Math.min(high, rounded(nudge(from, direction))));
     app.edit(() => setRate(next));
   }
   slider.oninput = () => {
@@ -215,7 +220,7 @@ export function controls(app: Popup) {
     'stop',
     btn(t('stop'), () => app.act({ op: 'stop' }), 'stop', 'stop'),
   );
-  stop.disabled = !app.busy && !s?.issue;
+  stop.disabled = !app.busy && !s?.issue && !app.waiting;
   const alternate =
     stop.disabled && app.canRun && fixedPoint(app.profile)
       ? identify(
@@ -248,7 +253,9 @@ export function controls(app: Popup) {
   const cell = (key: Key) =>
     el('span', 'metric', el('span', '', t(key)), identify('stat-' + key, el('b')));
   summary.replaceChildren(cell('actions'), cell('effective'), cell('elapsed'), icon('next', 16));
-  return el('footer', '', el('div', 'run-progress', info, bar), actions, summary);
+  const footer = el('footer', '', el('div', 'run-progress', info, bar), actions, summary);
+  footer.tabIndex = -1;
+  return footer;
 }
 
 const detailKeys = [

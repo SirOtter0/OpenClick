@@ -495,10 +495,12 @@ export function trackEditor(app: Popup) {
       desc,
       item.kind === 'wait' ? 'clock' : 'click',
       () => editStep(app, index),
-      () =>
-        app.edit(() => {
-          steps.splice(index, 1);
-        }),
+      () => {
+        if (!app.edit(() => steps.splice(index, 1))) return;
+        // Not the next Delete button. A held key would clear row after row.
+        const next = document.getElementById('edit-' + Math.min(index + 1, steps.length));
+        (next ?? document.getElementById('add-click'))?.focus();
+      },
     );
   });
   return el(

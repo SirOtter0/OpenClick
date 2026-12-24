@@ -9,6 +9,7 @@ import {
   identify,
   nav,
   numeric,
+  saveFile,
   select,
   textInput,
 } from './dom';
@@ -174,9 +175,11 @@ function addProfile(app: Popup, p: Profile) {
 
 function nameEditor(app: Popup, kind: 'create' | 'rename' | 'duplicate') {
   const { profile: p, t } = app;
+  // Leave room for the suffix, without half of a character at the cut.
+  const copied = () => p.name.slice(0, 49).replace(/\p{Cs}$/u, '') + ' · ' + t('copy');
   const input = textInput(
     t('name'),
-    kind === 'create' ? '' : kind === 'rename' ? p.name : p.name.slice(0, 49) + ' · ' + t('copy'),
+    kind === 'create' ? '' : kind === 'rename' ? p.name : copied(),
   );
   app.modal({
     title: t(kind),
@@ -198,14 +201,7 @@ function nameEditor(app: Popup, kind: 'create' | 'rename' | 'duplicate') {
 function download(app: Popup) {
   try {
     const json = encodeProfile(app.profile);
-    const link = el('a');
-    link.download = 'OpenClick-' + app.profile.id.slice(0, 8) + '.json';
-    const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
-    link.href = url;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    saveFile('OpenClick-' + app.profile.id.slice(0, 8) + '.json', json);
   } catch (e) {
     app.showError(problem(e));
   }

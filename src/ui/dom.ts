@@ -174,6 +174,16 @@ export function segmented<T extends string>(
   }
   return row;
 }
+export function saveFile(name: string, json: string) {
+  const link = el('a');
+  link.download = name;
+  const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+  link.href = url;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
 export function displayTime(ms: number): string {
   const total = Math.floor(ms / 1000);
   return [Math.floor(total / 3600), Math.floor(total / 60) % 60, total % 60]
