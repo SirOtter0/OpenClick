@@ -162,6 +162,8 @@ export const codes = [
   'cancelled',
   'navigation',
   'indicator',
+  'unresponsive',
+  'loading',
 ] as const;
 export type ErrorCode = (typeof codes)[number];
 

@@ -25,6 +25,10 @@ export async function library(requestData: { type: 'load' | 'recover' }) {
   checkLibrary(value);
   return value;
 }
+// Damaged data must be readable as it is before anyone replaces it.
+export async function rawLibrary() {
+  return JSON.stringify((await browser.storage.local.get('library')).library);
+}
 export async function saveEdit(data: Library, id: string, after: string | null) {
   const base = data.revision;
   const revision = await request('ui', { type: 'save', data, id, after });
@@ -35,6 +39,9 @@ export async function openTab() {
   const view = await request('ui', { type: 'open' });
   checkView(view);
   return view;
+}
+export async function halt() {
+  requireThat((await request('ui', { type: 'halt' })) === null);
 }
 export async function control(tabId: number, documentId: string, revision: number, intent: Intent) {
   const status = await request('ui', { type: 'control', tabId, documentId, revision, intent });

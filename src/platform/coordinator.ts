@@ -15,7 +15,15 @@ import { exact } from '../core/validate';
 import { LibraryStore } from '../core/library';
 import { BackgroundRun } from './background-run';
 import { detect } from '../i18n/page';
-import { checkReport, checkStatus, checkTransfer, checkUi, respond, unwrap } from './protocol';
+import {
+  checkReport,
+  checkStatus,
+  checkTransfer,
+  checkUi,
+  respond,
+  unwrap,
+  WAIT,
+} from './protocol';
 import type { Action, Command, Intent, Report, Status, Transfer, Ui, View } from './protocol';
 
 const store = new LibraryStore({
@@ -26,18 +34,42 @@ const installing = new Map<number, Promise<Status>>();
 const epochs = new Map<number, number>();
 const background = new BackgroundRun(send);
 
-async function active(): Promise<number> {
+async function foreground() {
   const [tab] = await browser.tabs.query({ active: true, lastFocusedWindow: true });
   requireThat(tab?.id !== undefined && tab.id >= 0, 'inactive');
-  return tab.id;
+  return { id: tab.id, loading: tab.status === 'loading' };
+}
+async function active(): Promise<number> {
+  return (await foreground()).id;
+}
+
+// One stuck page must never hold the popup, a shortcut or the queue of the
+// Across tabs run, which other tabs need for their own stop.
+async function bounded<T>(work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const silence = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Fault('unresponsive')), WAIT.reply);
+  });
+  try {
+    return await Promise.race([work, silence]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function send(tabId: number, documentId: string | null, action: Action): Promise<Status> {
-  const cmd: Command = { channel: 'page', documentId, action, id: uid() };
+  const cmd: Command = {
+    channel: 'page',
+    documentId,
+    action,
+    id: uid(),
+    expires: Date.now() + WAIT.begin,
+  };
   let raw: unknown;
   try {
-    raw = await browser.tabs.sendMessage(tabId, cmd, { frameId: 0 });
-  } catch {
+    raw = await bounded(browser.tabs.sendMessage(tabId, cmd, { frameId: 0 }));
+  } catch (error) {
+    if (problem(error) === 'unresponsive') throw error;
     throw new Fault('disconnected');
   }
   requireThat(raw, 'disconnected');
@@ -55,13 +87,19 @@ async function install(tabId: number): Promise<Status> {
   }
   try {
     requireThat((await active()) === tabId, 'inactive');
-    const injection = await browser.scripting.executeScript({
-      target: { tabId, frameIds: [0] },
-      files: ['/engine.js'],
-    });
+    const injection = await bounded(
+      browser.scripting.executeScript({
+        target: { tabId, frameIds: [0] },
+        // Firefox would otherwise wait for a slow document to finish loading.
+        injectImmediately: true,
+        files: ['/engine.js'],
+      }),
+    );
     requireThat(injection.length, 'restricted');
-  } catch {
-    throw new Fault('restricted');
+  } catch (error) {
+    if (problem(error) === 'unresponsive') throw error;
+    // Chromium grants no access until the main document has fully arrived.
+    throw new Fault((await foreground()).loading ? 'loading' : 'restricted');
   }
   try {
     return await send(tabId, null, { op: 'status' });
@@ -192,10 +230,26 @@ async function route(
   return send(tabId, documentId, action);
 }
 
+// Emergency route of the stop shortcut and of a popup that got no reply. It
+// names no document, so it also reaches a page that changed or is stuck.
+async function halt(tabId: number) {
+  invalidate(tabId);
+  await Promise.all([
+    send(tabId, null, { op: 'stop' }).catch((error: unknown) => {
+      if (problem(error) === 'unresponsive') throw error;
+      return badge(tabId, 'off');
+    }),
+    background.stop(),
+  ]);
+  return null;
+}
+
 async function ui(msg: Ui) {
   switch (msg.type) {
     case 'open':
       return open();
+    case 'halt':
+      return halt(await active());
     case 'load':
       return store.read();
     case 'save':
@@ -270,11 +324,7 @@ async function receive(raw: unknown, sender: Browser.runtime.MessageSender) {
 async function shortcut(command: string, id?: number) {
   const tabId = id ?? (await active());
   if (command === 'stop') {
-    invalidate(tabId);
-    await Promise.all([
-      send(tabId, null, { op: 'stop' }).catch(() => badge(tabId, 'off')),
-      background.stop(),
-    ]);
+    await halt(tabId);
     return;
   }
   if (command !== 'toggle' && command !== 'pick') return;

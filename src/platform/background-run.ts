@@ -22,6 +22,9 @@ async function owner(): Promise<Owner | null> {
   return { tabId: run.tabId, documentId: run.documentId, runId: run.runId };
 }
 
+// The document that owned the run no longer exists.
+const gone = (error: unknown) => ['disconnected', 'navigation'].includes(problem(error));
+
 async function clear() {
   await browser.storage.session.remove('backgroundRun');
   await browser.action.setBadgeText({ text: '' });
@@ -60,14 +63,16 @@ export class BackgroundRun {
     this.knownTab = null;
   }
 
-  private async live(): Promise<{ run: Owner; status: Status } | null> {
+  private async live(): Promise<{ run: Owner; status: Status | null } | null> {
     const run = await this.read();
     if (!run) return null;
     try {
       const status = await this.send(run.tabId, run.documentId, { op: 'status' });
       if (status.backgroundId === run.runId) return { run, status };
     } catch (error) {
-      if (!['disconnected', 'navigation'].includes(problem(error))) throw error;
+      // Silence does not end a run. Keep it listed so it can still be stopped.
+      if (problem(error) === 'unresponsive') return { run, status: null };
+      if (!gone(error)) throw error;
     }
     await this.release();
     return null;
@@ -81,7 +86,7 @@ export class BackgroundRun {
       return {
         tabId,
         status: current.status,
-        issue: null,
+        issue: current.status ? null : 'unresponsive',
         ...(tabId === activeTab ? {} : { remote: true as const }),
       };
     });
@@ -129,7 +134,11 @@ export class BackgroundRun {
     await this.serial(async () => {
       const run = await this.read();
       if (run?.tabId !== tabId) return;
-      if (!removed) await this.cancel(run);
+      // The cancellation stays queued in a stuck page that is on its way out.
+      if (!removed)
+        await this.cancel(run).catch((error: unknown) => {
+          if (problem(error) !== 'unresponsive') throw error;
+        });
       await this.release();
     });
   }
@@ -138,7 +147,7 @@ export class BackgroundRun {
     try {
       await this.send(run.tabId, run.documentId, { op: 'stopBackground', runId: run.runId });
     } catch (error) {
-      if (!['disconnected', 'navigation'].includes(problem(error))) throw error;
+      if (!gone(error)) throw error;
     }
   }
 

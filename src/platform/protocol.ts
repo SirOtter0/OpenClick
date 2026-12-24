@@ -15,6 +15,10 @@ import type { Stamp } from '../core/library';
 import { states } from '../core/engine';
 import type { Snapshot } from '../core/engine';
 
+// A page with a busy main thread receives a message late. Bound every wait for
+// a reply, and let a command that begins something expire well before that.
+export const WAIT = { reply: 3000, begin: 2000 } as const;
+
 const tools = ['none', 'pick', 'record', 'review', 'saving'] as const;
 export type Tool = (typeof tools)[number];
 export interface Status {
@@ -50,7 +54,7 @@ export function checkTransfer(value: unknown): asserts value is Transfer {
 }
 
 export type Ui =
-  | { type: 'open' | 'load' | 'recover' }
+  | { type: 'open' | 'load' | 'recover' | 'halt' }
   | { type: 'save'; data: Library; id: string; after: string | null }
   | { type: 'control'; tabId: number; documentId: string; revision: number; intent: Intent };
 export type Action =
@@ -76,6 +80,7 @@ export interface Command {
   channel: 'page';
   id: string;
   documentId: string | null;
+  expires: number;
   action: Action;
 }
 export interface View {
@@ -126,6 +131,7 @@ export function checkUi(value: unknown): asserts value is Ui {
     case 'open':
     case 'recover':
     case 'load':
+    case 'halt':
       exact(value, 'type');
       break;
     case 'save':
@@ -171,8 +177,9 @@ export function checkUi(value: unknown): asserts value is Ui {
   }
 }
 export function checkCommand(raw: unknown): asserts raw is Command {
-  exact(raw, 'channel id documentId action');
+  exact(raw, 'channel id documentId expires action');
   requireThat(raw.channel === 'page');
+  range(raw.expires, 0, Number.MAX_SAFE_INTEGER);
   checkId(raw.id);
   maybeId(raw.documentId);
   const a = raw.action;
@@ -267,6 +274,11 @@ export function checkView(value: unknown): asserts value is View {
   exact(value, value.remote === true ? 'tabId status issue remote' : 'tabId status issue');
   range(value.tabId, 0, Number.MAX_SAFE_INTEGER, true);
   if (value.status !== null) checkStatus(value.status);
-  if (value.remote) requireThat(value.status?.backgroundId && value.issue === null);
+  if (value.remote)
+    requireThat(
+      value.status
+        ? value.status.backgroundId && value.issue === null
+        : value.issue === 'unresponsive',
+    );
   maybeIssue(value.issue);
 }

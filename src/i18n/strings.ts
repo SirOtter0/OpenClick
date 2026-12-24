@@ -364,6 +364,16 @@ export const words = {
     'Sesión detenida al desaparecer los controles.',
     'Sessió aturada en desaparèixer els controls.',
   ],
+  unresponsive: [
+    'The page is not responding. Stop applies as soon as it recovers.',
+    'La página no responde. Detener se aplicará en cuanto se recupere.',
+    'La pàgina no respon. Atura s’aplicarà tan bon punt es recuperi.',
+  ],
+  loading: [
+    'The page is still loading. Reopen OpenClick when it finishes.',
+    'La página aún se está cargando. Vuelve a abrir OpenClick cuando termine.',
+    'La pàgina encara s’està carregant. Torna a obrir OpenClick quan acabi.',
+  ],
 } satisfies Record<ErrorCode | string, [string, string, string]>;
 
 export type Key = keyof typeof words;

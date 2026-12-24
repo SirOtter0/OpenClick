@@ -35,6 +35,7 @@ const command = (action: Action): Command => ({
   channel: 'page',
   documentId: page.status().documentId,
   id: uid(),
+  expires: Date.now() + 1000,
 });
 const run = (action: Action) => page.run(command(action));
 const stamp = { revision: 0, profileId: uid(), macroId: null };
@@ -316,6 +317,26 @@ describe('per-document lifecycle', () => {
     });
     expect(clock.pending.size).toBe(0);
   });
+  it('refuses a command that expired in the queue but never a late stop or pause', () => {
+    const late = (action: Action) => page.run({ ...command(action), expires: Date.now() - 1 });
+    for (const action of [
+      start(),
+      acrossTabs(),
+      { op: 'record', locale: 'es', stamp },
+      { op: 'pick', kind: 'point', replace: null, markers: true, locale: 'es', stamp },
+    ] satisfies Action[]) {
+      expect(() => late(action)).toThrow('cancelled');
+      expect(page.status()).toMatchObject({ tool: 'none', issue: null, stats: { state: 'IDLE' } });
+      expect(clock.pending.size).toBe(0);
+      expect(document.documentElement.lastElementChild).toBe(document.body);
+    }
+    run(start());
+    late({ op: 'pause' });
+    expect(() => late({ op: 'resume' })).toThrow('cancelled');
+    expect(page.status().stats.state).toBe('PAUSED');
+    late({ op: 'stop' });
+    expect(page.status().stats.state).toBe('IDLE');
+  });
   it('accepts no synthetic recording, picker selections or Escape events', () => {
     run({ op: 'record', locale: 'ca', stamp });
     target.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
@@ -359,6 +380,13 @@ describe('runtime validation', () => {
         expect(() => check(malformed)).toThrow();
     }
     expect(() => checkCommand({ ...command(start()), documentId: null })).toThrow();
+    for (const expires of [undefined, null, NaN, -1, '1'])
+      expect(() => checkCommand({ ...command(start()), expires })).toThrow();
+    checkUi({ type: 'halt' });
+    expect(() => checkUi({ type: 'halt', tabId: 1 })).toThrow();
+    checkView({ tabId: 1, status: null, issue: 'unresponsive', remote: true });
+    for (const issue of [null, 'restricted'])
+      expect(() => checkView({ tabId: 1, status: null, issue, remote: true })).toThrow();
     expect(() => checkCommand({ ...command(start()), action: { op: 'script' } })).toThrow();
     expect(() =>
       checkUi({

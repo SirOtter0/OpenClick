@@ -1,7 +1,8 @@
-import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { env, reset, message, browser, uiSender } from './webextension';
 import {
   control,
+  halt,
   library,
   saveEdit,
   openTab,
@@ -37,6 +38,7 @@ describe('extension coordinator', () => {
     expect(a.status?.documentId).toBe(env.status.documentId);
     expect(browser.scripting.executeScript).toHaveBeenCalledExactlyOnceWith({
       target: { tabId: 8, frameIds: [0] },
+      injectImmediately: true,
       files: ['/engine.js'],
     });
     await openTab();
@@ -294,5 +296,99 @@ describe('extension coordinator', () => {
     if (first?.op !== 'background') throw Error('missing start');
     expect(sent[1]).toEqual({ op: 'stopBackground', runId: first.runId });
     expect(env.session).toEqual({});
+  });
+});
+
+describe('a page that does not answer', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(async () => {
+    await vi.advanceTimersByTimeAsync(10_000);
+    vi.useRealTimers();
+  });
+  // Resolve or reject only after the longest wait the popup may ever see.
+  async function settled<T>(work: Promise<T>) {
+    const outcome = work.catch((error: unknown) => error);
+    await vi.advanceTimersByTimeAsync(3000);
+    return outcome;
+  }
+
+  it('bounds the first query and the injection so the popup can still open', async () => {
+    env.blocked = true;
+    expect(await settled(openTab())).toEqual({ tabId: 8, status: null, issue: 'unresponsive' });
+    expect(browser.scripting.executeScript).not.toHaveBeenCalled();
+    env.installed = false;
+    expect(await settled(openTab())).toEqual({ tabId: 8, status: null, issue: 'unresponsive' });
+    expect(browser.scripting.executeScript).toHaveBeenCalledOnce();
+    env.blocked = false;
+    expect(await openTab()).toMatchObject({ issue: null, status: env.status });
+  });
+  it('explains a grant refused by a document that is still loading', async () => {
+    env.installed = false;
+    browser.scripting.executeScript.mockRejectedValueOnce(Error('no access yet'));
+    browser.tabs.query.mockResolvedValue([{ id: 8, status: 'loading' }]);
+    try {
+      expect(await openTab()).toEqual({ tabId: 8, status: null, issue: 'loading' });
+    } finally {
+      browser.tabs.query.mockImplementation(async () => [{ id: env.active }]);
+    }
+  });
+  it('expires a command before its own wait ends, so a late page cannot begin it', async () => {
+    const sent = Date.now();
+    await run({ op: 'start' });
+    const expires = env.frames[0]?.expires ?? 0;
+    expect(expires).toBeGreaterThan(sent + 1000);
+    expect(expires).toBeLessThan(sent + 3000);
+    env.blocked = true;
+    expect(await settled(run({ op: 'resume' }))).toMatchObject({ code: 'unresponsive' });
+  });
+  it('keeps a blocked remote run listed and never reports it as ended', async () => {
+    pickPoint();
+    await run({ op: 'background' });
+    env.active = 13;
+    env.blocked = true;
+    expect(await settled(openTab())).toEqual({
+      tabId: 8,
+      status: null,
+      issue: 'unresponsive',
+      remote: true,
+    });
+    expect(env.session.backgroundRun).toBeDefined();
+    // Another run cannot replace one whose fate is unknown.
+    env.active = 8;
+    expect(await settled(run({ op: 'background' }))).toMatchObject({ code: 'busy' });
+    env.blocked = false;
+    env.active = 13;
+    expect(await openTab()).toMatchObject({ remote: true, issue: null });
+  });
+  it('queues the emergency stop in both tabs and keeps the run until the page confirms', async () => {
+    pickPoint();
+    const { backgroundId } = await run({ op: 'background' });
+    env.active = 13;
+    env.blocked = true;
+    expect(await settled(halt())).toMatchObject({ code: 'unresponsive' });
+    expect(env.frames.at(-1)?.action).toEqual({ op: 'stopBackground', runId: backgroundId });
+    expect(env.session.backgroundRun).toBeDefined();
+    env.blocked = false;
+    await halt();
+    expect(env.status.stats.state).toBe('IDLE');
+    expect(env.session).toEqual({});
+  });
+  it('releases a run whose tab is navigating even if the old page is stuck', async () => {
+    pickPoint();
+    await run({ op: 'background' });
+    env.blocked = true;
+    browser.tabs.onUpdated.get()(8, { status: 'loading' });
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(env.session).toEqual({});
+    expect(browser.action.setBadgeText).toHaveBeenCalledWith({ text: '' });
+  });
+  it('stops the page of the active tab when the popup never learned its document', async () => {
+    await run({ op: 'start' });
+    env.blocked = true;
+    expect(await settled(halt())).toMatchObject({ code: 'unresponsive' });
+    expect(env.frames.at(-1)).toMatchObject({ documentId: null, action: { op: 'stop' } });
+    expect(browser.action.setBadgeText).not.toHaveBeenCalledWith({ tabId: 8, text: null });
   });
 });

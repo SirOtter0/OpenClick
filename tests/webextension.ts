@@ -38,6 +38,8 @@ export const env = {
   frames: [] as Command[],
   status: blank(),
   installed: true,
+  // A busy main thread. The browser queues the message and nobody replies.
+  blocked: false,
 };
 function blank(): Status {
   return {
@@ -58,6 +60,7 @@ export function reset() {
     frames: [],
     status: blank(),
     installed: true,
+    blocked: false,
   });
 }
 export function message(raw: unknown, sender: Sender = uiSender) {
@@ -94,10 +97,11 @@ export const browser = {
   tabs: {
     onUpdated,
     onRemoved,
-    query: vi.fn(async () => [{ id: env.active }]),
+    query: vi.fn(async (): Promise<{ id: number; status?: string }[]> => [{ id: env.active }]),
     sendMessage: vi.fn(async (id: number, cmd: Command, { frameId }: { frameId: number }) => {
       if (!env.installed || id !== 8 || frameId !== 0) throw Error('no receiver');
       env.frames.push(cmd);
+      if (env.blocked) return new Promise<never>(() => {});
       const s = env.status;
       if (cmd.action.op === 'background') {
         s.backgroundId = cmd.action.runId;
@@ -121,6 +125,7 @@ export const browser = {
   },
   scripting: {
     executeScript: vi.fn(async () => {
+      if (env.blocked) return new Promise<never>(() => {});
       env.installed = true;
       return [{}];
     }),

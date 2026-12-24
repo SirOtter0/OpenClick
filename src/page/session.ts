@@ -460,9 +460,13 @@ export class PageSession {
   run(message: Command): Status {
     requireThat(!this.disposed, 'disconnected');
     if (location.href !== this.href) this.navigated();
-    const { id, action, documentId } = message;
+    const { id, action, documentId, expires } = message;
     requireThat(documentId === null || documentId === this.documentId, 'navigation');
     if (this.seen.has(id)) return this.status();
+    // The user has been told that a stuck page did not answer. A request that
+    // waited in its queue may still end something, but never begin it.
+    if (['start', 'background', 'pick', 'record', 'resume'].includes(action.op))
+      requireThat(Date.now() <= expires, 'cancelled');
     if (this.seen.size >= 128) {
       const first = this.seen.values().next().value;
       if (first) this.seen.delete(first);
