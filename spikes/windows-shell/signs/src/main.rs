@@ -20,9 +20,11 @@ use windows::Win32::System::StationsAndDesktops::{
 };
 use windows::Win32::System::Variant::{VARIANT, VT_I4};
 use windows::Win32::UI::Accessibility::{
-    CUIAutomation8, IUIAutomation, IUIAutomationElement, IUIAutomationValuePattern,
-    TreeScope_Descendants, UIA_ControlTypePropertyId, UIA_DocumentControlTypeId,
-    UIA_InvokePatternId, UIA_ValuePatternId,
+    CUIAutomation8, IUIAutomation, IUIAutomationElement, IUIAutomationLegacyIAccessiblePattern,
+    IUIAutomationSelectionItemPattern, IUIAutomationValuePattern, TreeScope_Descendants,
+    UIA_ControlTypePropertyId, UIA_DocumentControlTypeId, UIA_InvokePatternId,
+    UIA_LegacyIAccessiblePatternId, UIA_SelectionItemPatternId, UIA_TabItemControlTypeId,
+    UIA_ValuePatternId,
 };
 use windows::Win32::UI::HiDpi::{
     DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, GetDpiForSystem, GetDpiForWindow,
@@ -170,6 +172,71 @@ fn address(page: &IUIAutomationElement) -> String {
     )
 }
 
+/// The tab in front, found through the pattern that says so.
+fn selected_tab(
+    automation: &IUIAutomation,
+    root: HWND,
+) -> Option<IUIAutomationSelectionItemPattern> {
+    unsafe {
+        let mut kind = VARIANT::default();
+        (*kind.Anonymous.Anonymous).vt = VT_I4;
+        (*kind.Anonymous.Anonymous).Anonymous.lVal = UIA_TabItemControlTypeId.0;
+        let tabs = automation
+            .CreatePropertyCondition(UIA_ControlTypePropertyId, &kind)
+            .ok()?;
+        let all = automation
+            .ElementFromHandle(root)
+            .ok()?
+            .FindAll(TreeScope_Descendants, &tabs)
+            .ok()?;
+        println!("{} tabs", all.Length().unwrap_or(-1));
+        (0..all.Length().ok()?).find_map(|at| {
+            let one: IUIAutomationSelectionItemPattern = all
+                .GetElement(at)
+                .ok()?
+                .GetCurrentPatternAs(UIA_SelectionItemPatternId)
+                .ok()?;
+            one.CurrentIsSelected().ok()?.as_bool().then_some(one)
+        })
+    }
+}
+
+/// The state in the older interface: 0x8000 invisible, 0x10000 off screen.
+fn state_of(page: &IUIAutomationElement) -> String {
+    let state = unsafe {
+        page.GetCurrentPatternAs::<IUIAutomationLegacyIAccessiblePattern>(
+            UIA_LegacyIAccessiblePatternId,
+        )
+        .and_then(|old| old.CurrentState())
+    };
+    state.map_or_else(
+        |error| format!("{:08X}", error.code().0),
+        |bits| format!("{bits:X}"),
+    )
+}
+
+/// The page that Windows finds at the point on the screen.
+fn page_at(automation: &IUIAutomation, at: POINT) -> String {
+    unsafe {
+        let Ok(mut element) = automation.ElementFromPoint(at) else {
+            return "nothing".into();
+        };
+        let Ok(walker) = automation.ControlViewWalker() else {
+            return "nothing".into();
+        };
+        for _ in 0..64 {
+            if element.CurrentControlType().unwrap_or_default() == UIA_DocumentControlTypeId {
+                return address(&element);
+            }
+            let Ok(parent) = walker.GetParentElement(&element) else {
+                break;
+            };
+            element = parent;
+        }
+        "no page".into()
+    }
+}
+
 fn deepest(at: POINT) -> HWND {
     unsafe {
         let mut window = WindowFromPoint(at);
@@ -278,6 +345,9 @@ fn watch(at: POINT, seconds: i32) {
         let _ = ScreenToClient(child, &mut inside);
         println!("child {}", class_of(child));
         let mut posted = false;
+        // Firefox keeps every page in one window. What tells which one is in front?
+        let tab = selected_tab(&automation, root);
+        println!("a tab was found: {}", tab.is_some());
         let start = Instant::now();
         let mut last = String::new();
         while start.elapsed() < Duration::from_secs(seconds as u64) {
@@ -299,8 +369,25 @@ fn watch(at: POINT, seconds: i32) {
                 format!("{} same {}", address(front), text(same))
             });
             let search = search.elapsed().as_micros();
+            let firefox = format!(
+                "tab {} state {} area {} at the point {}",
+                tab.as_ref()
+                    .map_or("none".to_owned(), |tab| text(tab.CurrentIsSelected())),
+                state_of(&page),
+                page.CurrentBoundingRectangle().map_or_else(
+                    |error| format!("{:08X}", error.code().0),
+                    |area| format!(
+                        "{},{} {}x{}",
+                        area.left,
+                        area.top,
+                        area.right - area.left,
+                        area.bottom - area.top
+                    )
+                ),
+                page_at(&automation, at),
+            );
             let now = format!(
-                "iconic {} cloaked {} desk {} sight {} rules {} up {} child {} in {} | control off {} page off {offscreen} page {} | front {same}",
+                "{firefox} | iconic {} cloaked {} desk {} sight {} rules {} up {} child {} in {} | control off {} page off {offscreen} page {} | front {same}",
                 IsIconic(root).as_bool(),
                 cloaked(root),
                 input_desktop(),
@@ -319,8 +406,7 @@ fn watch(at: POINT, seconds: i32) {
                 );
                 last = now.clone();
             }
-            let behind = same.starts_with("other")
-                || (now.contains("control off true") && in_sight(root, true));
+            let behind = now.starts_with("tab false");
             if behind && !posted {
                 posted = true;
                 std::thread::sleep(Duration::from_millis(1500));

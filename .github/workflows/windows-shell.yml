@@ -37,7 +37,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: ['signs edge', 'signs chrome', 'signs firefox']
+        what: ['signs firefox', 'signs edge']
     defaults:
       run:
         working-directory: spikes/windows-shell

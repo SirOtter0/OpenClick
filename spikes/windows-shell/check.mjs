@@ -181,16 +181,18 @@ user_pref("datareporting.policy.dataSubmissionEnabled", false);`,
       return () => desk({ do: 'close', window: over });
     },
   ];
+  const minimize = () =>
+    execFileSync('powershell.exe', [
+      '-NoProfile',
+      '-Command',
+      `(Add-Type -PassThru -Name W -Namespace N -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr w, int c);')::ShowWindow([IntPtr]${window}, 6)`,
+    ]);
   const scenes = [
     cover('Sizable'),
     [
       'minimized',
       async () => {
-        execFileSync('powershell.exe', [
-          '-NoProfile',
-          '-Command',
-          `(Add-Type -PassThru -Name W -Namespace N -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr w, int c);')::ShowWindow([IntPtr]${window}, 6)`,
-        ]);
+        minimize();
         return () => place();
       },
     ],
@@ -199,6 +201,12 @@ user_pref("datareporting.policy.dataSubmissionEnabled", false);`,
       async () => {
         start(file, [...own, ...(name === 'firefox' ? ['-new-tab'] : []), address('other')]);
         await wait(2500);
+        await desk({ do: 'press', x: 260, y: 400 });
+        await wait(4000);
+        minimize();
+        await wait(3000);
+        await place();
+        await wait(1500);
         await desk({ do: 'press', x: 260, y: 400 });
         return () => desk({ do: 'keys', keys: [0x11, 0x31] }); // Ctrl+1
       },
