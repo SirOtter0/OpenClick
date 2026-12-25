@@ -31,6 +31,7 @@ const STYLE: WINDOW_STYLE =
     WINDOW_STYLE(WS_CAPTION.0 | WS_SYSMENU.0 | WS_MINIMIZEBOX.0 | WS_CLIPCHILDREN.0);
 const SIZE: (i32, i32) = (460, 492);
 const CLICKS: u32 = 10;
+const NORMAL: u64 = 100;
 const SECONDS: u32 = 5;
 
 const PICK: usize = 0;
@@ -83,8 +84,20 @@ const PARTS: [(i32, i32, i32, i32, &str); 11] = [
 struct Trial {
     method: Method,
     stage: Stage,
+    /// Milliseconds from one click to the next.
+    every: u64,
     outcome: Option<Outcome>,
     answer: Option<&'static str>,
+}
+
+impl Trial {
+    fn speed(&self) -> &'static str {
+        if self.every == NORMAL {
+            ", a 10 por segundo"
+        } else {
+            ""
+        }
+    }
 }
 
 struct Found {
@@ -93,11 +106,13 @@ struct Found {
     classes: String,
     scaling: String,
     accessible: &'static str,
+    identity: String,
+    size: String,
 }
 
 enum Order {
     Pick(POINT),
-    Try(Method, Stage),
+    Try(Method, Stage, u64),
 }
 
 enum News {
@@ -138,7 +153,7 @@ pub fn run() {
         let Ok(window) = CreateWindowExW(
             WS_EX_TOPMOST,
             class.lpszClassName,
-            w!("Probador de OpenClick"),
+            w!("Probador de OpenClick 2"),
             STYLE,
             CW_USEDEFAULT,
             CW_USEDEFAULT,
@@ -323,16 +338,21 @@ impl Panel {
                 unsafe { SetTimer(Some(self.window), 1, 1000, None) };
             }
             START => {
-                self.trials = [Method::Messages, Method::Accessibility]
+                let trial = |method, stage, every| Trial {
+                    method,
+                    stage,
+                    every,
+                    outcome: None,
+                    answer: None,
+                };
+                let stages = [Stage::Visible, Stage::Covered, Stage::Minimized];
+                // The second way starts slower: some games count it as the keyboard. The
+                // normal speed of OpenClick comes last.
+                self.trials = stages
+                    .map(|stage| trial(Method::Messages, stage, 200))
                     .into_iter()
-                    .flat_map(|method| {
-                        [Stage::Visible, Stage::Covered, Stage::Minimized].map(|stage| Trial {
-                            method,
-                            stage,
-                            outcome: None,
-                            answer: None,
-                        })
-                    })
+                    .chain(stages.map(|stage| trial(Method::Accessibility, stage, 500)))
+                    .chain([trial(Method::Accessibility, Stage::Visible, NORMAL)])
                     .collect();
                 self.current = 0;
                 self.write(REPORT, "");
@@ -387,15 +407,18 @@ impl Panel {
         self.write(
             NOTE,
             &format!(
-                "Prueba {} de {}, con la ventana {} (manera {}). Envío {CLICKS} clics. Mientras \
+                "Prueba {} de {}, con la ventana {} (manera {}{}). Envío {CLICKS} clics. Mientras \
                  tanto puedes usar el ratón.",
                 self.current + 1,
                 self.trials.len(),
                 trial.stage.name(),
                 trial.method.letter(),
+                trial.speed(),
             ),
         );
-        let _ = self.orders.send(Order::Try(trial.method, trial.stage));
+        let _ = self
+            .orders
+            .send(Order::Try(trial.method, trial.stage, trial.every));
     }
 
     fn hear(&mut self) {
@@ -438,10 +461,14 @@ impl Panel {
 
     fn answer(&mut self, answer: &'static str) {
         self.trials[self.current].answer = Some(answer);
-        let stage = self.trials[self.current].stage;
-        // What does not work in plain sight will not work out of sight.
+        let Trial { method, stage, .. } = self.trials[self.current];
+        // What does not work in plain sight will not work out of sight, nor faster.
         let hopeless = stage == Stage::Visible && matches!(answer, "no" | "error");
-        self.current += if hopeless { 3 } else { 1 };
+        self.current = match method {
+            _ if !hopeless => self.current + 1,
+            Method::Messages => 3,
+            Method::Accessibility => self.trials.len(),
+        };
         self.write(REPORT, &self.report());
         if self.current < self.trials.len() {
             return self.go();
@@ -454,12 +481,17 @@ impl Panel {
     }
 
     fn report(&self) -> String {
-        let mut text = format!("Probador de OpenClick\r\nWindows {}\r\n", system());
+        let mut text = format!("Probador de OpenClick 2\r\nWindows {}\r\n", system());
         if let Some(found) = &self.found {
             let _ = write!(
                 text,
-                "Programa: {}\r\nVentana: {}\r\nEscala: {}\r\nControl: {}\r\n",
-                found.program, found.classes, found.scaling, found.accessible
+                "Programa: {}\r\nVentana: {}\r\nEscala: {}\r\nControl: {}, {}, {}\r\n",
+                found.program,
+                found.classes,
+                found.scaling,
+                found.accessible,
+                found.identity,
+                found.size
             );
         }
         for trial in &self.trials {
@@ -468,9 +500,10 @@ impl Panel {
             };
             let _ = write!(
                 text,
-                "{}, {}: {} ({} enviados, {}{}{}{})\r\n",
+                "{}, {}{}: {} ({} enviados, {}{}{}{})\r\n",
                 trial.method.letter(),
                 trial.stage.name(),
+                trial.speed(),
                 outcome.error.as_deref().unwrap_or(answer),
                 outcome.sent,
                 outcome.before,
@@ -502,24 +535,21 @@ fn work(orders: &Receiver<Order>, tell: &Sender<News>, address: usize) {
                     classes: chosen.classes.clone(),
                     scaling: chosen.scaling.clone(),
                     accessible: chosen.accessible(),
+                    identity: chosen.identity(),
+                    size: chosen.size.clone(),
                 });
                 target = picked.ok();
                 News::Picked(found)
             }
-            Order::Try(method, stage) => {
+            Order::Try(method, stage, every) => {
                 let Some(target) = &target else { continue };
-                // The second way is slower: some games count it as the keyboard.
-                let every = Duration::from_millis(match method {
-                    Method::Messages => 200,
-                    Method::Accessibility => 500,
-                });
                 std::thread::sleep(Duration::from_millis(1500));
                 News::Tried(clicks(
                     target,
                     method,
                     stage,
                     CLICKS,
-                    every,
+                    Duration::from_millis(every),
                     Duration::from_millis(30),
                     || unsafe {
                         // Stay above the cover.

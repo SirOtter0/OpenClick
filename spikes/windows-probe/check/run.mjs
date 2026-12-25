@@ -288,6 +288,7 @@ async function trial(
     asked: route ?? '',
     control: says.accessible,
     identity: says.identity,
+    size: says.size,
     page: says.page,
     classes: says.classes,
     scaling: says.scaling,
@@ -357,6 +358,7 @@ async function journey(target) {
     }
     await until('question', async () => (await active(2)) || (await active(6)), 30);
     if (await active(6)) break;
+    await wait(400);
     const now = target.count().clicks;
     console.log(`journey ${target.name}: step ${step} counted ${now - count}`);
     // The second way has to work from the first question on, as it does for a person.

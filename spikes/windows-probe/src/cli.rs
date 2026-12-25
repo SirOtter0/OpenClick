@@ -56,6 +56,7 @@ pub fn run(args: &[String]) -> i32 {
             };
             lines.push(("program", quoted(&target.program)));
             lines.push(("identity", quoted(&target.identity())));
+            lines.push(("size", quoted(&target.size)));
             lines.push(("classes", quoted(&target.classes)));
             lines.push(("scaling", quoted(&target.scaling)));
             // Only here: the panel never asks for addresses.

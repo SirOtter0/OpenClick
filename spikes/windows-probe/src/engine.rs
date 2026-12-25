@@ -91,6 +91,8 @@ pub struct Target {
     /// Identity of the control inside its window, to find it when the program draws it again.
     name: String,
     kind: i32,
+    /// Size of the control and of its window.
+    pub size: String,
     automation: Option<IUIAutomation>,
     /// How often the control was searched again, and the longest search.
     pub again: Cell<(u32, u128)>,
@@ -232,7 +234,11 @@ impl Engine {
             );
             let units =
                 |value: i32| (i64::from(value) * i64::from(own) / i64::from(monitor)) as i32;
-            let (routes, name, kind) = self.control_at(screen);
+            let (routes, name, kind, area) = self.control_at(screen);
+            let mut whole = RECT::default();
+            let _ = GetWindowRect(root, &mut whole);
+            let shape =
+                |area: RECT| format!("{}x{}", area.right - area.left, area.bottom - area.top);
             Ok(Target {
                 root,
                 window,
@@ -244,6 +250,7 @@ impl Engine {
                 routes: RefCell::new(routes),
                 name,
                 kind,
+                size: format!("{} de {}", shape(area), shape(whole)),
                 automation: self.automation.clone(),
                 again: Cell::new((0, 0)),
                 route: Cell::new(0),
@@ -278,8 +285,8 @@ impl Engine {
         None
     }
 
-    fn control_at(&self, screen: POINT) -> (Vec<Route>, String, i32) {
-        let nothing = (Vec::new(), String::new(), 0);
+    fn control_at(&self, screen: POINT) -> (Vec<Route>, String, i32, RECT) {
+        let nothing = (Vec::new(), String::new(), 0, RECT::default());
         let Some(automation) = &self.automation else {
             return nothing;
         };
@@ -313,6 +320,7 @@ impl Engine {
                         name.map(|text| String::from_utf16_lossy(&text))
                             .unwrap_or_default(),
                         kind.0,
+                        unsafe { element.CurrentBoundingRectangle() }.unwrap_or_default(),
                     );
                 }
                 match unsafe { walker.GetParentElement(&element) } {
