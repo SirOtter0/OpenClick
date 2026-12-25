@@ -24,6 +24,11 @@ fn ping() -> &'static str {
     "pong"
 }
 
+#[tauri::command]
+fn tell(text: String) {
+    note(&text);
+}
+
 fn show(app: &AppHandle) {
     if let Some(panel) = app.get_webview_window("panel") {
         let _ = panel.set_focus();
@@ -46,7 +51,7 @@ fn main() {
             std::thread::spawn(move || show(&app));
         }))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
-        .invoke_handler(tauri::generate_handler![ping])
+        .invoke_handler(tauri::generate_handler![ping, tell])
         .setup(|app| {
             let exit = MenuItem::with_id(app, "exit", "Exit", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&exit])?;

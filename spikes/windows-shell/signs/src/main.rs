@@ -30,8 +30,9 @@ use windows::Win32::UI::HiDpi::{
 };
 use windows::Win32::UI::Input::KeyboardAndMouse::{MOD_CONTROL, MOD_SHIFT, RegisterHotKey, VK_F8};
 use windows::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, GA_ROOT, GWL_EXSTYLE, GetAncestor, GetClassNameW, GetWindowLongPtrW,
-    GetWindowRect, IsIconic, IsWindowVisible, WS_EX_LAYERED, WS_EX_TRANSPARENT, WindowFromPoint,
+    EnumWindows, GA_ROOT, GWL_EXSTYLE, GWL_STYLE, GetAncestor, GetClassNameW, GetWindowLongPtrW,
+    GetWindowRect, IsIconic, IsWindowVisible, WS_EX_LAYERED, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
+    WS_POPUP, WindowFromPoint,
 };
 use windows::core::{BOOL, PWSTR};
 
@@ -90,12 +91,13 @@ fn cloaked(window: HWND) -> u32 {
 
 struct Above {
     root: HWND,
+    strict: bool,
     rects: Vec<RECT>,
     done: bool,
 }
 
 /// How much of the window no other window covers, as Chromium works it out.
-fn in_sight(root: HWND) -> bool {
+fn in_sight(root: HWND, strict: bool) -> bool {
     extern "system" fn each(window: HWND, data: LPARAM) -> BOOL {
         let above = unsafe { &mut *(data.0 as *mut Above) };
         if window == above.root {
@@ -104,7 +106,16 @@ fn in_sight(root: HWND) -> bool {
         }
         unsafe {
             let style = GetWindowLongPtrW(window, GWL_EXSTYLE) as u32;
-            let clear = style & (WS_EX_TRANSPARENT.0 | WS_EX_LAYERED.0) != 0;
+            let mut clear = style & (WS_EX_TRANSPARENT.0 | WS_EX_LAYERED.0) != 0;
+            if above.strict {
+                let mut class = [0; 64];
+                let length = GetClassNameW(window, &mut class).max(0) as usize;
+                let class = String::from_utf16_lossy(&class[..length]);
+                let bar = class == "Shell_TrayWnd";
+                let popup = GetWindowLongPtrW(window, GWL_STYLE) as u32 & WS_POPUP.0 != 0;
+                clear |= style & WS_EX_TOOLWINDOW.0 != 0 && !bar;
+                clear |= popup && !bar && !class.starts_with("Chrome_WidgetWin_");
+            }
             if !clear
                 && IsWindowVisible(window).as_bool()
                 && !IsIconic(window).as_bool()
@@ -119,6 +130,7 @@ fn in_sight(root: HWND) -> bool {
     }
     let mut above = Above {
         root,
+        strict,
         rects: Vec::new(),
         done: false,
     };
@@ -155,6 +167,25 @@ fn address(page: &IUIAutomationElement) -> String {
             text.rsplit('/').nth(1).unwrap_or("").to_owned()
         },
     )
+}
+
+/// How many steps lead from the page to its window, if any.
+fn climb(automation: &IUIAutomation, page: &IUIAutomationElement, root: HWND) -> String {
+    unsafe {
+        let from = Instant::now();
+        let walker = automation.RawViewWalker().expect("walker");
+        let mut at = page.clone();
+        for step in 1..40 {
+            match walker.GetParentElement(&at) {
+                Err(error) => return format!("ends at {step} {:08X}", error.code().0),
+                Ok(parent) => at = parent,
+            }
+            if at.CurrentNativeWindowHandle().unwrap_or_default() == root {
+                return format!("{step} ({} us)", from.elapsed().as_micros() / 1000 * 1000);
+            }
+        }
+        "never".to_owned()
+    }
 }
 
 fn watch(at: POINT, seconds: i32) {
@@ -228,11 +259,13 @@ fn watch(at: POINT, seconds: i32) {
             });
             let search = search.elapsed().as_micros();
             let now = format!(
-                "iconic {} cloaked {} desk {} sight {} | control off {} page off {offscreen} page {} | front {same}",
+                "iconic {} cloaked {} desk {} sight {} rules {} up {} | control off {} page off {offscreen} page {} | front {same}",
                 IsIconic(root).as_bool(),
                 cloaked(root),
                 input_desktop(),
-                in_sight(root),
+                in_sight(root, false),
+                in_sight(root, true),
+                climb(&automation, &page, root),
                 text(control.CurrentIsOffscreen()),
                 address(&page),
             );

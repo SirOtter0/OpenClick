@@ -6,3 +6,4 @@ for (const forbidden of ['plugin:event|listen', 'plugin:window|close', 'plugin:a
     () => ' ALLOWED ' + forbidden,
     () => ' refused',
   );
+await invoke('tell', { text: 'page ' + answer.textContent + ' ' + window.navigator.userAgent });

@@ -53,6 +53,7 @@ const sum = (all, key) => all.reduce((total, one) => total + one[key], 0);
 async function panel(shell, signs) {
   const { chromium } = await import('playwright');
   const log = join(room, 'log.txt');
+  const noted = (text) => existsSync(log) && readFileSync(log, 'utf8').includes(text);
   const env = {
     ...process.env,
     SHELL_LOG: log,
@@ -62,18 +63,31 @@ async function panel(shell, signs) {
   start(resolve(shell), [], { env });
   for (let round = 1; round <= 3; round++) {
     const window = await until('panel', () => desk({ do: 'find', title: 'OpenClick shell check' }));
-    const browser = await until('debugging port', () =>
-      chromium.connectOverCDP('http://127.0.0.1:9333').catch(() => null),
-    );
-    const page = await until('page', () => browser.contexts()[0]?.pages()[0]);
-    await until('answer', async () => (await page.textContent('#answer')).includes('refused'));
-    console.log(`round ${round}:`, await page.textContent('#answer'), page.url());
+    await until('page', () => noted('page '));
+    await wait(1500);
     const open = processes('msedgewebview2');
     console.log(
-      `open: ${open.length} browser processes, ${sum(open, 'private')} MB private, ${sum(open, 'set')} MB set, program`,
+      `round ${round}: ${open.length} browser processes, ${sum(open, 'private')} MB private, ${sum(open, 'set')} MB set, program`,
       processes('shell'),
     );
-    await browser.close();
+    if (round === 1) {
+      const lines = execSync(
+        `powershell.exe -NoProfile -Command "Get-CimInstance Win32_Process -Filter \\"Name='msedgewebview2.exe'\\" | ForEach-Object CommandLine"`,
+      ).toString();
+      console.log(lines.split('\n')[0].slice(0, 1500));
+    }
+    try {
+      const answer = await globalThis.fetch('http://127.0.0.1:9333/json/version');
+      console.log('debugging port', answer.status, (await answer.text()).slice(0, 300));
+      const browser = await chromium.connectOverCDP('http://127.0.0.1:9333', { timeout: 8000 });
+      const page = browser.contexts()[0]?.pages()[0];
+      console.log('driven:', page.url(), await page.textContent('#answer'));
+      await browser.close();
+    } catch (error) {
+      console.log('debugging port', String(error.cause ?? error).slice(0, 400));
+    }
+    console.log(readFileSync(log, 'utf8'));
+    writeFileSync(log, '');
     await desk({ do: 'close', window });
     const from = Date.now();
     await until('no browser process', () => processes('msedgewebview2').length === 0, 20).then(
@@ -81,9 +95,9 @@ async function panel(shell, signs) {
       () => console.log('closed: STILL THERE', processes('msedgewebview2')),
     );
     const [one] = processes('shell');
-    await wait(10000);
+    await wait(5000);
     const [two] = processes('shell');
-    console.log('closed: program', two, `processor in 10 s: ${(two.cpu - one.cpu).toFixed(3)} s`);
+    console.log('closed: program', two, `processor in 5 s: ${(two.cpu - one.cpu).toFixed(3)} s`);
     await desk({ do: 'keys', keys: [0x11, 0x10, 0x77] }); // Ctrl+Shift+F8
     await wait(500);
     const second = start(resolve(shell), [], { env });
@@ -154,30 +168,22 @@ user_pref("datareporting.policy.dataSubmissionEnabled", false);`,
   const watcher = spawn(resolve(program), ['watch', '260', '400', '66']);
   createInterface({ input: watcher.stdout }).on('line', (line) => console.log(at(), line));
   await wait(6000);
-  const cover = (out, w) =>
-    start('powershell.exe', [
-      ...['-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-File', join(probe, 'window.ps1')],
-      ...['-Kind', 'notes', '-Title', 'OpenClick check cover', '-Out', join(room, out)],
-      ...['-X', -10, '-Y', 0, '-W', w, '-H', 640],
-    ]);
+  const cover = (style) => [
+    'covered by ' + style,
+    async () => {
+      const file = fileURLToPath(new URL('cover.ps1', import.meta.url));
+      start('powershell.exe', [
+        ...['-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-File', file],
+        ...['-Style', style, '-W', 620],
+      ]);
+      const over = await until('cover', () => desk({ do: 'find', title: 'check cover' }));
+      return () => desk({ do: 'close', window: over });
+    },
+  ];
   const scenes = [
-    [
-      'covered',
-      async () => {
-        cover('cover', 620);
-        const over = await until('cover', () => desk({ do: 'find', title: 'check cover' }));
-        return () => desk({ do: 'close', window: over });
-      },
-    ],
-    [
-      'a strip of ten points in sight',
-      async () => {
-        const [, , right] = await desk({ do: 'where', window, id: 0 });
-        cover('strip', right);
-        const over = await until('cover', () => desk({ do: 'find', title: 'check cover' }));
-        return () => desk({ do: 'close', window: over });
-      },
-    ],
+    cover('Sizable'),
+    cover('None'),
+    cover('SizableToolWindow'),
     [
       'minimized',
       async () => {

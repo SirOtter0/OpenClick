@@ -1,1 +1,1 @@
-{ "identifier": "panel", "windows": ["panel"], "permissions": ["allow-ping"] }
+{ "identifier": "panel", "windows": ["panel"], "permissions": ["allow-ping", "allow-tell"] }
