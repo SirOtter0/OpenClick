@@ -36,6 +36,8 @@ pub enum Fault {
     Missing,
     /// The target still has to be found in this session.
     Unbound,
+    /// Something went wrong inside OpenClick.
+    Failed,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]

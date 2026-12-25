@@ -347,6 +347,12 @@ fn the_reasons_to_end() {
         run.clicked(order.ticket, 1.0, outcome);
         assert_eq!(run.phase(), Phase::Ended(end));
     }
+    let mut run = start(&profile());
+    let order = click(&mut run, 0.0);
+    run.clicked(order.ticket, 0.0, Outcome::Blocked(Wait::Gone));
+    look(&mut run, 250.0);
+    run.looked(250.0, Found::Failed);
+    assert_eq!(run.phase(), Phase::Ended(End::Failed));
 }
 
 #[test]

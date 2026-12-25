@@ -103,6 +103,7 @@ pub enum Found {
     Still(Wait),
     Resized,
     Closed,
+    Failed,
 }
 
 /// What the person should hear about, because they did not do it.
@@ -397,6 +398,7 @@ impl Run {
             }
             Found::Resized => self.halt(Pause::Resized, self.frozen),
             Found::Closed => self.end(End::Closed, self.frozen),
+            Found::Failed => self.end(End::Failed, self.frozen),
         }
     }
 
