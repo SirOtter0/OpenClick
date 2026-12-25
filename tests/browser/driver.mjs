@@ -155,7 +155,8 @@ export async function launch(family, { debug = false, playwright = false, firefo
         fs.rmSync(prof, { force: true, recursive: true, maxRetries: 3 });
     }
   };
-  const driver = { family, ff, close, url: lab.url, pid: child.pid, downloads };
+  const { url, requests } = lab;
+  const driver = { family, ff, close, url, requests, pid: child.pid, downloads };
   try {
     const endpoint = await terminal(child, debug);
     if (ff) {

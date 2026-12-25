@@ -51,6 +51,55 @@ async function navigation() {
   }
   console.log('✓ navigation and refresh');
 }
+async function samePage() {
+  await d.page(`(() => {
+    const frame = document.body.appendChild(document.createElement('iframe'));
+    frame.id = 'frame';
+    frame.src = '?frame';
+    return new Promise((ready) => (frame.onload = () => ready(null)));
+  })()`);
+  // Chromium reports each of these as a loading tab. The last one also counts
+  // as a step in the history, even when it is repeated.
+  for (const entry of [
+    "document.getElementById('frame').src='?other'",
+    "document.getElementById('frame').contentWindow.history.pushState(null,'','?third')",
+    "history.replaceState({ scroll: 1 },'')",
+    "Object.assign(document.createElement('a'),{href:'#'}).click()",
+  ]) {
+    await start();
+    await d.page('(' + entry + ',null)');
+    await delay(400);
+    await waitClicks(d, (await count()) + 3);
+    key(keys.stop);
+    await stopped(d);
+  }
+  console.log('✓ playback goes on while a frame navigates and the page stays');
+}
+async function slowLink() {
+  await d.page(`(() => {
+    const { x, y, width, height } = document.getElementById('a').getBoundingClientRect();
+    const link = document.body.appendChild(document.createElement('a'));
+    link.href = '/slow';
+    link.style.cssText = 'position:absolute;left:' + (x + scrollX) + 'px;top:' + (y + scrollY) +
+      'px;width:' + width + 'px;height:' + height + 'px;background:#ffd9a8';
+    return null;
+  })()`);
+  const asked = () => d.requests.filter((path) => path === '/slow').length;
+  key(keys.toggle);
+  await until(asked, 'request for the destination');
+  await until(
+    () => d.page('location.pathname==="/slow" && !!window.lab').catch(() => false),
+    'arrival',
+  );
+  assert.equal(asked(), 1, 'clicks repeated the request');
+  assert.equal(await steady(500), 0);
+  assert.equal(await hud(d), false);
+  await d.navigate(d.main, d.url);
+  await until(() => d.page('!!window.lab'), 'new lab');
+  await d.focusMain();
+  await d.authorize();
+  console.log('✓ a link with a slow destination is followed once');
+}
 async function indicator() {
   await start();
   await d.page('document.documentElement.lastElementChild.remove()');
@@ -166,6 +215,8 @@ try {
   if (process.argv[3] !== 'invalidation') {
     await switchTab();
     await navigation();
+    await samePage();
+    await slowLink();
     await indicator();
     await tabClose();
     if (process.argv[3] !== 'quick') await background();
