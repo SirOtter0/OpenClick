@@ -8,6 +8,12 @@ import path from 'node:path';
 import { serve } from './server.mjs';
 
 export { delay };
+// One OCR thread is enough. More only compete when several suites run at once.
+process.env.OMP_THREAD_LIMIT ??= '1';
+// Firefox needs a UTF-8 locale to give its window titles to xdotool unchanged.
+if (!/utf-?8/i.test(process.env.LC_ALL || process.env.LC_CTYPE || process.env.LANG || ''))
+  process.env.LC_ALL = 'C.UTF-8';
+
 export async function until(fn, title = 'condition', timeout = 6000) {
   const start = Date.now();
   let last;
@@ -108,7 +114,11 @@ export async function launch(family, { debug = false, playwright = false, firefo
     fs.mkdirSync(path.join(prof, 'Default'));
     fs.writeFileSync(
       path.join(prof, 'Default', 'Preferences'),
-      JSON.stringify({ download: { default_directory: downloads } }),
+      JSON.stringify({
+        download: { default_directory: downloads },
+        // The sign-in hint shrinks after a while and moves an open popup with it.
+        signin: { allowed: false },
+      }),
     );
   }
   const child = spawn(
