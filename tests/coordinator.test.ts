@@ -357,9 +357,13 @@ describe('a tab that reports loading', () => {
       expect(browser.action.setBadgeText).toHaveBeenCalledWith({ tabId: 8, text: null });
     });
   });
-  it('ends a session at once in Firefox, which reports only the page itself', async () => {
+  it('ends a session at once in Firefox, which reports the start of a navigation', async () => {
     vi.stubEnv('FIREFOX', 'true');
     await run({ op: 'start' });
+    // This is no start. A route inside the page may look like it.
+    browser.tabs.onUpdated.get()(8, { status: 'complete', url: 'https://example.invalid/' });
+    await settled();
+    expect(env.status.stats.state).toBe('RUNNING');
     loading();
     await vi.waitFor(() => expect(env.status.stats.state).toBe('IDLE'));
     expect(sent()).toEqual(['start', 'clear']);

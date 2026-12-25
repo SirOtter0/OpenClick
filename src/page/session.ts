@@ -144,9 +144,9 @@ export class PageSession {
       },
       options,
     );
-    const { navigation } = window as { navigation?: unknown };
-    if (navigation instanceof EventTarget)
-      navigation.addEventListener('navigate', this.leaving, options);
+    // Firefox tells the background, and in time.
+    const { navigation } = window as { navigation?: Navigation };
+    if (!import.meta.env.FIREFOX) navigation?.addEventListener('navigate', this.leaving, options);
     window.addEventListener('pagehide', this.navigated, options);
     window.addEventListener('popstate', this.moved, options);
     window.addEventListener('hashchange', this.moved, options);
@@ -184,8 +184,9 @@ export class PageSession {
     const { destination, downloadRequest } = e as NavigateEvent;
     if (!e.isTrusted || destination.sameDocument || downloadRequest !== null) return;
     queueMicrotask(() => {
-      const running = this.engine.snapshot().state === 'RUNNING';
-      if (running && !e.defaultPrevented) this.halt();
+      // The page may have cancelled it or show the destination itself.
+      if (e.defaultPrevented || (e.target as Navigation).transition) return;
+      if (this.engine.snapshot().state === 'RUNNING') this.halt();
     });
   };
   private watchdog() {

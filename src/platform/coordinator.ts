@@ -393,8 +393,8 @@ export function coordinate() {
   });
   browser.tabs.onUpdated.addListener((id, changes) => {
     if (changes.status !== 'loading' && changes.url === undefined && !changes.discarded) return;
-    // Firefox speaks only of the page itself, and early enough to stop there.
-    if (import.meta.env.FIREFOX) left(id);
+    // Firefox means the page itself, and says so early enough to stop there.
+    if (import.meta.env.FIREFOX && changes.status === 'loading') left(id);
     else void loading(id).catch(() => {});
   });
   browser.tabs.onRemoved.addListener((id) => {

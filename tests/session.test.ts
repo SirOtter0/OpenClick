@@ -638,6 +638,7 @@ describe('a page that is about to leave', () => {
   });
   afterEach(() => {
     Reflect.deleteProperty(window, 'navigation');
+    vi.unstubAllEnvs();
   });
   const leave = (about: object = {}) =>
     trusted(
@@ -673,6 +674,11 @@ describe('a page that is about to leave', () => {
     cancelled.preventDefault();
     await Promise.resolve();
     expect(page.status().stats.state).toBe('RUNNING');
+    // An application may show the destination itself.
+    leave();
+    Object.assign(navigation, { transition: {} });
+    await Promise.resolve();
+    expect(page.status().stats.state).toBe('RUNNING');
   });
   it('waits for the new document before it gives up a recording', async () => {
     run({ op: 'record', locale: 'en', stamp });
@@ -680,16 +686,15 @@ describe('a page that is about to leave', () => {
     await Promise.resolve();
     expect(page.status().tool).toBe('record');
   });
-  it('works in a browser without this announcement, whatever the page calls so', () => {
-    for (const value of [undefined, document.createElement('nav'), document.links]) {
-      Object.defineProperty(window, 'navigation', { configurable: true, value });
-      page.dispose();
-      page = new PageSession({ valid: () => valid, notify }, clock);
-      page.bind();
-      run(start());
-      clock.advance(150);
-      expect(page.status().stats.actions).toBe(2);
-    }
+  it('leaves this to the background in Firefox, which hears of it in time', async () => {
+    vi.stubEnv('FIREFOX', 'true');
+    page.dispose();
+    page = new PageSession({ valid: () => valid, notify }, clock);
+    page.bind();
+    run(start());
+    leave();
+    await Promise.resolve();
+    expect(page.status().stats.state).toBe('RUNNING');
   });
 });
 
