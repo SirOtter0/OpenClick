@@ -1,6 +1,6 @@
 # OpenClick para Windows: diseño
 
-Estado: pendiente de tu visto bueno. El programa todavía no existe. La [versión en inglés](2026-12-25-desktop-app-design.md) dice lo mismo y añade los detalles técnicos.
+Estado: aprobado por ti el 25 de diciembre de 2026. El [plan de trabajo](../plans/2026-12-25-desktop-app.md), en inglés, dice cómo se construye. La [versión en inglés](2026-12-25-desktop-app-design.md) dice lo mismo y añade los detalles técnicos.
 
 ## Para qué es
 

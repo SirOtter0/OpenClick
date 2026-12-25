@@ -239,3 +239,9 @@ The owner chose the panel of OpenClick with its own click engine and asked for t
 Longer measurements came first, because the design promises that the program can be left alone. In seven runs of twenty minutes every one of the 12,000 clicks arrived. The same measurements found a fault of the probe: Firefox answers the first question with its whole window, and the clicks on that were lost. A second version corrects it and also tries the normal speed of ten clicks a second. They also showed that Edge puts a page to sleep that nobody can see, and that nothing tells OpenClick so. The design therefore makes it wait there instead of counting clicks that pile up.
 
 Waiting for the owner: their approval of the design, and the result of the second probe with the real game.
+
+## December 25 · Desktop version: approval and plan
+
+The owner approved the design. They asked for the finished program, and then for a prompt with which Claude Code tries it on their computer and publishes the extension and the program. The [plan](superpowers/plans/2026-12-25-desktop-app.md) says how it is built, task by task. The real Cookie Clicker is tried at the end, before anything is published.
+
+Before the plan, a second throwaway check settled on real Windows what the design had left open. Closing the panel leaves no WebView2 process, so one process is enough. Chrome and Edge tell by themselves whether a page can be seen. In Firefox a click on a point could end in the tab in front, so OpenClick has to ask which one that is. The parts of the panel that both programs share leave the two packages of the extension the same byte for byte.

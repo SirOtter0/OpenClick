@@ -1,6 +1,6 @@
 # OpenClick for Windows: design
 
-Status: waiting for the owner's approval. Nothing of the program exists yet. The [Spanish version](2026-12-25-desktop-app-design.es.md) says the same in plain words, without the technical part.
+Status: approved by the owner on 25 December 2026. The [plan](../plans/2026-12-25-desktop-app.md) says how it is built and what later measurements changed. The [Spanish version](2026-12-25-desktop-app-design.es.md) says the same in plain words, without the technical part.
 
 ## What it is for
 
