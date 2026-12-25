@@ -591,6 +591,72 @@ describe('trusted input inside the page', () => {
   });
 });
 
+describe('a page that is about to leave', () => {
+  let navigation: EventTarget;
+  beforeEach(() => {
+    navigation = new EventTarget();
+    Object.defineProperty(window, 'navigation', { configurable: true, value: navigation });
+    page.dispose();
+    page = new PageSession({ valid: () => valid, notify }, clock);
+    page.bind();
+  });
+  afterEach(() => {
+    Reflect.deleteProperty(window, 'navigation');
+  });
+  const leave = (about: object = {}) =>
+    trusted(
+      Object.assign(new Event('navigate', { cancelable: true }), {
+        destination: { sameDocument: false },
+        downloadRequest: null,
+        ...about,
+      }),
+      navigation,
+    );
+
+  // The old document stays until the destination answers.
+  it('ends the run with the click that follows a link', async () => {
+    const click = vi.fn(() => void leave());
+    target.addEventListener('click', click);
+    run(start());
+    clock.advance(0);
+    await Promise.resolve();
+    clock.advance(1000);
+    expect(click).toHaveBeenCalledOnce();
+    expect(page.status()).toMatchObject({ issue: null, stats: { state: 'IDLE', actions: 1 } });
+    expect(clock.pending.size).toBe(0);
+  });
+  it('goes on if the page stays, whatever the reason', async () => {
+    run(start());
+    leave({ destination: { sameDocument: true } });
+    leave({ downloadRequest: '' });
+    navigation.dispatchEvent(
+      Object.assign(new Event('navigate'), { destination: {}, downloadRequest: null }),
+    );
+    // A listener of the page may cancel it after ours has run.
+    const cancelled = leave();
+    cancelled.preventDefault();
+    await Promise.resolve();
+    expect(page.status().stats.state).toBe('RUNNING');
+  });
+  it('waits for the new document before it gives up a recording', async () => {
+    run({ op: 'record', locale: 'en', stamp });
+    leave();
+    await Promise.resolve();
+    expect(page.status().tool).toBe('record');
+  });
+  it('works in a browser without this announcement, whatever the page calls so', () => {
+    for (const value of [undefined, document.createElement('nav'), document.links]) {
+      Object.defineProperty(window, 'navigation', { configurable: true, value });
+      page.dispose();
+      page = new PageSession({ valid: () => valid, notify }, clock);
+      page.bind();
+      run(start());
+      clock.advance(150);
+      expect(page.status().stats.actions).toBe(2);
+    }
+  });
+});
+
 describe('after the page has blocked its own thread', () => {
   // The browser hides controls that nobody renews. It also does so while a
   // stuck page keeps the session from its turn.

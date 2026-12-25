@@ -141,6 +141,9 @@ export class PageSession {
       },
       options,
     );
+    const { navigation } = window as { navigation?: unknown };
+    if (navigation instanceof EventTarget)
+      navigation.addEventListener('navigate', this.leaving, options);
     window.addEventListener('pagehide', this.navigated, options);
     window.addEventListener('popstate', this.navigated, options);
     window.addEventListener('hashchange', this.navigated, options);
@@ -168,6 +171,16 @@ export class PageSession {
     this.href = location.href;
     this.documentId = uid();
     this.resolver.clearPointer();
+  };
+  // The page stays until the destination answers. Until then every click on
+  // a link would only send the same request again.
+  private leaving = (e: Event) => {
+    const { destination, downloadRequest } = e as NavigateEvent;
+    if (!e.isTrusted || destination.sameDocument || downloadRequest !== null) return;
+    queueMicrotask(() => {
+      const running = this.engine.snapshot().state === 'RUNNING';
+      if (running && !e.defaultPrevented) this.halt();
+    });
   };
   private watchdog() {
     if (this.watch !== undefined) clearInterval(this.watch);
