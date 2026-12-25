@@ -66,7 +66,9 @@ function elementAt(x: number, y: number): Element | null {
   return node;
 }
 
-function visible(node: Element) {
+// What the browser finds at a point is what a real click would reach there. It
+// can be transparent, such as a switch in front of its own drawing.
+function reachable(node: Element) {
   requireThat(node.isConnected && node.ownerDocument === document, 'missing');
   for (const part of levels(node)) {
     requireThat(!part.closest('iframe, frame, object, embed'), 'frame');
@@ -76,6 +78,9 @@ function visible(node: Element) {
       'blocked',
     );
   }
+}
+// A selected element also has to stay in sight.
+function visible(node: Element) {
   if (node.checkVisibility)
     requireThat(
       node.checkVisibility({
@@ -155,17 +160,21 @@ export class Resolver {
       if (node && this.owns(node)) this.flip();
     }
     requireThat(node && !this.owns(node), 'blocked');
-    visible(node);
+    reachable(node);
     return { node, x, y };
   }
 
   // Only the page itself can be addressed. A part is a place in its component.
+  outline({ node }: Hit): DOMRect {
+    visible(node);
+    const rect = outermost(node).getBoundingClientRect();
+    requireThat(rect.width > 0 && rect.height > 0, 'hidden');
+    return rect;
+  }
   identify(hit: Hit): ElementSpec {
     const { x, y } = hit;
-    visible(hit.node);
+    const rect = this.outline(hit);
     const node = outermost(hit.node);
-    const rect = node.getBoundingClientRect();
-    requireThat(rect.width > 0 && rect.height > 0, 'hidden');
     const relative = (v: number) => Math.min(0.9999, Math.max(0, v));
     const spec: ElementSpec = {
       kind: 'element',
@@ -224,6 +233,7 @@ export class Resolver {
     requireThat(node.isConnected && node.localName === spec.tag, 'missing');
     const hit = this.hit(position(node, spec));
     requireThat(outermost(hit.node) === node, 'blocked');
+    visible(hit.node);
     return hit;
   }
 

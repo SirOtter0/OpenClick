@@ -319,7 +319,7 @@ export class PageSession {
         const hit = this.resolver.hit(point);
         this.overlay.mark(
           [point],
-          this.pick.kind === 'element' ? hit.node.getBoundingClientRect() : undefined,
+          this.pick.kind === 'element' ? this.resolver.outline(hit) : undefined,
         );
       } catch {
         this.overlay.mark([]);

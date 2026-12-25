@@ -91,8 +91,6 @@ describe('precise target selection', () => {
     node.disabled = true;
     expect(() => page.hit(coords)).toThrow('blocked');
     node.disabled = false;
-    node.style.display = 'none';
-    expect(() => page.hit(coords)).toThrow('hidden');
     const input = document.createElement('input');
     input.type = 'password';
     document.body.append(input);
@@ -116,6 +114,18 @@ describe('precise target selection', () => {
     expect(page.resolve(page.identify({ ...coords, node: icon })).node).toBe(icon);
     node.disabled = true;
     expect(() => page.hit(coords)).toThrow('blocked');
+  });
+  // Switches and games put a transparent control over what they draw.
+  it('clicks a transparent control at a point, but does not select it', () => {
+    const spec = page.identify({ ...coords, node });
+    for (const style of ['opacity: 0', 'visibility: hidden', 'display: none']) {
+      node.setAttribute('style', style);
+      expect(page.resolve(pointAt(coords)).node).toBe(node);
+      expect(() => page.identify({ ...coords, node })).toThrow('hidden');
+      expect(() => page.resolve(spec)).toThrow('hidden');
+    }
+    node.removeAttribute('style');
+    expect(page.resolve(spec).node).toBe(node);
   });
   it('finds an element in a deep page, whatever its name', () => {
     const names = ['my_app-button', 'o:p', 'x-' + 'long-'.repeat(15) + 'name'];
@@ -231,6 +241,14 @@ describe('components', () => {
       at.mockReturnValue(other);
       expect(() => page.hit(coords)).toThrow(code);
     }
+  });
+  it('outlines what would be selected', () => {
+    const host = simple();
+    at.mockReturnValue(host);
+    part(host).getBoundingClientRect = () => rectangle(50, 50);
+    expect(page.outline(page.hit(coords))).toEqual(rectangle());
+    part(host).style.opacity = '0';
+    expect(() => page.outline(page.hit(coords))).toThrow('hidden');
   });
   it('remembers a part as a place in its component', () => {
     const host = simple();
