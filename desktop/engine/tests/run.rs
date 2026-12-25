@@ -85,7 +85,7 @@ fn an_unsure_click_is_not_repeated() {
     let order = click(&mut run, 0.0);
     run.clicked(order.ticket, 3000.0, Outcome::Unsure(Wait::Silent));
     assert_eq!(run.phase(), Phase::Waiting(Wait::Silent));
-    assert_eq!(run.status(3000.0).stats.actions, 0);
+    assert_eq!(run.status(3000.0).stats.actions, 1);
     let waiting = look(&mut run, 3250.0);
     assert_eq!(waiting.target, 0, "the one that did not answer");
     run.looked(3251.0, Found::Ready);
@@ -113,6 +113,23 @@ fn an_unsure_last_click_ends_the_sequence() {
     let order = click(&mut run, 0.0);
     run.clicked(order.ticket, 10.0, Outcome::Unsure(Wait::Gone));
     assert_eq!(run.phase(), Phase::Ended(End::Done));
+}
+
+#[test]
+fn an_unsure_click_uses_up_the_limit() {
+    let mut two = profile();
+    two.limit = Limit::Count { value: 2 };
+    let mut run = start(&two);
+    let order = click(&mut run, 0.0);
+    run.clicked(order.ticket, 3000.0, Outcome::Unsure(Wait::Silent));
+    run.looked(3250.0, Found::Ready);
+    let order = click(&mut run, 3850.0);
+    run.clicked(order.ticket, 6850.0, Outcome::Unsure(Wait::Silent));
+    assert_eq!(
+        run.phase(),
+        Phase::Ended(End::Limit),
+        "never more than asked"
+    );
 }
 
 #[test]

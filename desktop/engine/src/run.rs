@@ -90,7 +90,7 @@ pub enum Outcome {
     Skipped,
     /// Nothing was sent. The same click comes when the wait is over.
     Blocked(Wait),
-    /// It had begun, so nobody knows. It is neither counted nor repeated.
+    /// It had begun, so nobody knows. It counts and is not repeated.
     Unsure(Wait),
     Resized,
     Closed,
@@ -330,8 +330,9 @@ impl Run {
         else {
             return;
         };
-        if outcome == Outcome::Sent {
-            // Also after Stop: the click was made.
+        let unsure = matches!(outcome, Outcome::Unsure(_));
+        if unsure || outcome == Outcome::Sent {
+            // Also after Stop: the click was made. A limit is the most that may arrive.
             let events = if order.button == Button::Double { 2 } else { 1 };
             self.counter
                 .sent(fired, (fired - self.deadline).max(0.0), events);
@@ -341,12 +342,17 @@ impl Run {
             return;
         }
         let asleep = now - self.last_call > SLEEP;
-        let finished = self.position(if asleep { self.last_call } else { now });
+        let finished = if unsure {
+            fired
+        } else {
+            self.position(if asleep { self.last_call } else { now })
+        };
         self.last_call = now;
         match outcome {
-            Outcome::Sent if self.limit_reached() => self.end(End::Limit, finished),
-            Outcome::Sent | Outcome::Skipped => self.advance(fired, finished),
-            Outcome::Unsure(_) => self.advance(fired, fired),
+            Outcome::Sent | Outcome::Unsure(_) if self.limit_reached() => {
+                self.end(End::Limit, finished)
+            }
+            Outcome::Sent | Outcome::Unsure(_) | Outcome::Skipped => self.advance(fired, finished),
             Outcome::Blocked(_) | Outcome::Resized => {}
             Outcome::Closed => self.end(End::Closed, finished),
             Outcome::Failed => self.end(End::Failed, finished),
