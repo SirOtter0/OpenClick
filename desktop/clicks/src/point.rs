@@ -20,10 +20,8 @@ pub(crate) fn click(
     button: Button,
     hold: Duration,
 ) -> Result<(), Halt> {
-    // A program that does not know about scaling counts in larger pixels.
-    let (own, screen) = (i64::from(window.dpi()), i64::from(window.screen_dpi()));
-    let units = |pixels: i32| (i64::from(pixels) * own / screen) as u16;
-    let place = LPARAM((u32::from(units(offset.y)) << 16 | u32::from(units(offset.x))) as isize);
+    // Real pixels. For a program that knows nothing about scaling, Windows converts them.
+    let place = LPARAM((u32::from(offset.y as u16) << 16 | u32::from(offset.x as u16)) as isize);
     let post = |message: u32, down: usize| {
         // SAFETY: the message carries no pointer, and an old handle makes the call fail.
         unsafe { PostMessageW(Some(window.0), message, WPARAM(down), place) }

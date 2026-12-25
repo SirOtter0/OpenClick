@@ -8,9 +8,7 @@ use windows::Win32::Foundation::{
     RECT, WPARAM,
 };
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
-use windows::Win32::Graphics::Gdi::{
-    ClientToScreen, MONITOR_DEFAULTTONEAREST, MonitorFromWindow, ScreenToClient,
-};
+use windows::Win32::Graphics::Gdi::{ClientToScreen, ScreenToClient};
 use windows::Win32::Security::{GetTokenInformation, TOKEN_ELEVATION, TOKEN_QUERY, TokenElevation};
 use windows::Win32::System::Power::{
     DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS, HPOWERNOTIFY, POWERBROADCAST_SETTING,
@@ -26,14 +24,13 @@ use windows::Win32::System::Threading::{
     QueryFullProcessImageNameW,
 };
 use windows::Win32::UI::HiDpi::{
-    DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, GetDpiForMonitor, GetDpiForWindow,
-    MDT_EFFECTIVE_DPI, SetThreadDpiAwarenessContext,
+    DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, GetDpiForWindow, SetThreadDpiAwarenessContext,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    CWP_SKIPDISABLED, CWP_SKIPINVISIBLE, CWP_SKIPTRANSPARENT, ChildWindowFromPointEx,
-    DEVICE_NOTIFY_CALLBACK, FindWindowExW, GA_ROOT, GetAncestor, GetClassNameW, GetClientRect,
-    GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible, SMTO_ABORTIFHUNG,
-    SendMessageTimeoutW, WM_NULL, WindowFromPoint,
+    CWP_SKIPDISABLED, CWP_SKIPINVISIBLE, ChildWindowFromPointEx, DEVICE_NOTIFY_CALLBACK,
+    FindWindowExW, GA_ROOT, GetAncestor, GetClassNameW, GetClientRect, GetWindowThreadProcessId,
+    IsIconic, IsWindow, IsWindowVisible, SMTO_ABORTIFHUNG, SendMessageTimeoutW, WM_NULL,
+    WindowFromPoint,
 };
 use windows::core::{Error, PWSTR, w};
 
@@ -117,17 +114,6 @@ impl Window {
         unsafe { GetDpiForWindow(self.0) }.max(1)
     }
 
-    /// The scaling of the screen that it is on.
-    pub fn screen_dpi(self) -> u32 {
-        let (mut x, mut y) = (0, 0);
-        // SAFETY: see above.
-        let _ = unsafe {
-            let monitor = MonitorFromWindow(self.0, MONITOR_DEFAULTTONEAREST);
-            GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut x, &mut y)
-        };
-        if x == 0 { self.dpi() } else { x }
-    }
-
     /// Where a place of the screen is in its client area.
     pub fn place_of(self, mut point: POINT) -> POINT {
         // SAFETY: see above.
@@ -142,7 +128,8 @@ impl Window {
         point
     }
 
-    /// The innermost child at this place, whatever covers the window.
+    /// The innermost child at this place, whatever covers the window. The page of a browser
+    /// calls itself transparent and takes the clicks all the same.
     pub fn deepest(self, screen: POINT) -> Window {
         let mut window = self;
         // More levels than any program has, so that a broken answer cannot hold us.
@@ -152,7 +139,7 @@ impl Window {
                 ChildWindowFromPointEx(
                     window.0,
                     window.place_of(screen),
-                    CWP_SKIPINVISIBLE | CWP_SKIPDISABLED | CWP_SKIPTRANSPARENT,
+                    CWP_SKIPINVISIBLE | CWP_SKIPDISABLED,
                 )
             };
             if child.is_invalid() || child == window.0 {
@@ -163,7 +150,7 @@ impl Window {
         window
     }
 
-    /// Whether its program takes messages. Earlier clicks have been taken then too.
+    /// Whether its program takes messages now, so that no clicks pile up in one that hangs.
     pub(crate) fn answers(self) -> Result<(), Halt> {
         let mut answer = 0;
         // SAFETY: see above. The message does nothing.
@@ -212,9 +199,11 @@ pub(crate) fn halt(error: &Error) -> Halt {
     }
 }
 
-/// The window at this place, if it may be chosen. Quick enough for the hook of the mouse.
-pub fn at(screen: POINT, elevated: bool) -> Result<Window, Refusal> {
-    let window = Window::under(screen).ok_or(Refusal::Nothing)?.root();
+/// The window at this place, if it may be chosen, and the part of it that gets the click.
+/// Quick enough for the hook of the mouse.
+pub fn at(screen: POINT, elevated: bool) -> Result<(Window, Window), Refusal> {
+    let part = Window::under(screen).ok_or(Refusal::Nothing)?;
+    let window = part.root();
     let process = window.process();
     if process == std::process::id() {
         return Err(Refusal::Own);
@@ -243,7 +232,7 @@ pub fn at(screen: POINT, elevated: bool) -> Result<Window, Refusal> {
     if !elevated && self::elevated(process) {
         return Err(Refusal::Administrator);
     }
-    Ok(window)
+    Ok((window, part))
 }
 
 struct Handle(HANDLE);

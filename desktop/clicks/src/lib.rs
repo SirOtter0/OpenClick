@@ -5,16 +5,18 @@
 mod control;
 mod eyes;
 mod page;
+mod patience;
 mod point;
 mod window;
 
-use control::{Control, Press};
+use control::{Control, Press, SEARCH};
 use engine::model::{Place, Spot, Target, WindowSpec};
 use engine::rules::{self, Host, Method};
 use engine::run::{Found, Order, Outcome, Wait};
 use engine::runner::{Clock, Hand};
 use eyes::Eyes;
 use page::{Page, Tab};
+use patience::Patience;
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 use window::{Screen, Window};
@@ -85,10 +87,13 @@ impl From<Halt> for Found {
 const EDGE: Duration = Duration::from_secs(1);
 /// Browsers build the list of their controls only after somebody asks for it.
 const WAKE: (u32, Duration) = (8, Duration::from_millis(500));
+/// For a press, and for each look at what is under the pointer.
+const ANSWER: Duration = Duration::from_secs(3);
 
 /// Use it on one thread only. `Runner` does that.
 pub struct Desk {
     eyes: Option<Eyes>,
+    patience: Patience,
     screen: Screen,
     elevated: bool,
     aims: HashMap<String, Aim>,
@@ -99,6 +104,7 @@ impl Desk {
         window::use_physical_pixels();
         Desk {
             eyes: Eyes::new(),
+            patience: Patience::new(),
             screen: Screen::new(),
             elevated: window::elevated(std::process::id()),
             aims: HashMap::new(),
@@ -112,10 +118,10 @@ impl Desk {
     }
 
     fn look_at(&mut self, screen: POINT, attempts: u32) -> Result<Aim, Refusal> {
-        let window = window::at(screen, self.elevated)?;
+        let (window, part) = window::at(screen, self.elevated)?;
         let program = window.program().ok_or(Refusal::Administrator)?;
         let class = window.class();
-        let inner = window.deepest(screen);
+        let inner = part.deepest(screen);
         let (width, height) = window.size().ok_or(Refusal::Nothing)?;
         let point = window.place_of(screen);
         let spec = WindowSpec {
@@ -131,25 +137,24 @@ impl Desk {
         };
         let host = rules::host(&spec);
         let browser = host != Host::Other || class.starts_with("Chrome_WidgetWin_");
-        let (mut control, mut page) = (None, None);
+        let (mut control, mut page, mut tab) = (None, None, None);
         if let Some(eyes) = &self.eyes {
             let mut awake = false;
             for attempt in 0..attempts {
                 if attempt > 0 {
                     std::thread::sleep(WAKE.1);
                 }
-                (control, page) = eyes.look(screen, window);
+                ((control, page), _) = self.patience.ask(ANSWER, || eyes.look(screen, window));
                 // A browser that has shown its page twice has nothing more to say.
                 if !browser || control.is_some() || (awake && page.is_some()) {
                     break;
                 }
                 awake = page.is_some();
             }
+            if host == Host::Firefox {
+                (tab, _) = self.patience.ask(ANSWER, || eyes.tab(window));
+            }
         }
-        let tab = match (&self.eyes, host) {
-            (Some(eyes), Host::Firefox) => eyes.tab(window),
-            _ => None,
-        };
         let place = Place {
             program,
             window: spec,
@@ -194,10 +199,28 @@ impl Desk {
         if aim.window.process() != aim.process {
             return Err(Halt::Closed);
         }
-        aim.window.answers()?;
-        match method {
-            Method::Press => aim.ready_to_press(self.eyes.as_ref(), &self.screen),
-            Method::Point => aim.ready_to_point(self.eyes.as_ref()),
+        let (eyes, screen) = (self.eyes.as_ref(), &self.screen);
+        let (ready, ended) = self.patience.ask(SEARCH, || {
+            aim.window.answers()?;
+            match method {
+                Method::Press => aim.ready_to_press(eyes, screen),
+                Method::Point => aim.ready_to_point(eyes),
+            }
+        });
+        if ended && ready.is_err() {
+            return Err(Halt::Wait(Wait::Silent));
+        }
+        ready
+    }
+
+    fn press(&mut self, id: &str) -> Press {
+        let Some(control) = self.aims.get_mut(id).and_then(|aim| aim.control.as_mut()) else {
+            return Press::Denied;
+        };
+        match self.patience.ask(ANSWER, || control.press()) {
+            (Press::Done, _) => Press::Done,
+            (_, true) => Press::Unsure,
+            (press, _) => press,
         }
     }
 }
@@ -301,7 +324,7 @@ impl Aim {
                 self.asked = Some(Instant::now());
             }
         }
-        if control.exists()? {
+        if !control.gone()? {
             return Ok(());
         }
         let origin = self.window.on_screen(POINT::default());
@@ -323,28 +346,30 @@ impl Hand for Desk {
             return Outcome::Failed;
         };
         let method = rules::method(place, target.way, order.button);
-        if let Err(halt) = self.check(&target.id, method) {
-            return halt.into();
-        }
-        let Some(aim) = self.aims.get_mut(&target.id) else {
-            return Outcome::Failed;
-        };
-        match (method, &mut aim.control) {
-            (Method::Press, Some(control)) => match control.press() {
-                Press::Done => Outcome::Sent,
-                Press::Disabled => Outcome::Skipped,
-                Press::Unsure(wait) => Outcome::Unsure(wait),
-                Press::Denied => Outcome::Failed,
-            },
-            (Method::Press, None) => Outcome::Failed,
-            (Method::Point, _) => {
+        // Its program can draw the control again right before the press.
+        for _ in 0..2 {
+            if let Err(halt) = self.check(&target.id, method) {
+                return halt.into();
+            }
+            if method == Method::Point {
+                let Some(aim) = self.aims.get(&target.id) else {
+                    return Outcome::Failed;
+                };
                 let hold = Duration::from_secs_f64(rules::hold(order.interval_ms) / 1000.0);
-                match point::click(aim.inner, aim.offset, order.button, hold) {
+                return match point::click(aim.inner, aim.offset, order.button, hold) {
                     Ok(()) => Outcome::Sent,
                     Err(halt) => halt.into(),
-                }
+                };
+            }
+            match self.press(&target.id) {
+                Press::Done => return Outcome::Sent,
+                Press::Disabled => return Outcome::Skipped,
+                Press::Unsure => return Outcome::Unsure(Wait::Silent),
+                Press::Denied => return Outcome::Failed,
+                Press::Gone => {}
             }
         }
+        Outcome::Blocked(Wait::Gone)
     }
 
     fn look(&mut self, target: &Target, order: &Order) -> Found {

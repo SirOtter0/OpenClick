@@ -15,10 +15,11 @@ use windows::Win32::UI::Accessibility::{
     IUIAutomationTogglePattern, UIA_E_ELEMENTNOTENABLED, UIA_InvokePatternId,
     UIA_LegacyIAccessiblePatternId, UIA_SelectionItemPatternId, UIA_TogglePatternId,
 };
-use windows::core::Result;
+use windows::Win32::UI::Controls::STATE_SYSTEM_UNAVAILABLE;
+use windows::core::{Error, HRESULT, Result};
 
 /// A search that takes longer stops before the run believes that the computer slept.
-const SEARCH: Duration = Duration::from_secs(5);
+pub(crate) const SEARCH: Duration = Duration::from_secs(5);
 
 enum Action {
     Invoke(IUIAutomationInvokePattern),
@@ -34,8 +35,10 @@ pub(crate) enum Press {
     Done,
     /// Every way says that the control is disabled, so nothing was pressed.
     Disabled,
-    /// The program gave no clear answer. It may have been pressed.
-    Unsure(Wait),
+    /// Its program has let go of it, so nothing was pressed.
+    Gone,
+    /// The program gave no answer in time. It may have been pressed.
+    Unsure,
     Denied,
 }
 
@@ -44,6 +47,8 @@ pub struct Control {
     element: IUIAutomationElement,
     /// The one that worked last comes first.
     actions: Vec<Action>,
+    /// A press has said so.
+    lost: bool,
 }
 
 // SAFETY, for this whole block: COM calls with our own values, on the thread that made the
@@ -76,12 +81,30 @@ impl Control {
             },
             element: element.clone(),
             actions,
+            lost: false,
         })
     }
 
-    pub fn exists(&self) -> std::result::Result<bool, Halt> {
+    /// Whether its program has let go of it. If it is drawn again, it is another one.
+    pub fn gone(&self) -> std::result::Result<bool, Halt> {
+        if self.lost {
+            return Ok(true);
+        }
         // SAFETY: see above.
-        there(unsafe { self.element.CurrentIsEnabled() }).map(|answer| answer.is_some())
+        let enabled = there(unsafe { self.element.CurrentIsEnabled() })?;
+        if enabled.is_none_or(|yes| yes.as_bool()) {
+            return Ok(enabled.is_none());
+        }
+        // Windows calls a control disabled that is gone from Firefox or from older Chromium,
+        // and every control in a hidden window of the latter. The control itself knows better.
+        let direct = self.actions.iter().find_map(|action| match action {
+            Action::Direct(control, child) => Some(disabled(control, *child)),
+            _ => None,
+        });
+        match direct {
+            Some(answer) => there(answer).map(|answer| answer.is_none()),
+            None => Ok(false),
+        }
     }
 
     pub fn press(&mut self) -> Press {
@@ -95,8 +118,11 @@ impl Control {
                 Err(error) if error.code().0 as u32 == UIA_E_ELEMENTNOTENABLED => {}
                 Err(error) => {
                     return match trouble(&error) {
-                        Trouble::Gone => Press::Unsure(Wait::Gone),
-                        Trouble::Silent => Press::Unsure(Wait::Silent),
+                        Trouble::Gone => {
+                            self.lost = true;
+                            Press::Gone
+                        }
+                        Trouble::Silent => Press::Unsure,
                         Trouble::Denied => Press::Denied,
                     };
                 }
@@ -166,12 +192,23 @@ impl Action {
                 Action::Toggle(control) => control.Toggle(),
                 Action::Select(control) => control.Select(),
                 Action::Default(control) => control.DoDefaultAction(),
+                // Nobody else looks whether it is disabled.
+                Action::Direct(control, child) if disabled(control, *child)? => {
+                    Err(Error::from_hresult(HRESULT(UIA_E_ELEMENTNOTENABLED as i32)))
+                }
                 Action::Direct(control, child) => {
                     control.accDoDefaultAction(&VARIANT::from(*child))
                 }
             }
         }
     }
+}
+
+/// What the control says itself, without Windows in between.
+fn disabled(control: &IAccessible, child: i32) -> Result<bool> {
+    // SAFETY: a COM call with our own value, on the thread that made the object.
+    let state = unsafe { control.get_accState(&VARIANT::from(child)) }?;
+    Ok(i32::try_from(&state)? & STATE_SYSTEM_UNAVAILABLE.0 as i32 != 0)
 }
 
 fn actions_of(element: &IUIAutomationElement) -> Vec<Action> {
