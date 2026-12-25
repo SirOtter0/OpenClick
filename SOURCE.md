@@ -4,7 +4,7 @@ This source package contains the unminified TypeScript, HTML, CSS, original artw
 
 ## Review environment
 
-Use Debian 13 x86-64, Node.js 24.22.3 and pnpm 11.25.0. The independent Chromium and Firefox builds use WXT 0.21.5 and Vite 8.4.4. No signing key, browser account, private package or environment secret is required. Only the initial package installation and optional registry audit require network access.
+Use Debian 13 x86-64, Node.js 24.22.3 and pnpm 11.25.0. The independent Chromium and Firefox builds use WXT 0.21.5 and Vite 8.4.5. No signing key, browser account, private package or environment secret is required. Only the initial package installation and optional registry audit require network access.
 
 Unzip the source into an empty directory and change to the directory containing package.json. Run the following in a terminal.
 
