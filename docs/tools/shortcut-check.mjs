@@ -61,7 +61,7 @@ async function exercise(family) {
       '73x16+288+77',
       '+repage',
       '-resize',
-      '700%',
+      '400%',
       '-colorspace',
       'Gray',
       '-threshold',

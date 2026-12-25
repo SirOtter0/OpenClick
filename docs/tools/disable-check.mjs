@@ -1,7 +1,28 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { launch, screenshot, x, key, until, delay } from '../../tests/browser/driver.mjs';
 import { bindings, choose, hud, mouse, stopped, waitClicks } from '../../tests/browser/native.mjs';
 
+// A notice, such as the one of a managed browser, moves the card of the
+// extension down. Look for its switch in the column where it always is.
+function chromeSwitch() {
+  assert.match(process.env.XAUTHORITY ?? '', /xvfb-run/);
+  const top = 540;
+  const column = execFileSync('import', [
+    '-window',
+    'root',
+    '-crop',
+    '1x68+748+' + top,
+    '-depth',
+    '8',
+    'rgb:-',
+  ]);
+  const rows = [];
+  for (let i = 0; i < column.length; i += 3)
+    if (column[i] < 60 && column[i + 2] > 170) rows.push(top + i / 3);
+  assert(rows.length >= 12 && rows.length <= 20, 'enabled switch in the extension manager');
+  return Math.round((rows[0] + rows.at(-1)) / 2);
+}
 async function exercise(family) {
   const d = await launch(family);
   const keys = bindings(d);
@@ -54,7 +75,7 @@ async function exercise(family) {
     await delay(360);
     assert.equal(await d.page('document.hidden'), false);
     assert((await count()) > before);
-    const location = d.ff ? [902, 278] : [756, 570];
+    const location = d.ff ? [902, 278] : [756, chromeSwitch()];
     mouse(...location);
     await delay(3200);
     screenshot(family + '-disabled-live');
