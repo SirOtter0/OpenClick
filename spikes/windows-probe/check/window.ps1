@@ -26,6 +26,7 @@ if ($Kind -eq 'notes') {
   $part = New-Object Windows.Forms.TextBox
   $part.Multiline = $true
   $part.Add_TextChanged({ Save $part.Text })
+  $part.Add_MouseUp({ $part.Select($part.TextLength, 0) })
 } else {
   $part = New-Object Windows.Forms.Button
   $part.Text = '0'

@@ -89,8 +89,12 @@ impl Engine {
             .as_ref()
             .and_then(|a| a.cast::<IUIAutomation2>().ok())
         {
-            // A program that does not answer must not block the probe for long.
-            let _ = unsafe { second.SetTransactionTimeout(3000) };
+            unsafe {
+                // Otherwise every action takes the keyboard away from the person.
+                let _ = second.SetAutoSetFocus(false);
+                // A program that does not answer must not block the probe for long.
+                let _ = second.SetTransactionTimeout(3000);
+            }
         }
         Engine { automation }
     }
@@ -231,7 +235,7 @@ pub fn run(
     ready();
     outcome.before = state(target);
     let pointer = cursor();
-    let front = unsafe { GetForegroundWindow() } == target.root;
+    let front = in_front(target.root);
     let start = Instant::now();
     for step in 0..count {
         if let Some(rest) = (every * step).checked_sub(start.elapsed()) {
@@ -242,16 +246,21 @@ pub fn run(
             break;
         }
         outcome.sent += 1;
-        outcome.raised |= !front && unsafe { GetForegroundWindow() } == target.root;
+        outcome.raised |= !front && in_front(target.root);
         outcome.pointer_moved |= cursor() != pointer;
     }
     outcome.milliseconds = start.elapsed().as_millis();
     // A program can come to the front a little after the click.
     std::thread::sleep(Duration::from_millis(300));
-    outcome.raised |= !front && unsafe { GetForegroundWindow() } == target.root;
+    outcome.raised |= !front && in_front(target.root);
     outcome.after = state(target);
     drop(scene);
     outcome
+}
+
+/// A control of the window can hold the front too.
+fn in_front(root: HWND) -> bool {
+    unsafe { GetAncestor(GetForegroundWindow(), GA_ROOT) == root }
 }
 
 fn cursor() -> (i32, i32) {
@@ -348,7 +357,7 @@ fn state(target: &Target) -> String {
             (true, false) => "tapada en ese punto",
             (false, false) => "tapada del todo",
         };
-        let depth = if GetForegroundWindow() == target.root {
+        let depth = if in_front(target.root) {
             "delante"
         } else {
             "detrás"

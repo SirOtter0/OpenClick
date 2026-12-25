@@ -58,6 +58,7 @@
         tell('count');
       });
       addEventListener('load', () => tell('ready'));
+      document.addEventListener('visibilitychange', () => tell('ready'));
     </script>
   </body>
 </html>

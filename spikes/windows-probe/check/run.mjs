@@ -1,5 +1,5 @@
 // Measures the probe on a real Windows desktop: node run.mjs <family> <probador.exe>
-// Families: chrome, edge, firefox, electron, classic. Pages come from this computer only.
+// Families: chrome, edge, firefox, electron, older, classic. Pages come from this computer only.
 import { execSync, spawn } from 'node:child_process';
 import {
   appendFileSync,
@@ -173,9 +173,10 @@ const families = {
     ),
   },
   firefox: { firefox },
-  electron: {
-    'electron-new': electron('electron-new', 'latest'),
+  electron: { 'electron-new': electron('electron-new', 'latest') },
+  older: {
     'electron-13': electron('electron-13', '13'),
+    'electron-22': electron('electron-22', '22'),
   },
   classic: { winforms: windows('winforms', 'winforms', BOX), wpf: windows('wpf', 'wpf', BOX) },
 };
@@ -237,6 +238,7 @@ async function trial(target, { method, stage, count = 10, every, hold = 30, busy
     trusted: added('trusted'),
     withoutMouse: added('withoutMouse'),
     hidden: added('hidden'),
+    seen: to.visibility,
     state: `${says.before ?? ''} / ${says.after ?? ''}`,
     place: to.x === undefined || !added('clicks') ? '' : `${to.x},${to.y}`,
     raised: says.raised,
@@ -256,6 +258,18 @@ async function trial(target, { method, stage, count = 10, every, hold = 30, busy
   expect(front.includes('notes'), `${what}: "${front}" is in front`);
   expect(!(row.clicks > row.sent), `${what}: more clicks than sent`);
   return row;
+}
+
+// Control: without this one, a zero says nothing about the probe.
+async function real(target) {
+  await desk({ do: 'place', window: target.window, ...BOX });
+  const from = target.count().clicks;
+  await desk({ do: 'press', ...AT });
+  await wait(500);
+  const added = target.count().clicks - from;
+  console.log(`real click on ${target.name}: ${added}`);
+  expect(added === 1, `${target.name}: a real click counts ${added}`);
+  if (added !== 1) await picture(`${target.name}-real`, { x: 0, y: 0, w: 1024, h: 768 });
 }
 
 function show(name, file) {
@@ -337,19 +351,22 @@ try {
   for (const [name, launch] of Object.entries(families[family])) {
     const target = await open(name, launch);
     console.log((await desk({ do: 'all' })).join('\n'));
+    await real(target);
     for (const method of ['a', 'b']) {
       const every = method === 'a' ? 100 : 400;
       for (const stage of ['visible', 'covered', 'minimized'])
         await trial(target, { method, stage, every, busy: stage === 'covered' });
     }
     if (pages.has(name))
-      for (const [every, count] of [
-        [40, 75],
-        [25, 120],
-        [10, 200],
+      for (const [method, every, count] of [
+        ['a', 40, 75],
+        ['a', 25, 120],
+        ['b', 100, 30],
+        ['b', 40, 75],
+        ['b', 25, 120],
       ])
-        await trial(target, { method: 'a', stage: 'covered', every, count, hold: 5 });
-    if (name !== 'electron-13' && name !== 'wpf') await journey(target);
+        await trial(target, { method, stage: 'covered', every, count, hold: 5 });
+    if (family !== 'older' && name !== 'wpf') await journey(target);
     if (name === 'winforms') {
       await weaker();
       execSync('powershell.exe -NoProfile -Command "(Get-AppxPackage).Name -join \' \'"', {

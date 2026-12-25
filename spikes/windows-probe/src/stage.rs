@@ -15,8 +15,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetClientRect, GetMessageW,
     GetWindowRect, IsIconic, IsZoomed, MSG, NONCLIENTMETRICSW, PostThreadMessageW,
     RegisterClassExW, SPI_GETNONCLIENTMETRICS, SW_RESTORE, SW_SHOWMINNOACTIVE, SW_SHOWNOACTIVATE,
-    ShowWindow, ShowWindowAsync, WM_PAINT, WM_QUIT, WNDCLASSEXW, WS_EX_NOACTIVATE, WS_EX_TOPMOST,
-    WS_POPUP,
+    ShowWindow, ShowWindowAsync, WM_PAINT, WM_QUIT, WNDCLASSEXW, WS_CAPTION, WS_EX_TOPMOST,
 };
 use windows::core::w;
 
@@ -113,10 +112,11 @@ impl Cover {
             };
             RegisterClassExW(&class);
             let window = CreateWindowExW(
-                WS_EX_TOPMOST | WS_EX_NOACTIVATE,
+                WS_EX_TOPMOST,
                 class.lpszClassName,
-                w!("Probador de OpenClick: tapa"),
-                WS_POPUP,
+                w!("OpenClick tapa tu programa"),
+                // Browsers ignore covers without a frame.
+                WS_CAPTION,
                 area.left,
                 area.top,
                 area.right - area.left,
