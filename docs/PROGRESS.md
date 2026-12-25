@@ -181,3 +181,23 @@ A fresh [12-group native run](evidence/1.1.0/native.txt) passed on both primary 
 ## December 20 · 1.1.0 packaging
 
 The frozen install, dependency audit, format, lint, strict type check, test coverage, browser builds, permission checks, Mozilla lint, export archives, historical timing readback and offline rebuild passed. Each binary contains 24 files. The [recorded digests](TEST_REPORT.md) match the two installed builds. The updated handoff includes Spanish Firefox screenshots, the unsigned XPI and a guide for choosing between a hidden tab and a second visible window. The guide passed width checks in Firefox and Chromium and light and dark axe checks in Chromium. Private synchronization, the exact workflow result and the artifact comparison are recorded in the accompanying delivery report.
+
+## December 25 · Audit of 1.1.0
+
+Started from `6e09827`. The locked install, verification with 156 tests and both builds passed. The registry audit did not. Seven advisories had appeared in parse5 and domutils, which only the Mozilla linter and the test DOM use. Pinned the patched releases. domutils 4 no longer exports six names that css-select 5 reads, so a small patch restores them. The linter reports the same findings on a deliberately faulty extension with and without the change.
+
+Read every source file and tried each suspicion in a real browser before changing anything. The first group concerned pages that do not answer. A page with a blocked thread left the action empty in every tab, and a start could take effect after the user had given up. Replies now have a limit and starts expire. A stop stays queued. The second group concerned the page controls. Full screen and modal dialogs covered them or made them inert, and the second press of a double click reached the page below.
+
+## December 25 · Frames, links and components
+
+Chromium reports loading for every history entry of a tab, including those of frames. The coordinator took that for a new page and ended the run. Asking the document solved it. Fifteen cases with frames and history entries behave the same in Chrome for Testing 120, 159 and 160 and in Firefox 142 and 162.
+
+A link to a slow page exposed the opposite problem. The old document lives until the server answers, and every further click started the navigation again. A loopback server counted 34 requests in 3.3 seconds in Chromium, and the page never opened. The run now ends with the click that starts to leave. The server receives one request, also at 1,000 requested CPS.
+
+Compared the selection rules with what a physical click reaches. Icons with `aria-hidden`, transparent switches, documents deeper than 64 levels, unusual element names and controls inside open components were refused or missed without a reason. They now work. A closed component still receives the click as a whole.
+
+The last finding came from watching a start in the panel with **Follow cursor**. The run began at the place where the pointer had left the page, and it clicked everything on the way back to the target. The browsers delivered 7 to 12 clicks to other buttons. A run that begins with the pointer outside the page now waits until it rests. The other buttons received none.
+
+## December 25 · Preparation for the public
+
+Searched every revision, image and workflow log for credentials, personal data and local paths. Nothing had to be removed. Rewrote the introduction, installation, privacy, security and contribution texts for readers without access to the owner. Added a code of conduct, issue forms, a pull request template and grouped dependency updates. The version is 1.2.0. Permissions, content security policy and profile schema did not change. The visibility of the repository is unchanged and belongs to its owner.

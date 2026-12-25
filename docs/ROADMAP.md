@@ -1,14 +1,22 @@
 # Delivery plan for OpenClick
 
+## 1.2 · Audit and public repository
+
+1. Read every source file, try the findings in real browsers at the minimum and at recent versions, and fix them with a regression test each. Keep the permissions and the profile format.
+2. Make everyday pages work: frames, single-page applications, slow links, components, icon buttons, full screen, dialogs and pages that block for a while.
+3. Prepare the repository for the public: wording, security reporting, contribution guide, templates, dependency updates and a search for private data in the whole history. The owner decides on the visibility.
+
+Open after 1.2: [desktop checks](DESKTOP_CHECKS.md) on Windows and macOS, a new [timing study](PERFORMANCE.md) with this version, a signed Firefox package and store listings. The last two need the owner.
+
 ## 1.1 · Opt-in fixed-point playback across tab changes
 
 1. Keep regular starts and shortcuts on the existing pause policy. Add an explicit per-run choice for one fixed point, bind it to the original document and node, and retain every stop condition.
 2. Provide an extension badge, an emergency stop from another tab and localized popup controls. Do not store permission to run in a profile or request new permissions.
-3. Check both choices with deterministic tests and real tab changes on the local receiver. Measure throttling, verify remote stop after background suspension and package a private update.
+3. Check both choices with deterministic tests and real tab changes on the local receiver. Measure throttling, verify remote stop after background suspension and package the update.
 
 ## 1.0 · Initial delivery
 
-Target a free, offline, MIT-licensed extension for Chromium and Firefox on Windows, Linux and macOS. A release candidate stays private until all acceptance gates pass. Each phase ends with targeted checks, documentation and a Git checkpoint. Dependencies set the order of work, independent verification may overlap.
+Target a free, offline, MIT-licensed extension for Chromium and Firefox on Windows, Linux and macOS. A release candidate is not offered to users until all acceptance gates pass. Each phase ends with targeted checks, documentation and a Git checkpoint. Dependencies set the order of work, independent verification may overlap.
 
 | Phase                | Deliverable                                                                                                                                                                       | Exit evidence                                                                                                                      |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
@@ -33,6 +41,6 @@ Target a free, offline, MIT-licensed extension for Chromium and Firefox on Windo
 | 8     | Two-pass [security and lifecycle review](SECURITY.md), UI and keyboard checks, dependency audit and regression tests completed. [Known limits](KNOWN_ISSUES.md) remain explicit.                                              |
 | 9     | Private build, packaging and reproducibility workflow implemented. [Release gates](RELEASE_CHECKLIST.md), [store kit](STORES.md), [installation guide](INSTALLATION.md) and owner handoff document the distribution boundary. |
 
-The [delivery log](PROGRESS.md) retains the development history. Verify the last evidence commit against remote main and its own CI result in the private handoff. A failed gate keeps the build a candidate.
+The [delivery log](PROGRESS.md) retains the development history. A failed gate keeps a build a candidate.
 
-Future work requires separate evidence. Use the [desktop verification sheet](DESKTOP_CHECKS.md) for Windows, macOS, alternative keyboard layouts, scaling and screen readers. Signing, store enrollment, payments, publication and changes to repository visibility are outside this plan.
+Future work requires separate evidence. Use the [desktop verification sheet](DESKTOP_CHECKS.md) for Windows, macOS, alternative keyboard layouts, scaling and screen readers. Signing, store enrollment, payments and the visibility of the repository belong to the owner.
