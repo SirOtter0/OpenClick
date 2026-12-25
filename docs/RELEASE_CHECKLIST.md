@@ -17,10 +17,12 @@ This checklist covers the desktop packages. The [verification record](TEST_REPOR
 These are decisions and settings of the owner. The open ones are not part of this revision.
 
 - [x] Merge the reviewed branch into `main` and check that the Verify workflow passes there.
-- [ ] Change the visibility under **Settings → General → Danger Zone**. The whole history, the issues and the old workflow logs become visible with it.
-- [ ] Turn on **Private vulnerability reporting**, **Dependabot alerts**, **Secret scanning** and **Push protection** in the security section of **Settings**. The [security policy](../SECURITY.md) points to the first one.
+- [x] Change the visibility under **Settings → General → Danger Zone**. The whole history, the issues and the old workflow logs become visible with it.
+- [x] Turn on **Private vulnerability reporting** in the security section of **Settings**. The [security policy](../SECURITY.md) and the [code of conduct](../CODE_OF_CONDUCT.md) point to it.
+- [ ] Turn on **Dependabot alerts**, **Secret scanning** and **Push protection** in the same section.
 - [ ] Protect `main` with a ruleset: no force pushes, no deletion, and Verify must pass. Allow other contributors to run workflows only after approval.
-- [ ] Add a description and topics. Turn off the wiki and the projects if they stay empty.
+- [x] Add a description.
+- [ ] Add topics. Turn off the wiki and the projects if they stay empty.
 - [ ] Create a release with the five files of `dist/` if you want to offer packages. Mark the Firefox package as unsigned.
 
 ## 1.1.0 fixed-point update

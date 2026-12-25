@@ -215,3 +215,9 @@ The offline rebuild reproduced all four files. The [verification record](TEST_RE
 The owner approved the merge into `main`, and the Verify workflow passed there. The first run of the grouped updates ended with an error. It had tried TypeScript 7.1.2, which the linter does not support yet. TypeScript and the Node types are now raised by hand, and the next run ended without an error.
 
 The owner accepted the two proposals that remained: two workflow actions, and Playwright, typescript-eslint and Vite. Both extension packages stayed byte for byte the same. The [verification record](TEST_REPORT.md) has the new digests of the source archive and the dependency list.
+
+## December 25 · Public repository
+
+The owner approved what the security policy and the code of conduct say on their behalf, made the repository public and turned on private vulnerability reporting.
+
+Checked afterwards from outside, without an account: the introduction and its images, the policies and the project links open, and GitHub accepts both issue forms. The network of the test environment blocks the workflow pages and the report form. The GitHub API confirms that those runs exist and that the form is active. No package has been published.
