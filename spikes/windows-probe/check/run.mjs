@@ -1,5 +1,5 @@
 // Measures the probe on a real Windows desktop:
-// node run.mjs <probador.exe> <family> [base|more|lock|long] [covered|minimized]
+// node run.mjs <probador.exe> <family> [base|first|again|more|lock|long|asleep] [covered|minimized|tab]
 // Families: chrome, edge, firefox, electron-<version>, classic. Pages come from this computer only.
 import { execSync, spawn } from 'node:child_process';
 import {
@@ -75,6 +75,7 @@ function desk(order) {
 // Pages tell their counters to this server.
 const pages = new Map();
 const orders = new Map();
+const beats = new Map();
 const order = (name, what) => orders.get(name).write(`data: ${what}\n\n`);
 const server = createServer((request, response) => {
   const [, name, path] = request.url.split('/');
@@ -86,11 +87,14 @@ const server = createServer((request, response) => {
     }
     response.setHeader('content-type', 'text/html');
     if (name === 'other') return response.end('<title>OpenClick other tab</title>');
+    if (name === 'typing') return response.end(readFileSync(join(here, 'typing.html')));
     return response.end(/^(\?.*)?$/.test(path) ? readFileSync(join(here, 'cookie.html')) : '');
   }
   let body = '';
   request.on('data', (chunk) => (body += chunk));
   request.on('end', () => {
+    if (path === 'freeze' || path === 'resume') console.log(`${name}: ${path}`);
+    beats.set(name, Date.now());
     const next = JSON.parse(body);
     if (!(pages.get(name)?.clicks > next.clicks)) pages.set(name, next);
     response.end();
@@ -113,7 +117,13 @@ const chromium = (name, program) => () => {
     '--new-window',
     address(name),
   ]);
-  openTab.set(name, () => start(program, [`--user-data-dir=${profile}`, address('other')]));
+  openTab.set(name, (page, window) =>
+    start(program, [
+      `--user-data-dir=${profile}`,
+      ...(window ? ['--new-window'] : []),
+      address(page),
+    ]),
+  );
 };
 const electron = (name, version) => () => {
   const folder = join(room, `${name}-app`);
@@ -157,7 +167,9 @@ const firefox = () => {
     'C:/Program Files (x86)/Mozilla Firefox/firefox.exe',
   );
   start(program, ['-profile', profile, '-new-window', address('firefox')]);
-  openTab.set('firefox', () => start(program, ['-profile', profile, '-new-tab', address('other')]));
+  openTab.set('firefox', (page, window) =>
+    start(program, ['-profile', profile, window ? '-new-window' : '-new-tab', address(page)]),
+  );
 };
 const windows = (name, kind, box) => () =>
   start('powershell.exe', [
@@ -215,7 +227,7 @@ async function open(name, launch) {
 let serial = 0;
 async function trial(
   target,
-  { method, route, stage, button, count = 10, every, hold = 30, busy, note = '', during },
+  { method, route, stage, button, count = 10, every, hold = 30, busy, note = '', during, moves },
 ) {
   await desk({ do: 'place', window: target.window, ...BOX });
   // The user is somewhere else.
@@ -276,6 +288,7 @@ async function trial(
     asked: route ?? '',
     control: says.accessible,
     identity: says.identity,
+    page: says.page,
     classes: says.classes,
     scaling: says.scaling,
   };
@@ -284,7 +297,7 @@ async function trial(
   const what = `${target.name} ${note} ${method} ${stage} ${route ?? ''}`.trim();
   if (busy)
     expect(saved('notes') === written + text, `${what}: typed text changed: ${saved('notes')}`);
-  else expect(says.pointerMoved !== true, `${what}: the pointer moved`);
+  else expect(moves || says.pointerMoved !== true, `${what}: the pointer moved`);
   // A new tab or the lock screen comes to the front by itself.
   if (!during) expect(front.includes('notes'), `${what}: "${front}" is in front`);
   expect(
@@ -345,6 +358,9 @@ async function journey(target) {
     await until('question', async () => (await active(2)) || (await active(6)), 30);
     if (await active(6)) break;
     const now = target.count().clicks;
+    console.log(`journey ${target.name}: step ${step} counted ${now - count}`);
+    // The second way has to work from the first question on, as it does for a person.
+    if (step > 3) expect(now - count === 10, `journey: step ${step} counted ${now - count}`);
     if (step === 1) await picture(`${target.name}-question`, screen);
     await press(now - count === 10 ? 2 : now > count ? 3 : 4);
     count = now;
@@ -426,15 +442,105 @@ async function more(target) {
       ...{ method: 'b', stage: 'visible', every: 250, count: 40, note: 'other tab' },
       during: async () => {
         await wait(4000);
-        openTab.get(name)();
+        openTab.get(name)('other');
       },
     });
+}
+
+// A page loads again while nobody sees it, and later its window is in sight again.
+async function again(target) {
+  const { name, window } = target;
+  // Closer pairs than this are one long chain of clicks for a page.
+  await trial(target, {
+    ...{ method: 'a', stage: 'visible', every: 700, note: 'double', button: 'double' },
+  });
+  for (const stage of ['covered', 'minimized'])
+    await trial(target, {
+      ...{ method: 'b', stage, every: 250, count: 60, note: 'reload, shown' },
+      during: async () => {
+        await wait(5000);
+        order(name, 'reload');
+        await wait(2500);
+        await desk({ do: 'place', window, ...BOX });
+      },
+    });
+  const text = 'mientras tanto escribo aqui';
+  const typed = () => pages.get('typing')?.text ?? '';
+  // The person writes in the same program: in the page itself, another tab, another window.
+  for (const where of ['page', ...(openTab.has(name) ? ['window', 'tab'] : [])]) {
+    pages.delete('typing');
+    let other;
+    await trial(target, {
+      ...{ method: 'b', stage: 'visible', every: 100, count: 250, note: `typing, ${where}` },
+      moves: true,
+      during: async () => {
+        await wait(2000);
+        let at = { x: BOX.x + 260, y: BOX.y + BOX.h - 40 };
+        if (where === 'page') order(name, 'field');
+        else {
+          openTab.get(name)('typing', where === 'window');
+          other = await until(where, () => desk({ do: 'find', title: 'OpenClick typing page' }));
+          await wait(1500);
+          const [left, top, right, bottom] = await desk({ do: 'where', window: other, id: 0 });
+          at = { x: (left + right) >> 1, y: (top + bottom) >> 1 };
+        }
+        await wait(500);
+        await desk({ do: 'press', ...at });
+        await desk({ do: 'work', x: at.x - 100, y: at.y - 100, text, ms: 5000 });
+        if (where === 'window') await picture(`${name}-typing`, { x: 0, y: 0, w: 1024, h: 768 });
+      },
+    });
+    console.log(`typing in the same program, ${where}: "${typed()}"`);
+    if (where !== 'page') expect(typed() === text, `${name} typing, ${where}: "${typed()}"`);
+    if (where === 'window') await desk({ do: 'close', window: other });
+    await wait(1000);
+  }
+}
+
+// Edge puts tabs to sleep that nobody looks at. Its own policy makes it do so after 30 seconds.
+if (plan === 'asleep')
+  for (const [key, value] of [
+    ['SleepingTabsEnabled', 1],
+    ['SleepingTabsTimeout', 30],
+  ])
+    execSync(
+      `reg add HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge /v ${key} /t REG_DWORD /d ${value} /f`,
+    );
+async function asleep(target) {
+  const { name, window } = target;
+  order(name, 'life');
+  await trial(target, {
+    ...{ method: 'b', stage: scene === 'tab' ? 'visible' : scene, every: 250, count: 1200 },
+    ...{ note: `asleep, ${scene}`, moves: true },
+    during: async (child) => {
+      await wait(4000);
+      if (scene === 'tab') openTab.get(name)('other');
+      let done = false;
+      void child.ended.then(() => (done = true));
+      let before = target.count().clicks;
+      for (let half = 1; !done; half++) {
+        for (let second = 0; second < 30 && !done; second++) await wait(1000);
+        const now = target.count().clicks;
+        const quiet = ((Date.now() - beats.get(name)) / 1000).toFixed(0);
+        console.log(`half minute ${half}: ${now - before}, last sign ${quiet} s ago`);
+        before = now;
+      }
+    },
+  });
+  // What arrives late, once somebody looks again.
+  const before = target.count().clicks;
+  if (scene === 'tab')
+    await desk({ do: 'keys', keys: [0x11, 0x31] }); // Ctrl+1 is the first tab.
+  else await desk({ do: 'place', window, ...BOX });
+  await wait(4000);
+  await picture(`${name}-asleep-${scene}`, { x: 0, y: 0, w: 1024, h: 768 });
+  console.log(`load after looking again: ${target.count().clicks - before} more clicks`);
 }
 
 // The person locks the computer and leaves.
 const lock = (target) =>
   trial(target, {
-    ...{ method: 'b', stage: 'covered', every: 250, count: 80, note: 'locked' },
+    ...{ method: 'b', stage: 'covered', every: 250, count: 80, note: 'locked', moves: true },
     during: async () => {
       await wait(5000);
       execSync('rundll32.exe user32.dll,LockWorkStation');
@@ -488,7 +594,7 @@ try {
     console.log((await desk({ do: 'all' })).join('\n'));
     await real(target);
     if (plan !== 'base') {
-      await { more, lock, long }[plan](target);
+      await { first: journey, again, more, lock, long, asleep }[plan](target);
       continue;
     }
     for (const method of ['a', 'b']) {

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>OpenClick typing page</title>
+  </head>
+  <body>
+    <textarea autofocus style="position: fixed; inset: 0; width: 100vw; height: 100vh"></textarea>
+    <script>
+      const field = document.querySelector('textarea');
+      field.addEventListener('input', () =>
+        fetch('text', {
+          method: 'POST',
+          body: JSON.stringify({ text: field.value, clicks: field.value.length }),
+        }),
+      );
+    </script>
+  </body>
+</html>

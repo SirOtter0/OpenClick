@@ -33,29 +33,11 @@ jobs:
   desktop:
     needs: build
     runs-on: windows-latest
-    timeout-minutes: 35
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         family:
-          - chrome long covered
-          - chrome long minimized
-          - edge long covered
-          - firefox long minimized
-          - electron-22 long covered
-          - electron-30 long minimized
-          - electron-latest long covered
-          - chrome more
-          - edge more
-          - firefox more
-          - electron-22 more
-          - electron-30 more
-          - electron-latest more
-          - classic more
-          - chrome lock
-          - firefox lock
-          - electron-30 lock
-          - classic lock
           - chrome
           - edge
           - firefox
@@ -64,6 +46,23 @@ jobs:
           - electron-30
           - electron-latest
           - classic
+          - chrome first
+          - edge first
+          - firefox first
+          - electron-22 first
+          - electron-30 first
+          - electron-latest first
+          - chrome again
+          - edge again
+          - firefox again
+          - electron-22 again
+          - electron-30 again
+          - electron-latest again
+          - firefox more
+          - firefox lock
+          - edge asleep tab
+          - edge asleep covered
+          - edge asleep minimized
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -72,4 +71,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
       - run: (Get-FileHash probe/probador.exe).Hash.ToLower()
+      - run: |
+          Get-Item 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Mozilla Firefox/firefox.exe' |
+            ForEach-Object { '{0} {1}' -f $_.Name, $_.VersionInfo.ProductVersion }
       - run: node spikes/windows-probe/check/run.mjs probe/probador.exe ${{ matrix.family }}

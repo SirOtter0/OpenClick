@@ -41,7 +41,8 @@ pub fn run(args: &[String]) -> i32 {
         lines.push(("error", quoted(error)));
         failed = true;
     };
-    match Engine::new().pick(at) {
+    let engine = Engine::new();
+    match engine.pick(at) {
         Err(error) => fail(&mut lines, &error),
         Ok(mut target) => {
             if let Some(route) = after("--route", 1) {
@@ -57,6 +58,8 @@ pub fn run(args: &[String]) -> i32 {
             lines.push(("identity", quoted(&target.identity())));
             lines.push(("classes", quoted(&target.classes)));
             lines.push(("scaling", quoted(&target.scaling)));
+            // Only here: the panel never asks for addresses.
+            lines.push(("page", quoted(&engine.page_at(at).unwrap_or_default())));
             if let Some(method) = method {
                 let count = number("--count", 1, 10);
                 let outcome = clicks(&target, method, stage, count, every, hold, || {});

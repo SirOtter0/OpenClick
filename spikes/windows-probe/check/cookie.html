@@ -75,6 +75,25 @@
       // The checks can ask for what games do: load again or draw the button again.
       new EventSource('orders').onmessage = ({ data }) => {
         if (data === 'reload') return location.reload();
+        // Tells when the browser stops this page and when it wakes it.
+        if (data === 'life') {
+          for (const type of ['freeze', 'resume'])
+            document.addEventListener(type, () =>
+              navigator.sendBeacon(type, JSON.stringify({ ...count })),
+            );
+          return setInterval(() => tell('beat'), 5000);
+        }
+        if (data === 'field') {
+          const field = document.createElement('textarea');
+          field.style = 'position: fixed; inset: auto 0 0; width: 100vw; height: 80px';
+          field.addEventListener('input', () =>
+            fetch('../typing/text', {
+              method: 'POST',
+              body: JSON.stringify({ text: field.value, clicks: field.value.length }),
+            }),
+          );
+          return document.body.append(field);
+        }
         const other = data === 'div' || data === 'canvas';
         const next = other ? document.createElement(data) : cookie().cloneNode(true);
         if (data === 'nameless') next.removeAttribute('id');

@@ -20,11 +20,12 @@ use windows::Win32::System::Variant::{VARIANT, VT_BOOL, VT_I4};
 use windows::Win32::UI::Accessibility::{
     CUIAutomation8, IAccessible, IUIAutomation, IUIAutomation2, IUIAutomationElement,
     IUIAutomationInvokePattern, IUIAutomationLegacyIAccessiblePattern,
-    IUIAutomationSelectionItemPattern, IUIAutomationTogglePattern, TreeScope_Descendants,
-    UIA_AutomationIdPropertyId, UIA_BoundingRectanglePropertyId, UIA_ControlTypePropertyId,
-    UIA_E_ELEMENTNOTAVAILABLE, UIA_E_ELEMENTNOTENABLED, UIA_InvokePatternId,
-    UIA_IsInvokePatternAvailablePropertyId, UIA_LegacyIAccessiblePatternId,
-    UIA_SelectionItemPatternId, UIA_TogglePatternId,
+    IUIAutomationSelectionItemPattern, IUIAutomationTogglePattern, IUIAutomationValuePattern,
+    TreeScope_Descendants, UIA_AutomationIdPropertyId, UIA_BoundingRectanglePropertyId,
+    UIA_ControlTypePropertyId, UIA_DocumentControlTypeId, UIA_E_ELEMENTNOTAVAILABLE,
+    UIA_E_ELEMENTNOTENABLED, UIA_InvokePatternId, UIA_IsInvokePatternAvailablePropertyId,
+    UIA_LegacyIAccessiblePatternId, UIA_PaneControlTypeId, UIA_SelectionItemPatternId,
+    UIA_TogglePatternId, UIA_ValuePatternId, UIA_WindowControlTypeId,
 };
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, GetDpiForWindow, MDT_EFFECTIVE_DPI};
 use windows::Win32::UI::WindowsAndMessaging::{
@@ -259,13 +260,32 @@ impl Engine {
         }
     }
 
+    /// The address of the page at that point, as its browser tells it to a screen reader.
+    pub fn page_at(&self, screen: POINT) -> Option<String> {
+        let automation = self.automation.as_ref()?;
+        unsafe {
+            let mut element = automation.ElementFromPoint(screen).ok()?;
+            let walker = automation.ControlViewWalker().ok()?;
+            for _ in 0..64 {
+                if element.CurrentControlType().ok()? == UIA_DocumentControlTypeId {
+                    let page: IUIAutomationValuePattern =
+                        element.GetCurrentPatternAs(UIA_ValuePatternId).ok()?;
+                    return Some(String::from_utf16_lossy(&page.CurrentValue().ok()?));
+                }
+                element = walker.GetParentElement(&element).ok()?;
+            }
+        }
+        None
+    }
+
     fn control_at(&self, screen: POINT) -> (Vec<Route>, String, i32) {
         let nothing = (Vec::new(), String::new(), 0);
         let Some(automation) = &self.automation else {
             return nothing;
         };
-        // Browsers build their accessibility tree only after the first question.
-        for attempt in 0..4 {
+        // Browsers build their accessibility tree only after the first question. Until then
+        // Firefox answers with its own window, which even claims that it can be pressed.
+        for attempt in 0..8 {
             if attempt > 0 {
                 std::thread::sleep(Duration::from_millis(500));
             }
@@ -276,15 +296,23 @@ impl Engine {
                 continue;
             };
             for _ in 0..4 {
+                let kind = unsafe { element.CurrentControlType() }.unwrap_or_default();
+                let whole = [
+                    UIA_WindowControlTypeId,
+                    UIA_DocumentControlTypeId,
+                    UIA_PaneControlTypeId,
+                ];
+                if whole.contains(&kind) {
+                    break;
+                }
                 let routes = routes_of(&element);
                 if !routes.is_empty() {
                     let name = unsafe { element.CurrentAutomationId() };
-                    let kind = unsafe { element.CurrentControlType() };
                     return (
                         routes,
                         name.map(|text| String::from_utf16_lossy(&text))
                             .unwrap_or_default(),
-                        kind.map_or(0, |kind| kind.0),
+                        kind.0,
                     );
                 }
                 match unsafe { walker.GetParentElement(&element) } {
