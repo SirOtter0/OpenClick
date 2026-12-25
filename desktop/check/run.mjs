@@ -21,6 +21,8 @@ const desk = await openDesk();
 const target = await open(family);
 const elsewhere = page('elsewhere');
 let broken = 0;
+/** Leaves the other desktop or tab, or turns the screen on. Also after a broken scene. */
+let back;
 
 async function scene(name, body) {
   const from = Date.now();
@@ -33,8 +35,53 @@ async function scene(name, body) {
     console.log(`        ${JSON.stringify(await hand('status'))}`);
     console.log(`        page ${JSON.stringify(target.count())}`);
     await hand('stop');
+    await back?.();
   }
 }
+
+/** Goes somewhere else, and remembers how to come back. */
+async function away(go, home) {
+  back = async () => {
+    back = undefined;
+    await home();
+  };
+  await go();
+}
+const press = (...keys) => person('keys', { keys });
+const otherDesktop = () =>
+  away(
+    async () => {
+      await press(KEYS.win, KEYS.ctrl, KEYS.d);
+      await wait(1500);
+    },
+    async () => {
+      await press(KEYS.win, KEYS.ctrl, KEYS.f4);
+      await wait(1000);
+    },
+  );
+const otherTab = () =>
+  away(
+    async () => {
+      target.tab('elsewhere');
+      await until('the other tab', () => elsewhere.count().visibility === 'visible');
+      await wait(1000);
+      await person('click', { x: NOTES.x + 300, y: NOTES.y + 200 });
+    },
+    async () => {
+      await person('click', { x: BOX.x + 600, y: BOX.y + 500 });
+      await press(KEYS.ctrl, KEYS.w);
+      await until('the first tab', () => target.count().visibility === 'visible');
+      await person('click', { x: NOTES.x + 300, y: NOTES.y + 200 });
+    },
+  );
+const screenOff = () =>
+  away(
+    async () => {
+      await person('screen', { on: false });
+      await wait(2000);
+    },
+    () => person('screen', { on: true }),
+  );
 
 /** Everything in its place, the notes in front and the pointer in them. */
 async function tidy() {
@@ -50,9 +97,13 @@ const PART =
   host === 'other' ? { x: 500, y: 20, w: 380, h: 760 } : { x: 20, y: 20, w: 320, h: 760 };
 
 async function bind(way, button = 'left') {
-  const { place, refused, error, took } = await hand('bind', { id: TARGET, ...AT });
-  assert.ok(place, `not found: ${refused ?? error}`);
-  return { place, way, button, took };
+  const pressing = way === 'auto' && button === 'left';
+  // Some programs need a moment to draw themselves after they were hidden.
+  return until('the control', async () => {
+    const { place, refused, error, took } = await hand('bind', { id: TARGET, ...AT });
+    assert.ok(place, `not found: ${refused ?? error}`);
+    return (place.control || !pressing) && { place, way, button, took };
+  });
 }
 
 /** One run. The counters are those since it started. */
@@ -117,19 +168,6 @@ async function byHand() {
   return [x, y];
 }
 
-const otherTab = async () => {
-  target.tab('elsewhere');
-  await until('the other tab', () => elsewhere.count().visibility === 'visible');
-  await wait(1000);
-  await person('click', { x: NOTES.x + 300, y: NOTES.y + 200 });
-};
-const closeOtherTab = async () => {
-  await person('click', { x: BOX.x + 600, y: BOX.y + 500 });
-  await person('keys', { keys: [KEYS.ctrl, KEYS.w] });
-  await until('the first tab', () => target.count().visibility === 'visible');
-  await person('click', { x: NOTES.x + 300, y: NOTES.y + 200 });
-};
-
 async function points() {
   const point = () => bind('point');
   await scene('a point in sight', async () => {
@@ -172,12 +210,10 @@ async function points() {
   await tidy();
   await scene('a point on another desktop', async () => {
     const bound = await point();
-    await person('keys', { keys: [KEYS.win, KEYS.ctrl, KEYS.d] });
-    await wait(1500);
+    await otherDesktop();
     const run = await start(bound);
     if (host !== 'firefox') await run.waits('sight');
-    await person('keys', { keys: [KEYS.win, KEYS.ctrl, KEYS.f4] });
-    await wait(1000);
+    await back();
     await run.ends();
   });
   await tidy();
@@ -188,7 +224,7 @@ async function points() {
       const others = elsewhere.count().clicks;
       const run = await start(bound);
       await run.waits('sight');
-      await closeOtherTab();
+      await back();
       await run.ends({ stay: false });
       assert.equal(elsewhere.count().clicks, others, 'clicks in the other tab');
     });
@@ -196,12 +232,11 @@ async function points() {
   }
   await scene('a point with the screen off', async () => {
     const bound = await point();
-    await person('screen', { on: false });
-    await wait(2000);
+    await screenOff();
     const run = await start(bound);
     if (host === 'page') await run.waits('sight');
     else await run.ends();
-    await person('screen', { on: true });
+    await back();
     await run.ends({ stay: false });
   });
   await tidy();
@@ -307,16 +342,12 @@ async function presses() {
   const button = () => bind('auto');
   const ends = (run) => writing(() => run.ends({ stay: false }));
   /** In Edge it waits until somebody can see the page again. */
-  const out = async (bound, back) => {
+  const out = async (bound) => {
     const run = await start(bound);
-    if (sleepy) {
-      await run.waits('edge');
-      await back();
-      await run.ends({ stay: false });
-    } else {
-      await run.ends();
-      await back();
-    }
+    if (sleepy) await run.waits('edge');
+    else await run.ends();
+    await back();
+    await run.ends({ stay: false });
   };
   await scene('a button in sight', async () => ends(await start(await button())));
   await scene('a button in a window that is partly covered', async () => {
@@ -334,19 +365,17 @@ async function presses() {
   await tidy();
   await scene('a button in a minimized window', async () => {
     const bound = await button();
-    await person('minimize', { window: target.window });
-    await wait(500);
-    await out(bound, tidy);
+    await away(async () => {
+      await person('minimize', { window: target.window });
+      await wait(500);
+    }, tidy);
+    await out(bound);
   });
   await tidy();
   await scene('a button on another desktop', async () => {
     const bound = await button();
-    await person('keys', { keys: [KEYS.win, KEYS.ctrl, KEYS.d] });
-    await wait(1500);
-    await out(bound, async () => {
-      await person('keys', { keys: [KEYS.win, KEYS.ctrl, KEYS.f4] });
-      await wait(1000);
-    });
+    await otherDesktop();
+    await out(bound);
   });
   await tidy();
   if (tabs) {
@@ -354,18 +383,16 @@ async function presses() {
       const bound = await button();
       await otherTab();
       const others = elsewhere.count().clicks;
-      await out(bound, closeOtherTab);
+      await out(bound);
       assert.equal(elsewhere.count().clicks, others, 'clicks in the other tab');
     });
     await tidy();
   }
   await scene('a button with the screen off', async () => {
     const bound = await button();
-    await person('screen', { on: false });
-    await wait(2000);
-    await out(bound, () => person('screen', { on: true }));
+    await screenOff();
+    await out(bound);
   });
-  await person('screen', { on: true });
   await tidy();
   await scene('a button, a hundred times a second', async () => {
     const run = await start(await button(), { count: 300, every: 10 });
@@ -373,13 +400,14 @@ async function presses() {
     console.log(`        ${stats.effectiveCps.toFixed(1)} per second`);
   });
   await scene('a button in a program that hangs', async () => {
-    const run = await start(await button());
+    // So fast that it is likely to hang in the middle of a press.
+    const run = await start(await button(), { count: 300, every: 10 });
     await until('', () => run.since('clicks') >= 5);
     const over = person('suspend', { process: target.process, ms: 5000 });
     await run.reach('waiting', 'silent');
     assert.equal(await over, true);
     // Nobody knows whether the program took the one that was under way.
-    await run.ends({ clicks: [20, 21] });
+    await run.ends({ clicks: [299, 300] });
   });
   if (host === 'other') return;
   await scene('a page that draws its button again', async () => {
@@ -463,6 +491,7 @@ async function general() {
       await person('close', { window: question.window });
       await until(end, () => run.since('clicks') === clicks, 10);
     }
+    await run.reach('ended', 'limit');
   });
   await scene('the computer slept', async () => {
     const run = await start(await bind('auto'), { count: 400 });
