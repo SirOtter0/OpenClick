@@ -1,5 +1,5 @@
 // Measures the probe on a real Windows desktop:
-// node run.mjs <probador.exe> <family> [base|first|again|more|long|asleep] [covered|minimized|tab|locked|normal]
+// node run.mjs <probador.exe> <family> [base|first|again|more|long|asleep] [covered|minimized|tab|desktop|locked|normal]
 // Families: chrome, edge, firefox, electron-<version>, classic. Pages come from this computer only.
 import { execSync, spawn } from 'node:child_process';
 import {
@@ -526,10 +526,13 @@ async function asleep(target) {
   await trial(target, {
     ...{ method: 'b', every: 250, count: scene === 'normal' ? 4800 : 1200 },
     ...{ note: `asleep, ${scene}`, moves: true, listen: true },
-    stage: { tab: 'visible', locked: 'covered', normal: 'minimized' }[scene] ?? scene,
+    stage:
+      { tab: 'visible', desktop: 'visible', locked: 'covered', normal: 'minimized' }[scene] ??
+      scene,
     during: async (child) => {
       await wait(4000);
       if (scene === 'tab') openTab.get(name)('other');
+      if (scene === 'desktop') await desk({ do: 'keys', keys: [0x5b, 0x11, 0x44] }); // Win+Ctrl+D
       if (scene === 'locked') execSync('rundll32.exe user32.dll,LockWorkStation');
       let done = false;
       void child.ended.then(() => (done = true));
@@ -548,6 +551,8 @@ async function asleep(target) {
   const before = target.count().clicks;
   if (scene === 'tab')
     await desk({ do: 'keys', keys: [0x11, 0x31] }); // Ctrl+1 is the first tab.
+  else if (scene === 'desktop')
+    await desk({ do: 'keys', keys: [0x5b, 0x11, 0x73] }); // Win+Ctrl+F4
   else await desk({ do: 'place', window, ...BOX });
   await wait(4000);
   await picture(`${name}-asleep-${scene}`, { x: 0, y: 0, w: 1024, h: 768 });
