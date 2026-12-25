@@ -1,0 +1,353 @@
+// Measures the probe on a real Windows desktop: node run.mjs <family> <probador.exe>
+// Families: chrome, edge, firefox, electron, classic. Pages come from this computer only.
+import { execSync, spawn } from 'node:child_process';
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { createInterface } from 'node:readline';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const [family, file] = process.argv.slice(2);
+const probe = resolve(file);
+const room = mkdtempSync(join(tmpdir(), 'probe-'));
+const BOX = { x: 0, y: 0, w: 520, h: 560 };
+const AT = { x: 260, y: 400 };
+const NOTES = { x: 540, y: 540, w: 470, h: 170 };
+const rows = [];
+const broken = [];
+const children = [];
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+const expect = (fine, what) => {
+  if (!fine) broken.push(what);
+};
+
+async function until(what, get, seconds = 40) {
+  for (let i = 0; i < seconds * 5; i++) {
+    const value = await get();
+    if (value) return value;
+    await wait(200);
+  }
+  throw new Error(`timed out: ${what}\n${(await desk({ do: 'all' })).join('\n')}`);
+}
+
+function start(program, args, options = {}) {
+  const child = spawn(program, args.map(String), { stdio: 'ignore', ...options });
+  child.ended = new Promise((done) => child.on('exit', done));
+  children.push(child);
+  return child;
+}
+
+// The helper that finds windows, moves the pointer and types like a person.
+const helper = spawn(
+  'powershell.exe',
+  ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(here, 'desk.ps1')],
+  { stdio: ['pipe', 'pipe', 'inherit'] },
+);
+const lines = createInterface({ input: helper.stdout })[Symbol.asyncIterator]();
+const read = async () => {
+  const { value, done } = await lines.next();
+  if (done) throw new Error('the helper ended');
+  return JSON.parse(value);
+};
+let turn = read();
+function desk(order) {
+  const mine = turn.then(async () => {
+    helper.stdin.write(JSON.stringify(order) + '\n');
+    const answer = await read();
+    if (!answer.ok) throw new Error(`${order.do}: ${answer.error}`);
+    return answer.value;
+  });
+  turn = mine.catch(() => {});
+  return mine;
+}
+
+// Pages tell their counters to this server.
+const pages = new Map();
+const server = createServer((request, response) => {
+  const [, name, path] = request.url.split('/');
+  if (request.method === 'GET') {
+    response.setHeader('content-type', 'text/html');
+    return response.end(path === '' ? readFileSync(join(here, 'cookie.html')) : '');
+  }
+  let body = '';
+  request.on('data', (chunk) => (body += chunk));
+  request.on('end', () => {
+    const next = JSON.parse(body);
+    if (!(pages.get(name)?.clicks > next.clicks)) pages.set(name, next);
+    response.end();
+  });
+});
+await new Promise((done) => server.listen(0, '127.0.0.1', done));
+const address = (name) => `http://127.0.0.1:${server.address().port}/${name}/`;
+
+const first = (...paths) => paths.find(existsSync) ?? paths[0];
+const chromium = (name, program) => () => {
+  const profile = join(room, `${name}-profile`);
+  start(program, [
+    `--user-data-dir=${profile}`,
+    '--no-first-run',
+    '--no-default-browser-check',
+    `--window-position=${BOX.x},${BOX.y}`,
+    `--window-size=${BOX.w},${BOX.h}`,
+    '--new-window',
+    address(name),
+  ]);
+};
+const electron = (name, version) => () => {
+  const folder = join(room, name);
+  mkdirSync(folder);
+  writeFileSync(join(folder, 'package.json'), '{ "name": "check", "main": "main.js" }');
+  writeFileSync(
+    join(folder, 'main.js'),
+    `const { app, BrowserWindow } = require('electron');
+    app.setPath('userData', ${JSON.stringify(join(room, `${name}-profile`))});
+    app.whenReady().then(() => {
+      console.log('electron ' + process.versions.electron);
+      new BrowserWindow({ x: 0, y: 0, width: 520, height: 560 }).loadURL(process.env.CHECK_URL);
+    });`,
+  );
+  const quiet = { cwd: folder, stdio: 'inherit' };
+  execSync(`npm install --no-audit --no-fund --ignore-scripts electron@${version}`, quiet);
+  execSync('node node_modules/electron/install.js', quiet);
+  start(join(folder, 'node_modules/electron/dist/electron.exe'), [folder], {
+    env: { ...process.env, CHECK_URL: address(name) },
+    stdio: 'inherit',
+  });
+};
+const firefox = () => {
+  const profile = join(room, 'firefox-profile');
+  mkdirSync(profile);
+  const settings = {
+    'browser.aboutwelcome.enabled': false,
+    'browser.shell.checkDefaultBrowser': false,
+    'browser.startup.homepage_override.mstone': 'ignore',
+    'datareporting.policy.dataSubmissionEnabled': false,
+    'termsofuse.bypassNotification': true,
+  };
+  writeFileSync(
+    join(profile, 'user.js'),
+    Object.entries(settings)
+      .map(([key, value]) => `user_pref(${JSON.stringify(key)}, ${JSON.stringify(value)});\n`)
+      .join(''),
+  );
+  const program = first(
+    'C:/Program Files/Mozilla Firefox/firefox.exe',
+    'C:/Program Files (x86)/Mozilla Firefox/firefox.exe',
+  );
+  start(program, ['-no-remote', '-profile', profile, '-new-window', address('firefox')]);
+};
+const windows = (name, kind, box) => () =>
+  start('powershell.exe', [
+    ...['-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-File', join(here, 'window.ps1')],
+    ...['-Kind', kind, '-Title', `OpenClick check ${name}`, '-Out', join(room, name)],
+    ...['-X', box.x, '-Y', box.y, '-W', box.w, '-H', box.h],
+  ]);
+
+const families = {
+  chrome: {
+    chrome: chromium(
+      'chrome',
+      first(
+        'C:/Program Files/Google/Chrome/Application/chrome.exe',
+        'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+      ),
+    ),
+  },
+  edge: {
+    edge: chromium(
+      'edge',
+      first(
+        'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+        'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+      ),
+    ),
+  },
+  firefox: { firefox },
+  electron: {
+    'electron-new': electron('electron-new', 'latest'),
+    'electron-13': electron('electron-13', '13'),
+  },
+  classic: { winforms: windows('winforms', 'winforms', BOX), wpf: windows('wpf', 'wpf', BOX) },
+};
+
+const saved = (name) =>
+  existsSync(join(room, name)) ? readFileSync(join(room, name), 'utf8') : null;
+const counter = (name) => () => {
+  const page = pages.get(name);
+  if (page) return page;
+  const clicks = Number(saved(name) ?? NaN);
+  return Number.isNaN(clicks) ? null : { clicks, accepted: clicks };
+};
+
+async function open(name, launch) {
+  launch();
+  const count = counter(name);
+  const title = pages.has(name) || family !== 'classic' ? 'OpenClick check page' : `check ${name}`;
+  const window = await until(`window of ${name}`, () => desk({ do: 'find', title }));
+  await until(`first count of ${name}`, count);
+  await wait(1500);
+  await desk({ do: 'place', window, ...BOX });
+  return { name, window, count };
+}
+
+let serial = 0;
+async function trial(target, { method, stage, count = 10, every, hold = 30, busy = false }) {
+  await desk({ do: 'place', window: target.window, ...BOX });
+  // The user is somewhere else.
+  await desk({ do: 'press', x: NOTES.x + 60, y: NOTES.y + 100 });
+  await wait(300);
+  const from = target.count();
+  const written = saved('notes');
+  const out = join(room, `${++serial}.json`);
+  const child = start(probe, [
+    ...['--cli', '--at', AT.x, AT.y, '--method', method, '--stage', stage],
+    ...['--count', count, '--every', every, '--hold', hold, '--out', out],
+  ]);
+  const text = busy ? 'mientras tanto escribo aqui sin parar' : '';
+  if (busy) await desk({ do: 'work', x: NOTES.x, y: NOTES.y, text, ms: 2500 + count * every });
+  const code = await child.ended;
+  await wait(500);
+  const to = target.count();
+  const says = JSON.parse(readFileSync(out, 'utf8'));
+  const front = await desk({ do: 'front' });
+  const added = (key) => (to[key] === undefined ? undefined : to[key] - from[key]);
+  const row = {
+    target: target.name,
+    method,
+    stage,
+    every,
+    sent: says.sent ?? 0,
+    clicks: added('clicks'),
+    accepted: added('accepted'),
+    trusted: added('trusted'),
+    withoutMouse: added('withoutMouse'),
+    hidden: added('hidden'),
+    state: `${says.before ?? ''} / ${says.after ?? ''}`,
+    place: to.x === undefined || !added('clicks') ? '' : `${to.x},${to.y}`,
+    raised: says.raised,
+    error: says.error ?? '',
+    code,
+    milliseconds: says.milliseconds,
+    control: says.accessible,
+    classes: says.classes,
+    scaling: says.scaling,
+  };
+  rows.push(row);
+  console.log(JSON.stringify(row));
+  const what = `${target.name} ${method} ${stage}`;
+  if (busy)
+    expect(saved('notes') === written + text, `${what}: typed text changed: ${saved('notes')}`);
+  else expect(says.pointerMoved !== true, `${what}: the pointer moved`);
+  expect(front.includes('notes'), `${what}: "${front}" is in front`);
+  expect(!(row.clicks > row.sent), `${what}: more clicks than sent`);
+  return row;
+}
+
+function show(name, file) {
+  const text = readFileSync(file).toString('base64');
+  console.log(`::group::picture ${name}`);
+  for (let i = 0; i < text.length; i += 4000) console.log(`PNG ${name} ${text.slice(i, i + 4000)}`);
+  console.log('::endgroup::');
+}
+async function picture(name, area) {
+  const file = join(room, `${name}.png`);
+  await desk({ do: 'shot', ...area, file });
+  show(name, file);
+}
+
+// The whole way that a person follows in the panel.
+async function journey(target) {
+  await desk({ do: 'place', window: target.window, ...BOX });
+  const child = start(probe, []);
+  const panel = await until('panel', () => desk({ do: 'find', title: 'Probador de OpenClick' }));
+  const [left, top, right, bottom] = await desk({ do: 'where', window: panel, id: 0 });
+  await desk({ do: 'place', window: panel, x: 530, y: 0, w: right - left, h: bottom - top });
+  const press = async (id) => {
+    const area = await desk({ do: 'where', window: panel, id: 100 + id });
+    await desk({ do: 'press', x: (area[0] + area[2]) >> 1, y: (area[1] + area[3]) >> 1 });
+  };
+  const active = (id) => desk({ do: 'enabled', window: panel, id: 100 + id });
+  const screen = { x: 0, y: 0, w: 1024, h: 768 };
+  await press(0);
+  await desk({ do: 'move', ...AT });
+  await until('choice', () => active(1), 15);
+  console.log(await desk({ do: 'part', window: panel, id: 108 }));
+  await press(1);
+  let count = target.count().clicks;
+  for (let step = 1; ; step++) {
+    if (step === 2) {
+      await wait(4500);
+      await picture(`${target.name}-covered`, screen);
+    }
+    await until('question', async () => (await active(2)) || (await active(6)), 30);
+    if (await active(6)) break;
+    const now = target.count().clicks;
+    if (step === 1) await picture(`${target.name}-question`, screen);
+    await press(now - count === 10 ? 2 : now > count ? 3 : 4);
+    count = now;
+  }
+  await press(6);
+  await wait(300);
+  const report = await desk({ do: 'part', window: panel, id: 110 });
+  const copied = await desk({ do: 'clipboard' });
+  await picture(`${target.name}-end`, screen);
+  console.log(report);
+  expect(copied?.trim() === report.trim(), 'the copied text is different');
+  await desk({ do: 'close', window: panel });
+  const code = await Promise.race([child.ended, wait(5000)]);
+  expect(code === 0, `the panel ended with ${code}`);
+}
+
+let failure;
+try {
+  console.log('screen', await desk({ do: 'screen' }), 'cursor', await desk({ do: 'cursor' }));
+  await desk({ do: 'clear' });
+  windows('notes', 'notes', NOTES)();
+  await until('notes', () => desk({ do: 'find', title: 'check notes' }));
+  for (const [name, launch] of Object.entries(families[family])) {
+    const target = await open(name, launch);
+    console.log((await desk({ do: 'all' })).join('\n'));
+    for (const method of ['a', 'b']) {
+      const every = method === 'a' ? 100 : 400;
+      for (const stage of ['visible', 'covered', 'minimized'])
+        await trial(target, { method, stage, every, busy: stage === 'covered' });
+    }
+    if (pages.has(name))
+      for (const [every, count] of [
+        [40, 75],
+        [25, 120],
+        [10, 200],
+      ])
+        await trial(target, { method: 'a', stage: 'covered', every, count, hold: 5 });
+    if (name !== 'electron-13' && name !== 'wpf') await journey(target);
+    await desk({ do: 'close', window: target.window });
+    await wait(1000);
+  }
+} catch (error) {
+  failure = error;
+}
+const columns = Object.keys(rows[0] ?? {});
+const table = [
+  columns,
+  columns.map(() => '-'),
+  ...rows.map((row) => columns.map((key) => row[key] ?? '')),
+]
+  .map((cells) => `| ${cells.join(' | ')} |`)
+  .join('\n');
+console.log(`TABLE\n${table}\nEND`);
+if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, table + '\n');
+for (const what of broken) console.log('BROKEN ' + what);
+if (failure) console.log('FAILED ' + failure.stack);
+for (const child of children) child.kill();
+helper.kill();
+server.close();
+process.exit(failure || broken.length ? 1 : 0);

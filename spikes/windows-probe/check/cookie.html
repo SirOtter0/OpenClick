@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>OpenClick check page</title>
+    <style>
+      button {
+        position: fixed;
+        inset: 0;
+        border: 0;
+        font: 700 48px system-ui;
+        background: #5b3a1e;
+        color: #fff;
+      }
+    </style>
+  </head>
+  <body>
+    <button id="cookie">0</button>
+    <script>
+      // Counts like a clicker game: it ignores clicks that come faster than a limit,
+      // and the limit is stricter for clicks that do not come from a mouse.
+      const cookie = document.getElementById('cookie');
+      const count = {
+        clicks: 0,
+        accepted: 0,
+        trusted: 0,
+        withoutMouse: 0,
+        hidden: 0,
+        downs: 0,
+        ups: 0,
+        x: 0,
+        y: 0,
+      };
+      let last = 0;
+      const tell = (path) =>
+        fetch(path, {
+          method: 'POST',
+          body: JSON.stringify({
+            ...count,
+            visibility: document.visibilityState,
+            ratio: devicePixelRatio,
+          }),
+        });
+      cookie.addEventListener('mousedown', () => count.downs++);
+      cookie.addEventListener('mouseup', () => count.ups++);
+      cookie.addEventListener('click', (event) => {
+        const now = performance.now();
+        const limit = event.detail === 0 ? 3 : 50;
+        count.clicks++;
+        if (event.isTrusted) count.trusted++;
+        if (event.detail === 0) count.withoutMouse++;
+        if (document.visibilityState === 'hidden') count.hidden++;
+        if (now - last >= 1000 / limit) count.accepted++;
+        last = now;
+        count.x = event.screenX;
+        count.y = event.screenY;
+        cookie.textContent = String(count.accepted);
+        tell('count');
+      });
+      addEventListener('load', () => tell('ready'));
+    </script>
+  </body>
+</html>
