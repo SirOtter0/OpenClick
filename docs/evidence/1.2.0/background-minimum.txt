@@ -1,0 +1,6 @@
+Firefox 142.0.1
+before Background script © Running
+idle Background script © stopped
+after Background script © Running
+Actions at start, after idle and after Stop 6 409 413
+✓ event page stopped during playback, continued receipt, wake and stable stop

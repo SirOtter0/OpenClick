@@ -1,0 +1,1016 @@
+{
+  "tests": 237,
+  "passed": 237,
+  "failed": 0,
+  "pending": 0,
+  "files": [
+    {
+      "file": "tests/coordinator.test.ts",
+      "cases": [
+        {
+          "name": "extension coordinator serializes competing installs and reuses a single top-frame receiver",
+          "result": "passed"
+        },
+        {
+          "name": "extension coordinator reports restricted surfaces without granting host access or starting",
+          "result": "passed"
+        },
+        {
+          "name": "extension coordinator handles a resolved injection with no receiver on a restricted Firefox document",
+          "result": "passed"
+        },
+        {
+          "name": "extension coordinator rejects sender ID, wrong view, foreign frame, malformed payload and disconnection",
+          "result": "passed"
+        },
+        {
+          "name": "extension coordinator validates edit identities, rejected continuations and acknowledgements",
+          "result": "passed"
+        },
+        {
+          "name": "extension coordinator does not execute a different revision than the one the user approved",
+          "result": "passed"
+        },
+        {
+          "name": "extension coordinator ignores unrelated tab updates and forgets a tab after removal",
+          "result": "passed"
+        },
+        {
+          "name": "extension coordinator lets a stop overtake a pending start and revokes start on navigation",
+          "result": "passed"
+        },
+        {
+          "name": "extension coordinator refuses a stale document, missing replacement, inactive tab and missing receiver",
+          "result": "passed"
+        },
+        {
+          "name": "extension coordinator applies a selection once with the approved profile and revision",
+          "result": "passed"
+        },
+        {
+          "name": "extension coordinator uses the browser shortcuts interface and wakes a sleeping coordinator",
+          "result": "passed"
+        },
+        {
+          "name": "extension coordinator reserves one opted-in document, routes the remote popup without injection, and releases on completion",
+          "result": "passed"
+        },
+        {
+          "name": "extension coordinator keeps the normal shortcut local but routes the emergency stop across tabs",
+          "result": "passed"
+        },
+        {
+          "name": "extension coordinator fails closed on a stale revision, a cursor, an inactive source or unavailable session storage",
+          "result": "passed"
+        },
+        {
+          "name": "extension coordinator does not send a pending background start after a stop in a different tab",
+          "result": "passed"
+        },
+        {
+          "name": "extension coordinator reconciles an obsolete route and clears the browser badge on tab close",
+          "result": "passed"
+        },
+        {
+          "name": "extension coordinator refuses to toggle or pick on another site while the opted-in session is active",
+          "result": "passed"
+        },
+        {
+          "name": "extension coordinator rejects a stale popup stop and cancels any registered run on tab navigation",
+          "result": "passed"
+        },
+        {
+          "name": "extension coordinator revokes an unacknowledged start with the correct run ID",
+          "result": "passed"
+        },
+        {
+          "name": "a tab that reports loading keeps every session while its document is still there",
+          "result": "passed"
+        },
+        {
+          "name": "a tab that reports loading does not take a page that is only slow for one that is gone",
+          "result": "passed"
+        },
+        {
+          "name": "a tab that reports loading lets a start go on that was waiting when a frame navigated",
+          "result": "passed"
+        },
+        {
+          "name": "a tab that reports loading forgets the sessions of a document that is gone",
+          "result": "passed"
+        },
+        {
+          "name": "a tab that reports loading ends a session at once in Firefox, which reports the start of a navigation",
+          "result": "passed"
+        },
+        {
+          "name": "a page that does not answer bounds the first query and the injection so the popup can still open",
+          "result": "passed"
+        },
+        {
+          "name": "a page that does not answer explains a grant refused by a document that is still loading",
+          "result": "passed"
+        },
+        {
+          "name": "a page that does not answer expires a command before its own wait ends, so a late page cannot begin it",
+          "result": "passed"
+        },
+        {
+          "name": "a page that does not answer keeps a blocked remote run listed and never reports it as ended",
+          "result": "passed"
+        },
+        {
+          "name": "a page that does not answer queues the emergency stop in both tabs and keeps the run until the page confirms",
+          "result": "passed"
+        },
+        {
+          "name": "a page that does not answer releases a run whose tab is navigating even if the old page is stuck",
+          "result": "passed"
+        },
+        {
+          "name": "a page that does not answer stops the page of the active tab when the popup never learned its document",
+          "result": "passed"
+        }
+      ]
+    },
+    {
+      "file": "tests/engine-entry.test.ts",
+      "cases": [
+        {
+          "name": "installs one session in a page, however often it is injected",
+          "result": "passed"
+        },
+        {
+          "name": "leaves a picture or a data file alone, which cannot hold its controls",
+          "result": "passed"
+        }
+      ]
+    },
+    {
+      "file": "tests/engine.test.ts",
+      "cases": [
+        {
+          "name": "session state and statistics ends a finite run exactly once and counts logical actions separately from events",
+          "result": "passed"
+        },
+        {
+          "name": "session state and statistics isolates settings on start and refuses duplicate starts, including paused ones",
+          "result": "passed"
+        },
+        {
+          "name": "session state and statistics freezes initial delay and active time across repeated pauses",
+          "result": "passed"
+        },
+        {
+          "name": "session state and statistics ends before a long interval and never dispatches when woken past a duration",
+          "result": "passed"
+        },
+        {
+          "name": "session state and statistics resets metrics without extending the action budget",
+          "result": "passed"
+        },
+        {
+          "name": "session state and statistics arms on a cursor event without consuming delay or polling",
+          "result": "passed"
+        },
+        {
+          "name": "session state and statistics cancels a delayed run, stale callback and a late dispatch",
+          "result": "passed"
+        },
+        {
+          "name": "session state and statistics disarms on a dispatch error and permits explicit recovery",
+          "result": "passed"
+        },
+        {
+          "name": "session state and statistics never rearms after synchronous stop in a handler",
+          "result": "passed"
+        },
+        {
+          "name": "session state and statistics handles scheduled pauses during dispatch",
+          "result": "passed"
+        },
+        {
+          "name": "session state and statistics rotates multiple targets with per-target time and button overrides",
+          "result": "passed"
+        },
+        {
+          "name": "monotonic scheduling corrects moderate drift and drops missed slots",
+          "result": "passed"
+        },
+        {
+          "name": "monotonic scheduling rejects early wakeups and stale tasks",
+          "result": "passed"
+        },
+        {
+          "name": "monotonic scheduling supports real timeout cancellation with simulated platform timers",
+          "result": "passed"
+        },
+        {
+          "name": "monotonic scheduling aborts pending postTask and prevents duplicate task invocation",
+          "result": "passed"
+        },
+        {
+          "name": "monotonic scheduling does not request an immediate task for a sub-millisecond remainder",
+          "result": "passed"
+        },
+        {
+          "name": "monotonic scheduling keeps long delays on one cancellable native timer",
+          "result": "passed"
+        },
+        {
+          "name": "monotonic scheduling uses a cancellable fallback if delayed tasks are unavailable",
+          "result": "passed"
+        }
+      ]
+    },
+    {
+      "file": "tests/foundation.test.ts",
+      "cases": [
+        {
+          "name": "manifest localization covers en",
+          "result": "passed"
+        },
+        {
+          "name": "manifest localization covers es",
+          "result": "passed"
+        },
+        {
+          "name": "manifest localization covers ca",
+          "result": "passed"
+        }
+      ]
+    },
+    {
+      "file": "tests/import.test.ts",
+      "cases": [
+        {
+          "name": "local file review only exposes preferences and rejects unrelated senders, frames and operations",
+          "result": "passed"
+        },
+        {
+          "name": "local file review validates message shape, revision, file byte length and schema again at the writer",
+          "result": "passed"
+        },
+        {
+          "name": "local file review keeps rejection visible, clears stale previews, escapes text and allows choosing a different file",
+          "result": "passed"
+        },
+        {
+          "name": "local file review imports only once after explicit confirmation and gives every element a fresh binding",
+          "result": "passed"
+        },
+        {
+          "name": "local file review rejects stale reviews even when two import tabs approve simultaneously",
+          "result": "passed"
+        },
+        {
+          "name": "local file review keeps newer settings and presents a reload action on conflict",
+          "result": "passed"
+        },
+        {
+          "name": "local file review shows the selected macro loop policy and delay even when the unrelated clicker has a duration",
+          "result": "passed"
+        },
+        {
+          "name": "local file review shows clicker limits, units and the default action before confirmation",
+          "result": "passed"
+        },
+        {
+          "name": "local file review prevents capacity and storage failures from becoming apparent successes",
+          "result": "passed"
+        },
+        {
+          "name": "local file review fails closed if the settings reply cannot be validated",
+          "result": "passed"
+        }
+      ]
+    },
+    {
+      "file": "tests/library.test.ts",
+      "cases": [
+        {
+          "name": "local profile transactions coalesces only adjacent pending snapshots, preserving intervening reads",
+          "result": "passed"
+        },
+        {
+          "name": "local profile transactions rejects unknown, reused and wrong-base predecessors, including a different writer between edits",
+          "result": "passed"
+        },
+        {
+          "name": "local profile transactions invalidates pending continuations after an import or coordinator restart",
+          "result": "passed"
+        },
+        {
+          "name": "local profile transactions serializes competing creations then rejects stale revisions without data loss",
+          "result": "passed"
+        },
+        {
+          "name": "local profile transactions migrates the development storage format once",
+          "result": "passed"
+        },
+        {
+          "name": "local profile transactions rejects broken storage until explicit recovery and never resets healthy storage",
+          "result": "passed"
+        },
+        {
+          "name": "local profile transactions reports read and write failures without claiming a successful save",
+          "result": "passed"
+        },
+        {
+          "name": "local profile transactions commits captures only to the same active revision and referenced target",
+          "result": "passed"
+        },
+        {
+          "name": "strict profile transfer round-trips edits and isolates imported bindings",
+          "result": "passed"
+        },
+        {
+          "name": "strict profile transfer rejects corrupt, unknown, oversized, executable and prototype data",
+          "result": "passed"
+        },
+        {
+          "name": "strict profile transfer keeps restored macros within the import/export byte budget",
+          "result": "passed"
+        },
+        {
+          "name": "locales resolves language tags including regional settings and manual overrides",
+          "result": "passed"
+        },
+        {
+          "name": "locales has nonempty translations for popup and page controls",
+          "result": "passed"
+        }
+      ]
+    },
+    {
+      "file": "tests/page.test.ts",
+      "cases": [
+        {
+          "name": "precise target selection tracks document coordinates through scroll and ignores points outside the viewport",
+          "result": "passed"
+        },
+        {
+          "name": "precise target selection requires a known cursor location and refuses its own UI",
+          "result": "passed"
+        },
+        {
+          "name": "precise target selection moves its own UI once and puts it back if that did not help",
+          "result": "passed"
+        },
+        {
+          "name": "precise target selection follows layout, refuses occlusion and refuses silent replacements at the same address",
+          "result": "passed"
+        },
+        {
+          "name": "precise target selection requires confirmation in a new document and verifies the reviewed identity a second time",
+          "result": "passed"
+        },
+        {
+          "name": "precise target selection does not store text, CSS, IDs, field values or URLs",
+          "result": "passed"
+        },
+        {
+          "name": "precise target selection refuses disabled, hidden, protected, embedded and unsupported content",
+          "result": "passed"
+        },
+        {
+          "name": "precise target selection accepts an icon that everyone else can see",
+          "result": "passed"
+        },
+        {
+          "name": "precise target selection clicks a transparent control at a point, but does not select it",
+          "result": "passed"
+        },
+        {
+          "name": "precise target selection finds an element in a deep page, whatever its name",
+          "result": "passed"
+        },
+        {
+          "name": "precise target selection excludes detached form controls and custom widgets from recording",
+          "result": "passed"
+        },
+        {
+          "name": "precise target selection detects sensitive ancestors including editable content",
+          "result": "passed"
+        },
+        {
+          "name": "components clicks what a component shows at the point, not the component",
+          "result": "passed"
+        },
+        {
+          "name": "components goes below the text in a slot and into nested components",
+          "result": "passed"
+        },
+        {
+          "name": "components takes a component as a whole if nothing in it is at the point",
+          "result": "passed"
+        },
+        {
+          "name": "components refuses a part of a disabled, protected or embedding component",
+          "result": "passed"
+        },
+        {
+          "name": "components outlines what would be selected",
+          "result": "passed"
+        },
+        {
+          "name": "components remembers a part as a place in its component",
+          "result": "passed"
+        },
+        {
+          "name": "synthetic mouse families sends left events in order",
+          "result": "passed"
+        },
+        {
+          "name": "synthetic mouse families sends right events in order",
+          "result": "passed"
+        },
+        {
+          "name": "synthetic mouse families sends middle events in order",
+          "result": "passed"
+        },
+        {
+          "name": "synthetic mouse families sends double events in order",
+          "result": "passed"
+        },
+        {
+          "name": "synthetic mouse families honors inline cancellation without firing the rest of the gesture",
+          "result": "passed"
+        }
+      ]
+    },
+    {
+      "file": "tests/popup.test.ts",
+      "cases": [
+        {
+          "name": "popup, actual coordinator and simulated WebExtension transport changes speed, preserves unit precision and blocks invalid runs",
+          "result": "passed"
+        },
+        {
+          "name": "popup, actual coordinator and simulated WebExtension transport steps through slow rates one leading digit at a time",
+          "result": "passed"
+        },
+        {
+          "name": "popup, actual coordinator and simulated WebExtension transport names the group of modes and never splits a character of a copied name",
+          "result": "passed"
+        },
+        {
+          "name": "popup, actual coordinator and simulated WebExtension transport saves count, duration and delay, then starts, pauses, resumes and stops",
+          "result": "passed"
+        },
+        {
+          "name": "popup, actual coordinator and simulated WebExtension transport keeps preferences, localized help and command settings after a reopen",
+          "result": "passed"
+        },
+        {
+          "name": "popup, actual coordinator and simulated WebExtension transport manages profiles, preserves harmless names as plain text, and restores defaults",
+          "result": "passed"
+        },
+        {
+          "name": "popup, actual coordinator and simulated WebExtension transport edits points, timings, target order and removes linked steps",
+          "result": "passed"
+        },
+        {
+          "name": "popup, actual coordinator and simulated WebExtension transport keeps long edits and moved rows visible without rendering a full imported track",
+          "result": "passed"
+        },
+        {
+          "name": "popup, actual coordinator and simulated WebExtension transport keeps independent ranges for targets and steps and clamps the last target page",
+          "result": "passed"
+        },
+        {
+          "name": "popup, actual coordinator and simulated WebExtension transport offers cancel while recording and only enables save after an accepted click",
+          "result": "passed"
+        },
+        {
+          "name": "popup, actual coordinator and simulated WebExtension transport switches between macro and sequence targets and edits a macro without changing the base track",
+          "result": "passed"
+        },
+        {
+          "name": "popup, actual coordinator and simulated WebExtension transport hands off the last valid edit even if the popup is disposed while saving a previous one",
+          "result": "passed"
+        },
+        {
+          "name": "popup, actual coordinator and simulated WebExtension transport waits for the last submitted edit before starting playback",
+          "result": "passed"
+        },
+        {
+          "name": "popup, actual coordinator and simulated WebExtension transport refuses stale starts and recovers after reloading the library",
+          "result": "passed"
+        },
+        {
+          "name": "popup, actual coordinator and simulated WebExtension transport opens the local review tab from the action and dismisses the Firefox popup",
+          "result": "passed"
+        },
+        {
+          "name": "popup, actual coordinator and simulated WebExtension transport keeps profiles available on restricted tabs and disables page actions",
+          "result": "passed"
+        },
+        {
+          "name": "popup, actual coordinator and simulated WebExtension transport only offers the opt-in for one fixed point and requires a separate confirmation",
+          "result": "passed"
+        },
+        {
+          "name": "popup, actual coordinator and simulated WebExtension transport shows only live stats and the scoped stop in another tab",
+          "result": "passed"
+        },
+        {
+          "name": "popup, actual coordinator and simulated WebExtension transport does not open a confirmation or start a run with invalid live fields",
+          "result": "passed"
+        },
+        {
+          "name": "popup, actual coordinator and simulated WebExtension transport still offers the remote stop if a library read fails",
+          "result": "passed"
+        },
+        {
+          "name": "a page that does not answer shows the saved settings at once, then explains the wait and reconnects alone",
+          "result": "passed"
+        },
+        {
+          "name": "a page that does not answer sends the emergency stop before it knows the document of the page",
+          "result": "passed"
+        },
+        {
+          "name": "a page that does not answer leaves Escape to the browser until the saved settings are known",
+          "result": "passed"
+        },
+        {
+          "name": "a page that does not answer offers Stop as soon as a start gets no reply",
+          "result": "passed"
+        },
+        {
+          "name": "a page that does not answer keeps the last known run and its stop when an open page gets stuck",
+          "result": "passed"
+        },
+        {
+          "name": "a page that does not answer shows a blocked run of another tab with a working stop",
+          "result": "passed"
+        },
+        {
+          "name": "a page that does not answer asks to reopen when the document was still loading",
+          "result": "passed"
+        },
+        {
+          "name": "problems that are not damaged data keeps the settings and offers no reset when the tab cannot be identified",
+          "result": "passed"
+        },
+        {
+          "name": "problems that are not damaged data offers only a reload while the storage is unavailable",
+          "result": "passed"
+        },
+        {
+          "name": "problems that are not damaged data saves a copy of damaged data before a confirmed reset",
+          "result": "passed"
+        },
+        {
+          "name": "keyboard position survives a state change found by polling",
+          "result": "passed"
+        },
+        {
+          "name": "keyboard position moves next to the controls, never onto Start, when Stop becomes unavailable",
+          "result": "passed"
+        },
+        {
+          "name": "keyboard position presses a button once while Enter is held, except to change the speed",
+          "result": "passed"
+        },
+        {
+          "name": "keyboard position tells apart controls that share their words",
+          "result": "passed"
+        },
+        {
+          "name": "keyboard position returns to the opener of a dialog and to the row after a deleted step",
+          "result": "passed"
+        }
+      ]
+    },
+    {
+      "file": "tests/program.test.ts",
+      "cases": [
+        {
+          "name": "sequence and macro execution runs targets in order, inherits overrides and inserts real waits instead of stacking intervals",
+          "result": "passed"
+        },
+        {
+          "name": "sequence and macro execution survives a pause half way through a wait and a repeated action",
+          "result": "passed"
+        },
+        {
+          "name": "sequence and macro execution supports initial, consecutive and final waits",
+          "result": "passed"
+        },
+        {
+          "name": "sequence and macro execution uses step overrides before target and profile defaults",
+          "result": "passed"
+        },
+        {
+          "name": "sequence and macro execution keeps bounded state with infinite loops, long sequences and many repetitions",
+          "result": "passed"
+        },
+        {
+          "name": "sequence and macro execution replays a selected macro independently of click limits and the main targets",
+          "result": "passed"
+        },
+        {
+          "name": "sequence and macro execution rejects duplicate IDs, missing references and excessively nested repeats before scheduling",
+          "result": "passed"
+        }
+      ]
+    },
+    {
+      "file": "tests/recorder.test.ts",
+      "cases": [
+        {
+          "name": "mouse timeline excludes DOM content and records explicit gaps between distinct actions",
+          "result": "passed"
+        },
+        {
+          "name": "mouse timeline merges a double click only at the same target and relative pixel location",
+          "result": "passed"
+        },
+        {
+          "name": "mouse timeline distinguishes relative click positions after the same node moves",
+          "result": "passed"
+        },
+        {
+          "name": "mouse timeline does not trust synthetic activity and cannot save an empty recording",
+          "result": "passed"
+        },
+        {
+          "name": "mouse timeline adds nothing when a gap is too long to replay",
+          "result": "passed"
+        },
+        {
+          "name": "mouse timeline knows a place in a component again",
+          "result": "passed"
+        },
+        {
+          "name": "mouse timeline releases pending bindings on discard",
+          "result": "passed"
+        },
+        {
+          "name": "mouse timeline seals bounded tracks without growing them on future events",
+          "result": "passed"
+        }
+      ]
+    },
+    {
+      "file": "tests/session.test.ts",
+      "cases": [
+        {
+          "name": "per-document lifecycle deduplicates requests, maintains one session and releases every scheduled action",
+          "result": "passed"
+        },
+        {
+          "name": "per-document lifecycle pauses on tab changes and requires a manual resume",
+          "result": "passed"
+        },
+        {
+          "name": "per-document lifecycle keeps only an explicitly authorized point running and ends at the original count",
+          "result": "passed"
+        },
+        {
+          "name": "per-document lifecycle does not start or resume in a hidden tab, including a delayed run",
+          "result": "passed"
+        },
+        {
+          "name": "per-document lifecycle binds a delayed background point before it can move onto a replacement",
+          "result": "passed"
+        },
+        {
+          "name": "per-document lifecycle allows remote stop only for the chosen run and drops permission on navigation",
+          "result": "passed"
+        },
+        {
+          "name": "per-document lifecycle checks time budgets, loss of the toolbar and extension invalidation while hidden",
+          "result": "passed"
+        },
+        {
+          "name": "per-document lifecycle rejects invalid background grants, non-point programs and extra import fields",
+          "result": "passed"
+        },
+        {
+          "name": "per-document lifecycle invalidates old commands after navigation including BFCache pagehide",
+          "result": "passed"
+        },
+        {
+          "name": "per-document lifecycle ends the run of a page that has changed its own address as soon as anyone asks",
+          "result": "passed"
+        },
+        {
+          "name": "per-document lifecycle with a link to a fragment goes on if the fragment is empty or stays the same",
+          "result": "passed"
+        },
+        {
+          "name": "per-document lifecycle with a link to a fragment ends if it leads to another part of the page",
+          "result": "passed"
+        },
+        {
+          "name": "per-document lifecycle stops if an indicator is removed by a dynamic document",
+          "result": "passed"
+        },
+        {
+          "name": "per-document lifecycle stops when the page makes the controls invisible",
+          "result": "passed"
+        },
+        {
+          "name": "per-document lifecycle releases the indicator timer if an idle error banner is removed",
+          "result": "passed"
+        },
+        {
+          "name": "per-document lifecycle aborts on context invalidation even during a long wait",
+          "result": "passed"
+        },
+        {
+          "name": "per-document lifecycle retires the entire old session on a disconnected dispatch before the next watchdog tick",
+          "result": "passed"
+        },
+        {
+          "name": "per-document lifecycle reports the reason for a rejected shortcut start and recovers after a correction",
+          "result": "passed"
+        },
+        {
+          "name": "per-document lifecycle never sends on a disabled target and exposes a useful reason",
+          "result": "passed"
+        },
+        {
+          "name": "per-document lifecycle refuses a command that expired in the queue but never a late stop or pause",
+          "result": "passed"
+        },
+        {
+          "name": "per-document lifecycle accepts no synthetic recording, picker selections or Escape events",
+          "result": "passed"
+        },
+        {
+          "name": "trusted input inside the page leaves out a click that it cannot replay and keeps the recording",
+          "result": "passed"
+        },
+        {
+          "name": "trusted input inside the page records a click whose default action the page has already prevented",
+          "result": "passed"
+        },
+        {
+          "name": "trusted input inside the page says when it leaves out a click, until the next one",
+          "result": "passed"
+        },
+        {
+          "name": "trusted input inside the page still ends a recording that has lost its extension",
+          "result": "passed"
+        },
+        {
+          "name": "trusted input inside the page keeps both presses of a double click that picks a point away from the page",
+          "result": "passed"
+        },
+        {
+          "name": "trusted input inside the page gives the page every press elsewhere, even right after a pick",
+          "result": "passed"
+        },
+        {
+          "name": "trusted input inside the page keeps a double click on its own controls away from the page below them",
+          "result": "passed"
+        },
+        {
+          "name": "trusted input inside the page picks the focused element when the choice comes from the keyboard",
+          "result": "passed"
+        },
+        {
+          "name": "trusted input inside the page picks and records inside a component as well",
+          "result": "passed"
+        },
+        {
+          "name": "trusted input inside the page does not pick whatever covers the focused element",
+          "result": "passed"
+        },
+        {
+          "name": "trusted input inside the page leaves no marker behind when a click makes the page navigate",
+          "result": "passed"
+        },
+        {
+          "name": "trusted input inside the page moves its controls away from a target instead of stopping",
+          "result": "passed"
+        },
+        {
+          "name": "trusted input inside the page below a modal dialog of the page still obeys its own Stop and hides that press from the page",
+          "result": "passed"
+        },
+        {
+          "name": "trusted input inside the page below a modal dialog of the page saves a recording instead of recording that press",
+          "result": "passed"
+        },
+        {
+          "name": "trusted input inside the page below a modal dialog of the page leaves a press alone if a page element is merely above the controls",
+          "result": "passed"
+        },
+        {
+          "name": "trusted input inside the page keeps the keyboard position when Pause becomes Resume and ignores a held key",
+          "result": "passed"
+        },
+        {
+          "name": "a run that follows the pointer begins where the pointer comes to rest, not on the way there",
+          "result": "passed"
+        },
+        {
+          "name": "a run that follows the pointer counts a start delay from there",
+          "result": "passed"
+        },
+        {
+          "name": "a run that follows the pointer does not return to the place where the pointer has left the page",
+          "result": "passed"
+        },
+        {
+          "name": "a run that follows the pointer waits after a press on its own controls as well",
+          "result": "passed"
+        },
+        {
+          "name": "a run that follows the pointer leaves no timer behind",
+          "result": "passed"
+        },
+        {
+          "name": "a page that is about to leave ends the run with the click that follows a link",
+          "result": "passed"
+        },
+        {
+          "name": "a page that is about to leave goes on if the page stays, whatever the reason",
+          "result": "passed"
+        },
+        {
+          "name": "a page that is about to leave waits for the new document before it gives up a recording",
+          "result": "passed"
+        },
+        {
+          "name": "a page that is about to leave leaves this to the background in Firefox, which hears of it in time",
+          "result": "passed"
+        },
+        {
+          "name": "after the page has blocked its own thread shows the controls again and keeps clicking",
+          "result": "passed"
+        },
+        {
+          "name": "after the page has blocked its own thread keeps a recording and the choice of a target",
+          "result": "passed"
+        },
+        {
+          "name": "after the page has blocked its own thread still stops when the controls cannot be shown again",
+          "result": "passed"
+        },
+        {
+          "name": "full screen keeps the controls in the top layer above an element that enters it later",
+          "result": "passed"
+        },
+        {
+          "name": "full screen returns above a dialog that the page opens later, and only then",
+          "result": "passed"
+        },
+        {
+          "name": "full screen still shows the controls when the page or an old browser refuses the top layer",
+          "result": "passed"
+        },
+        {
+          "name": "full screen stops when the browser spends Escape on leaving full screen",
+          "result": "passed"
+        },
+        {
+          "name": "full screen does not end a paused run, a recording or an authorized Across tabs run",
+          "result": "passed"
+        },
+        {
+          "name": "full screen stops if the page takes the controls out of the top layer",
+          "result": "passed"
+        },
+        {
+          "name": "runtime validation accepts only well-formed status, view and command payloads",
+          "result": "passed"
+        },
+        {
+          "name": "runtime validation sanitizes thrown values at the boundary",
+          "result": "passed"
+        }
+      ]
+    },
+    {
+      "file": "tests/validation.test.ts",
+      "cases": [
+        {
+          "name": "numeric boundaries rejects NaN",
+          "result": "passed"
+        },
+        {
+          "name": "numeric boundaries rejects Infinity",
+          "result": "passed"
+        },
+        {
+          "name": "numeric boundaries rejects -Infinity",
+          "result": "passed"
+        },
+        {
+          "name": "numeric boundaries rejects -2",
+          "result": "passed"
+        },
+        {
+          "name": "numeric boundaries rejects 0",
+          "result": "passed"
+        },
+        {
+          "name": "numeric boundaries rejects 10",
+          "result": "passed"
+        },
+        {
+          "name": "numeric boundaries rejects null",
+          "result": "passed"
+        },
+        {
+          "name": "numeric boundaries rejects undefined",
+          "result": "passed"
+        },
+        {
+          "name": "numeric boundaries rejects {}",
+          "result": "passed"
+        },
+        {
+          "name": "numeric boundaries rejects undefined",
+          "result": "passed"
+        },
+        {
+          "name": "numeric boundaries validates fractional rates and boundaries without quantizing",
+          "result": "passed"
+        },
+        {
+          "name": "defensive model round-trips the default schema and IDs",
+          "result": "passed"
+        },
+        {
+          "name": "defensive model rejects unsafe configuration {\"name\":\"  \"}",
+          "result": "passed"
+        },
+        {
+          "name": "defensive model rejects unsafe configuration {\"name\":\"test‮\"}",
+          "result": "passed"
+        },
+        {
+          "name": "defensive model rejects unsafe configuration {\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+          "result": "passed"
+        },
+        {
+          "name": "defensive model rejects unsafe configuration {\"delayMs\":0.1}",
+          "result": "passed"
+        },
+        {
+          "name": "defensive model rejects unsafe configuration {\"button\":\"aux\"}",
+          "result": "passed"
+        },
+        {
+          "name": "defensive model rejects unsafe configuration {\"extra\":true}",
+          "result": "passed"
+        },
+        {
+          "name": "defensive model rejects unsafe configuration {\"limit\":{\"kind\":\"count\",\"value\":0}}",
+          "result": "passed"
+        },
+        {
+          "name": "defensive model rejects unsafe configuration {\"limit\":{\"kind\":\"duration\",\"value\":null}}",
+          "result": "passed"
+        },
+        {
+          "name": "defensive model rejects unsafe configuration {\"limit\":{\"kind\":\"infinite\",\"value\":5}}",
+          "result": "passed"
+        },
+        {
+          "name": "defensive model rejects unsafe configuration {\"targets\":[null,null,null,null]}",
+          "result": "passed"
+        },
+        {
+          "name": "defensive model rejects unsafe configuration {\"markers\":1}",
+          "result": "passed"
+        },
+        {
+          "name": "defensive model rejects unsafe configuration {\"mode\":\"malformed\"}",
+          "result": "passed"
+        },
+        {
+          "name": "defensive model rejects unsafe configuration {\"macroId\":\"oops\"}",
+          "result": "passed"
+        },
+        {
+          "name": "defensive model rejects unsafe configuration {\"sequence\":{\"steps\":[{\"kind\":\"wait\",\"ms\":0}],\"loops\":1}}",
+          "result": "passed"
+        },
+        {
+          "name": "defensive model rejects unsafe configuration {\"sequence\":{\"steps\":[{\"kind\":\"script\",\"code\":\"x\"}],\"loops\":1}}",
+          "result": "passed"
+        },
+        {
+          "name": "defensive model rejects unknown object types and dangling references",
+          "result": "passed"
+        },
+        {
+          "name": "defensive model rejects unplayable tracks, accepts empty drafts",
+          "result": "passed"
+        },
+        {
+          "name": "defensive model restricts target addresses without parsing CSS selectors",
+          "result": "passed"
+        }
+      ]
+    }
+  ]
+}

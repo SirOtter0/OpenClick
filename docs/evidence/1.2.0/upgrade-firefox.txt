@@ -1,0 +1,6 @@
+▶ upgrade · firefox
+firefox 162.0 · OpenClick 1.0.0 → 1.2.0
+✓ exported a fixed point at 23 CPS from 1.0.0
+✓ loaded the new unsigned XPI and imported the backup without starting
+✓ restored the point and measured 23.04 CPS in the foreground
+✓ Spanish confirmation, hidden actions, remote stop and zero actions in the new tab

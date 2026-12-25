@@ -1,0 +1,95 @@
+▶ check · chrome
+160.0.8195.19 { left: 715, top: 90 }
+10 14 10.024676125842483 5874.4000000003725 5875
+100 133 99.92429977289932 8938.900000000373 8939.199999999255
+1000 746 561.0362226077536 12012.199999999255 12012.799999998882
+▶ check · firefox
+162.0 { left: 843, top: 81, height: 554 }
+10 14 10.015408320493066 6212 6212
+100 133 100.22779043280183 9080 9081
+1000 870 654.8605877920121 11964 11965
+▶ e2e · chrome
+160.0.8195.19
+✓ follow cursor, emergency Escape
+✓ nothing clicked on the way from the panel to the target
+✓ exactly 7 actions, followed by duration limit
+✓ infinite, popup closed, shortcut pause, popup resume and stop
+✓ multi-target fixed point + HTML element
+✓ click repeat, wait, target choice, 2 complete loops in order
+✓ replacement refused
+✓ cancel, trusted recording, form exclusion, save, ordered replay with measured gap
+✓ edited recorded step replayed twice
+✓ new document requires confirmation and independent start
+▶ e2e · firefox
+162.0
+✓ follow cursor, emergency Escape
+✓ nothing clicked on the way from the panel to the target
+✓ exactly 7 actions, followed by duration limit
+✓ infinite, popup closed, shortcut pause, popup resume and stop
+✓ multi-target fixed point + HTML element
+✓ click repeat, wait, target choice, 2 complete loops in order
+✓ replacement refused
+✓ cancel, trusted recording, form exclusion, save, ordered replay with measured gap
+✓ edited recorded step replayed twice
+✓ new document requires confirmation and independent start
+▶ profiles · chrome
+160.0.8195.19
+✓ rename and real JSON download
+✓ new profile, active choice persisted across popup close
+✓ incompatible JSON version rejected, active profile unchanged
+✓ native file import, active profile persisted, speed and point replay 23.02
+✓ settings persisted, Spanish/dark and Catalan/light panels
+▶ profiles · firefox
+162.0
+✓ rename and real JSON download
+✓ new profile, active choice persisted across popup close
+✓ incompatible JSON version rejected, active profile unchanged
+✓ native file import, active profile persisted, speed and point replay 23.01
+✓ settings persisted, Spanish/dark and Catalan/light panels
+▶ editors · chrome
+160.0.8195.19
+✓ help and shortcuts, 125 ms to 8 CPS, initial delay, paused reset, exact 32
+✓ duplicate, restore defaults on copy, delete and preserve original
+✓ reordered live targets, shifted and deleted click steps with exact replay
+▶ editors · firefox
+162.0
+✓ help and shortcuts, 125 ms to 8 CPS, initial delay, paused reset, exact 32
+✓ duplicate, restore defaults on copy, delete and preserve original
+✓ reordered live targets, shifted and deleted click steps with exact replay
+▶ surfaces · chrome
+160.0.8195.19
+✓ strict page policy and visible toolbar Stop
+✓ disabled point refused with an explanation
+✓ element selected, played and recorded inside a component
+✓ restricted browser page rejected
+▶ surfaces · firefox
+162.0
+✓ strict page policy and visible toolbar Stop
+✓ disabled point refused with an explanation
+✓ element selected, played and recorded inside a component
+✓ restricted browser page rejected
+▶ lifecycle · chrome
+160.0.8195.19
+✓ hidden pause, return, explicit resume, tab closed
+✓ same-document routes
+✓ navigation and refresh
+✓ playback goes on while a frame navigates and the page stays
+✓ a link with a slow destination is followed once
+✓ indicator removal, repeated stop
+✓ closing an active session tab
+✓ actual Chromium worker termination during playback
+✓ stop command after background inactivity
+Chromium extension reload { last: 5, remainingHost: false }
+✓ reload, manual restart and first Escape
+▶ lifecycle · firefox
+162.0
+✓ hidden pause, return, explicit resume, tab closed
+✓ same-document routes
+✓ navigation and refresh
+✓ playback goes on while a frame navigates and the page stays
+✓ a link with a slow destination is followed once
+✓ indicator removal, repeated stop
+✓ closing an active session tab
+✓ 36s without popup or messages (event page lifetime not inspected)
+✓ stop command after background inactivity
+Firefox uninstall { last: 3, remainingHost: true }

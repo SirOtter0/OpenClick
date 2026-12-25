@@ -1,0 +1,95 @@
+▶ check · chrome
+120.0.6099.109 { left: 827, top: 80 }
+10 14 9.973149213655542 6072.10000000149 6072.9000000003725
+100 133 100.09858193681245 9159.10000000149 9159.5
+1000 715 539.478655081224 12241.60000000149 12242
+▶ check · firefox
+142.0.1 { left: 839, top: 81, height: 554 }
+10 14 10.007698229407236 5943 5945
+100 133 100.07581501137226 8811 8811
+1000 676 509.81873111782477 11687 11688
+▶ e2e · chrome
+120.0.6099.109
+✓ follow cursor, emergency Escape
+✓ nothing clicked on the way from the panel to the target
+✓ exactly 7 actions, followed by duration limit
+✓ infinite, popup closed, shortcut pause, popup resume and stop
+✓ multi-target fixed point + HTML element
+✓ click repeat, wait, target choice, 2 complete loops in order
+✓ replacement refused
+✓ cancel, trusted recording, form exclusion, save, ordered replay with measured gap
+✓ edited recorded step replayed twice
+✓ new document requires confirmation and independent start
+▶ e2e · firefox
+142.0.1
+✓ follow cursor, emergency Escape
+✓ nothing clicked on the way from the panel to the target
+✓ exactly 7 actions, followed by duration limit
+✓ infinite, popup closed, shortcut pause, popup resume and stop
+✓ multi-target fixed point + HTML element
+✓ click repeat, wait, target choice, 2 complete loops in order
+✓ replacement refused
+✓ cancel, trusted recording, form exclusion, save, ordered replay with measured gap
+✓ edited recorded step replayed twice
+✓ new document requires confirmation and independent start
+▶ profiles · chrome
+120.0.6099.109
+✓ rename and real JSON download
+✓ new profile, active choice persisted across popup close
+✓ incompatible JSON version rejected, active profile unchanged
+✓ native file import, active profile persisted, speed and point replay 23.09
+✓ settings persisted, Spanish/dark and Catalan/light panels
+▶ profiles · firefox
+142.0.1
+✓ rename and real JSON download
+✓ new profile, active choice persisted across popup close
+✓ incompatible JSON version rejected, active profile unchanged
+✓ native file import, active profile persisted, speed and point replay 23.00
+✓ settings persisted, Spanish/dark and Catalan/light panels
+▶ editors · chrome
+120.0.6099.109
+✓ help and shortcuts, 125 ms to 8 CPS, initial delay, paused reset, exact 32
+✓ duplicate, restore defaults on copy, delete and preserve original
+✓ reordered live targets, shifted and deleted click steps with exact replay
+▶ editors · firefox
+142.0.1
+✓ help and shortcuts, 125 ms to 8 CPS, initial delay, paused reset, exact 32
+✓ duplicate, restore defaults on copy, delete and preserve original
+✓ reordered live targets, shifted and deleted click steps with exact replay
+▶ surfaces · chrome
+120.0.6099.109
+✓ strict page policy and visible toolbar Stop
+✓ disabled point refused with an explanation
+✓ element selected, played and recorded inside a component
+✓ restricted browser page rejected
+▶ surfaces · firefox
+142.0.1
+✓ strict page policy and visible toolbar Stop
+✓ disabled point refused with an explanation
+✓ element selected, played and recorded inside a component
+✓ restricted browser page rejected
+▶ lifecycle · chrome
+120.0.6099.109
+✓ hidden pause, return, explicit resume, tab closed
+✓ same-document routes
+✓ navigation and refresh
+✓ playback goes on while a frame navigates and the page stays
+✓ a link with a slow destination is followed once
+✓ indicator removal, repeated stop
+✓ closing an active session tab
+✓ actual Chromium worker termination during playback
+✓ stop command after background inactivity
+Chromium extension reload { last: 13, remainingHost: false }
+✓ reload, manual restart and first Escape
+▶ lifecycle · firefox
+142.0.1
+✓ hidden pause, return, explicit resume, tab closed
+✓ same-document routes
+✓ navigation and refresh
+✓ playback goes on while a frame navigates and the page stays
+✓ a link with a slow destination is followed once
+✓ indicator removal, repeated stop
+✓ closing an active session tab
+✓ 36s without popup or messages (event page lifetime not inspected)
+✓ stop command after background inactivity
+Firefox uninstall { last: 3, remainingHost: true }

@@ -1,0 +1,4 @@
+chrome 160.0.8195.19
+✓ closed the first browser while the lab was receiving actions on A
+✓ same profile and build after restart, zero actions on load or opening the popup
+✓ explicit start, restored A with cursor over B, 17 CPS requested, received 17.16 and stable stop

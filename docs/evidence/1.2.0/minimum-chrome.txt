@@ -1,0 +1,12 @@
+chrome 120.0.6099.109 · fixed point · 10 requested CPS
+✓ cancelled confirmation, zero actions
+✓ 5.1 s hidden, 5 actions on A, 1.000 CPS between first and last, zero on B
+✓ Stop from the other popup, no injection or events in the new tab, count stable at 16
+✓ 42 s hidden, 42 actions on A, 1.000 CPS between first and last, zero on B
+✓ Chromium worker unloaded
+✓ Stop shortcut from a separate tab after 42 s, count stable at 50
+✓ foreground return, manual pause across tabs, explicit resume and a second switch
+✓ replacement beneath fixed point received no further events, stable at 9
+✓ original tab navigated while hidden, new document idle
+✓ next ordinary start still pauses and requires explicit resume
+✓ exactly 16 actions including background clicks, no restart

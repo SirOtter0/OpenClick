@@ -1,0 +1,16 @@
+chrome 120.0.6099.109
+✓ empty rejected in the native file flow, no actions
+✓ truncated rejected in the native file flow, no actions
+✓ encoding rejected in the native file flow, no actions
+✓ schema rejected in the native file flow, no actions
+✓ unknown-key rejected in the native file flow, no actions
+✓ size rejected in the native file flow, no actions
+✓ stepped to 1951–2000, edited step 2000, exact replay BBB
+firefox 142.0.1
+✓ empty rejected in the native file flow, no actions
+✓ truncated rejected in the native file flow, no actions
+✓ encoding rejected in the native file flow, no actions
+✓ schema rejected in the native file flow, no actions
+✓ unknown-key rejected in the native file flow, no actions
+✓ size rejected in the native file flow, no actions
+✓ stepped to 1951–2000, edited step 2000, exact replay BBB

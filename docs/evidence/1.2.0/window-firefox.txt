@@ -1,0 +1,4 @@
+firefox 162.0 · two visible windows · 10 requested CPS
+✓ source visible without focus, before and after a tab change in the second window
+✓ 123 actions on A, 10.000 CPS between first and last
+✓ no actions in either other tab, stop from second window stable at 129
