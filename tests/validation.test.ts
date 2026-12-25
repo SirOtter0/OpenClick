@@ -90,12 +90,16 @@ describe('defensive model', () => {
   it('restricts target addresses without parsing CSS selectors', () => {
     const element = { kind: 'element', ref: uid(), path: [0, 1], tag: 'button', u: 0, v: 1 };
     checkSpec(element);
+    checkSpec({ ...element, path: Array(LIMITS.depth).fill(1), tag: 'foreignObject' });
     checkSpec({ kind: 'point', x: -10, y: 22 });
     for (const patch of [
       { path: [-1] },
       { path: [] },
-      { path: Array(65).fill(1) },
+      { path: Array(LIMITS.depth + 1).fill(1) },
       { tag: 'button:nth-child(2)' },
+      { tag: 'a b' },
+      { tag: '<b>' },
+      { tag: 'x'.repeat(101) },
       { v: 1.1 },
       { id: 'bad' },
     ])

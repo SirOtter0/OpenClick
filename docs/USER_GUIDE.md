@@ -113,6 +113,6 @@ A normal left click emits pointer-down, mouse-down, pointer-up, mouse-up and cli
 | Targets / track        | 256 targets per list, 2,000 steps per sequence or macro           |
 | Profiles / macros      | 50 profiles, 40 macros per profile, 60 UTF-16 code units per name |
 | Profile / library      | 512 KiB per encoded profile file, 4 MiB total serialized library  |
-| Coordinates / address  | ±100,000,000 CSS pixels, at most 64 child indexes                 |
+| Coordinates / address  | ±100,000,000 CSS pixels, at most 256 child indexes                |
 
 The limits keep imports, rendering, timers and storage bounded. A profile still needs a visible, authorized page to run.

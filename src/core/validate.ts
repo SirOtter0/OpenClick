@@ -91,10 +91,10 @@ export function checkSpec(spec: unknown): asserts spec is TargetSpec {
     requireThat(spec.kind === 'element');
     exact(spec, 'kind ref path tag u v');
     checkId(spec.ref);
-    list(spec.path, 64);
+    list(spec.path, LIMITS.depth);
     requireThat(spec.path.length > 0);
     for (const n of spec.path) range(n, 0, 1_000_000, true);
-    requireThat(typeof spec.tag === 'string' && /^[a-z][a-z0-9-]{0,47}$/.test(spec.tag));
+    requireThat(typeof spec.tag === 'string' && /^[a-z][\w:.-]{0,99}$/i.test(spec.tag));
     range(spec.u, 0, 1);
     range(spec.v, 0, 1);
   }

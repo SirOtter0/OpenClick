@@ -10,6 +10,7 @@ export const LIMITS = {
   fileBytes: 512 * 1024,
   storeBytes: 4 * 1024 * 1024,
   coordinate: 100_000_000,
+  depth: 256,
 } as const;
 
 export const buttons = ['left', 'right', 'middle', 'double'] as const;

@@ -122,6 +122,20 @@ describe('precise target selection', () => {
     node.disabled = true;
     expect(() => page.hit(coords)).toThrow('blocked');
   });
+  it('finds an element in a deep page, whatever its name', () => {
+    const names = ['my_app-button', 'o:p', 'x-' + 'long-'.repeat(15) + 'name'];
+    const texts = document.createElementNS('http://www.w3.org/2000/svg', 'textPath');
+    for (const element of [...names.map((name) => document.createElement(name)), texts]) {
+      let parent = document.body;
+      for (let i = 0; i < 100; i++) parent = parent.appendChild(document.createElement('div'));
+      parent.append(element);
+      element.getBoundingClientRect = () => rectangle();
+      at.mockReturnValue(element);
+      const spec = page.identify({ ...coords, node: element });
+      expect(page.resolve(spec).node).toBe(element);
+      expect(new Resolver().review([newTarget(spec)])?.hits[0]?.node).toBe(element);
+    }
+  });
   it('excludes detached form controls and custom widgets from recording', () => {
     node.setAttribute('form', 'outside');
     expect(sensitive(node)).toBe(true);

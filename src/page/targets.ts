@@ -1,4 +1,4 @@
-import { Fault, requireThat, uid } from '../core/model';
+import { Fault, LIMITS, requireThat, uid } from '../core/model';
 import type { TargetSpec, ElementSpec, Target, Point } from '../core/model';
 import { checkSpec } from '../core/validate';
 
@@ -76,7 +76,7 @@ function structuralPath(node: Element): number[] {
   const path: number[] = [];
   for (let n = node; n !== document.documentElement;) {
     const parent = n.parentElement;
-    requireThat(parent && path.length < 64, 'frame');
+    requireThat(parent && path.length < LIMITS.depth, 'frame');
     const index = Array.prototype.indexOf.call(parent.children, n) as number;
     requireThat(index >= 0, 'missing');
     path.unshift(index);
