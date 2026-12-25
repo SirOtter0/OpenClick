@@ -199,6 +199,20 @@ async function open(name, launch) {
   return { name, window, count };
 }
 
+// What Windows wrote about the last program that ended badly.
+function crashed(code) {
+  const query =
+    "Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='Application Error'} " +
+    '-MaxEvents 1 | Format-List Message';
+  let words = '';
+  try {
+    words = execSync(`powershell.exe -NoProfile -Command "${query}"`, { encoding: 'utf8' });
+  } catch (error) {
+    words = String(error);
+  }
+  throw new Error(`the probe ended with 0x${(code >>> 0).toString(16)} and no result\n${words}`);
+}
+
 let serial = 0;
 async function trial(target, { method, stage, count = 10, every, hold = 30, busy = false }) {
   await desk({ do: 'place', window: target.window, ...BOX });
@@ -208,15 +222,20 @@ async function trial(target, { method, stage, count = 10, every, hold = 30, busy
   const from = target.count();
   const written = saved('notes');
   const out = join(room, `${++serial}.json`);
-  const child = start(probe, [
-    ...['--cli', '--at', AT.x, AT.y, '--method', method, '--stage', stage],
-    ...['--count', count, '--every', every, '--hold', hold, '--out', out],
-  ]);
+  const child = start(
+    probe,
+    [
+      ...['--cli', '--at', AT.x, AT.y, '--method', method, '--stage', stage],
+      ...['--count', count, '--every', every, '--hold', hold, '--out', out],
+    ],
+    { stdio: 'inherit' },
+  );
   const text = busy ? 'mientras tanto escribo aqui sin parar' : '';
   if (busy) await desk({ do: 'work', x: NOTES.x, y: NOTES.y, text, ms: 2500 + count * every });
   const code = await child.ended;
   await wait(500);
   const to = target.count();
+  if (!existsSync(out)) crashed(code);
   const says = JSON.parse(readFileSync(out, 'utf8'));
   const front = await desk({ do: 'front' });
   const added = (key) => (to[key] === undefined ? undefined : to[key] - from[key]);
