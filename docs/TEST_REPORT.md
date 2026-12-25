@@ -6,7 +6,7 @@ This round checks the audit that the [changelog](../CHANGELOG.md) and the [secur
 
 All [237 Vitest cases in 12 files](evidence/1.2.0/vitest.json) passed, 81 more than in 1.1.0. [V8 coverage](evidence/1.2.0/coverage.json) measured 2,362/2,488 lines (94.93%), 2,618/2,811 statements (93.13%), 572/629 functions (90.93%) and 1,468/1,666 branches (88.11%).
 
-The locked installation, registry audit, formatting, ESLint, TypeScript, coverage, both builds, manifest inspection and strict Mozilla lint passed. The audit found no known vulnerability. Mozilla lint reported zero errors, notices and warnings. Each extension archive holds 24 files. An offline rebuild of the source archive reproduced all four files.
+The locked installation, registry audit, formatting, ESLint, TypeScript, coverage, both builds, manifest inspection and strict Mozilla lint passed. The audit found no known vulnerability. Mozilla lint reported zero errors, notices and warnings. Each extension archive holds 24 files. An offline rebuild of the source archive reproduced all four files. The [workflow run](https://github.com/SirOtter0/OpenClick/actions/runs/51705591160) of `0188c6e` passed as well and printed the same four digests.
 
 | 1.2.0 file                           | SHA-256                                                            |
 | ------------------------------------ | ------------------------------------------------------------------ |
@@ -17,7 +17,7 @@ The locked installation, registry audit, formatting, ESLint, TypeScript, coverag
 
 ### Installed groups
 
-All 24 groups passed on the [recent](evidence/1.2.0/native.txt) and the [minimum](evidence/1.2.0/native-minimum.txt) versions. They contain four new results. Nothing is clicked on the way from the panel to the target. A run goes on while a frame navigates. A slow link is followed once. An element inside a component can be selected, played and recorded. The tab checks ran on all four versions too. The second page never received an action.
+All 24 groups passed on the [recent](evidence/1.2.0/native.txt) and the [minimum](evidence/1.2.0/native-minimum.txt) versions. They contain four new results. Nothing is clicked on the way from the panel to the target. A run goes on while a frame navigates. A slow link is followed once. An element inside a component can be selected, played and recorded. Each of the four fails with the build of 1.1.0 in Chrome for Testing 160. The tab checks ran on all four versions too. The second page never received an action.
 
 | Browser                           | 10 CPS | 100 CPS | 1,000 CPS | Hidden for 42 seconds | Tab changes                                           |
 | --------------------------------- | -----: | ------: | --------: | --------------------: | ----------------------------------------------------- |
