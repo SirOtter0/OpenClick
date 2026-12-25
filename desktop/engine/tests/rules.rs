@@ -2,7 +2,9 @@ mod common;
 
 use common::place;
 use engine::model::{Area, Button, ControlSpec, Place, Way, WindowSpec};
-use engine::rules::{Advice, Host, Method, advice, hold, host, kind_of, method};
+use engine::rules::{
+    Advice, Host, Method, Seen, advice, hold, host, kind_of, method, same, steady,
+};
 
 const BUTTON: i32 = 50_000;
 const LIST_ITEM: i32 = 50_007;
@@ -168,5 +170,92 @@ fn holds_the_button_for_a_third_of_the_interval() {
         (86_400_000.0, 30.0),
     ] {
         assert_eq!(hold(interval), held);
+    }
+}
+
+#[test]
+fn keeps_only_identifiers_that_can_come_back() {
+    let long = "x".repeat(257);
+    for (id, kept) in [
+        ("bigCookie", "bigCookie"),
+        ("tab-3", "tab-3"),
+        ("", ""),
+        // Windows Forms uses the number of the window, which is another one every time.
+        ("4721862", ""),
+        (&long, ""),
+        ("a\u{7}b", ""),
+    ] {
+        assert_eq!(steady(id), kept, "{id}");
+    }
+}
+
+fn seen(kind: i32, id: &str, x: i32, y: i32) -> Seen {
+    Seen {
+        kind,
+        id: id.into(),
+        area: Area {
+            x,
+            y,
+            width: 80,
+            height: 24,
+        },
+    }
+}
+
+#[test]
+fn finds_the_same_control_again() {
+    let old = |id: &str| ControlSpec {
+        kind: BUTTON,
+        id: id.into(),
+        area: seen(BUTTON, id, 100, 100).area,
+    };
+    let named = old("buy");
+    for (all, expected) in [
+        (vec![], None),
+        // It can be anywhere, and the closest one of several is taken.
+        (vec![seen(BUTTON, "buy", 700, 900)], Some(0)),
+        (
+            vec![
+                seen(BUTTON, "buy", 100, 300),
+                seen(BUTTON, "buy", 100, 130),
+                seen(BUTTON, "buy", 100, 60),
+            ],
+            Some(1),
+        ),
+        (
+            vec![
+                seen(LIST_ITEM, "buy", 100, 100),
+                seen(BUTTON, "sell", 100, 100),
+            ],
+            None,
+        ),
+    ] {
+        assert_eq!(same(&named, &all), expected, "{all:?}");
+    }
+    // Without an identifier, only the one in the same place with the same size.
+    let nameless = old("");
+    for (all, expected) in [
+        (vec![seen(BUTTON, "", 102, 98)], Some(0)),
+        (vec![seen(BUTTON, "new", 100, 100)], Some(0)),
+        (vec![seen(BUTTON, "", 103, 100)], None),
+        (vec![seen(GROUP, "", 100, 100)], None),
+        (
+            vec![Seen {
+                area: Area {
+                    x: 100,
+                    y: 100,
+                    width: 83,
+                    height: 24,
+                },
+                ..seen(BUTTON, "", 0, 0)
+            }],
+            None,
+        ),
+        (
+            vec![seen(BUTTON, "", 102, 100), seen(BUTTON, "", 101, 100)],
+            Some(1),
+        ),
+    ] {
+        assert_eq!(same(&nameless, &all), expected, "{all:?}");
     }
 }

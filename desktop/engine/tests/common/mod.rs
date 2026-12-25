@@ -1,3 +1,6 @@
+//! What several test files share. Each of them uses only a part.
+#![allow(dead_code)]
+
 use engine::model::{
     Area, Button, ControlSpec, Library, Place, Profile, Spot, Target, Way, WindowSpec,
 };

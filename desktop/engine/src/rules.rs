@@ -1,5 +1,5 @@
 //! Which way to click, and what the person may do with the window meanwhile.
-use crate::model::{Button, NAME, Place, Way, WindowSpec};
+use crate::model::{Area, Button, ControlSpec, NAME, Place, Way, WindowSpec};
 use serde::Serialize;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
@@ -91,4 +91,51 @@ pub fn advice(place: &Place, method: Method) -> Advice {
 /// How long the button of the mouse stays down. Some games look only once per frame.
 pub fn hold(interval_ms: f64) -> f64 {
     (interval_ms / 3.0).clamp(1.0, 30.0)
+}
+
+/// A control that is there now, with its place in the client area of the window.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Seen {
+    pub kind: i32,
+    pub id: String,
+    pub area: Area,
+}
+
+/// The identifier of a control, or nothing if it will be another one the next time.
+pub fn steady(id: &str) -> &str {
+    let counted = id.bytes().all(|c| c.is_ascii_digit());
+    let strange = id.encode_utf16().count() > NAME || id.contains(char::is_control);
+    if counted || strange { "" } else { id }
+}
+
+/// How far a control without an identifier may have moved, in pixels.
+const NEAR: u32 = 2;
+
+/// Which of these controls is the one that the person chose.
+pub fn same(control: &ControlSpec, seen: &[Seen]) -> Option<usize> {
+    let old = control.area;
+    let differences = |new: Area| {
+        [
+            new.x.abs_diff(old.x),
+            new.y.abs_diff(old.y),
+            new.width.abs_diff(old.width),
+            new.height.abs_diff(old.height),
+        ]
+    };
+    let fits = |one: &Seen| {
+        one.kind == control.kind
+            && if control.id.is_empty() {
+                differences(one.area).iter().all(|gap| *gap <= NEAR)
+            } else {
+                one.id == control.id
+            }
+    };
+    let distance = |one: &Seen| {
+        let [x, y, ..] = differences(one.area).map(u64::from);
+        x * x + y * y
+    };
+    let fitting = seen.iter().enumerate().filter(|(_, one)| fits(one));
+    fitting
+        .min_by_key(|(_, one)| distance(one))
+        .map(|(at, _)| at)
 }
