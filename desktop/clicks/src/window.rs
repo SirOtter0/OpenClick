@@ -1,0 +1,374 @@
+//! What Windows tells about a window, a program and the screen.
+use crate::{Halt, Refusal};
+use engine::run::Wait;
+use std::ffi::c_void;
+use std::sync::atomic::{AtomicBool, Ordering};
+use windows::Win32::Foundation::{
+    CloseHandle, ERROR_ACCESS_DENIED, ERROR_INVALID_WINDOW_HANDLE, HANDLE, HWND, LPARAM, POINT,
+    RECT, WPARAM,
+};
+use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
+use windows::Win32::Graphics::Gdi::{
+    ClientToScreen, MONITOR_DEFAULTTONEAREST, MonitorFromWindow, ScreenToClient,
+};
+use windows::Win32::Security::{GetTokenInformation, TOKEN_ELEVATION, TOKEN_QUERY, TokenElevation};
+use windows::Win32::System::Power::{
+    DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS, HPOWERNOTIFY, POWERBROADCAST_SETTING,
+    PowerSettingRegisterNotification, PowerSettingUnregisterNotification,
+};
+use windows::Win32::System::StationsAndDesktops::{
+    CloseDesktop, DESKTOP_CONTROL_FLAGS, DESKTOP_READOBJECTS, GetUserObjectInformationW,
+    OpenInputDesktop, UOI_NAME,
+};
+use windows::Win32::System::SystemServices::GUID_CONSOLE_DISPLAY_STATE;
+use windows::Win32::System::Threading::{
+    OpenProcess, OpenProcessToken, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+    QueryFullProcessImageNameW,
+};
+use windows::Win32::UI::HiDpi::{
+    DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, GetDpiForMonitor, GetDpiForWindow,
+    MDT_EFFECTIVE_DPI, SetThreadDpiAwarenessContext,
+};
+use windows::Win32::UI::WindowsAndMessaging::{
+    CWP_SKIPDISABLED, CWP_SKIPINVISIBLE, CWP_SKIPTRANSPARENT, ChildWindowFromPointEx,
+    DEVICE_NOTIFY_CALLBACK, FindWindowExW, GA_ROOT, GetAncestor, GetClassNameW, GetClientRect,
+    GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible, SMTO_ABORTIFHUNG,
+    SendMessageTimeoutW, WM_NULL, WindowFromPoint,
+};
+use windows::core::{Error, PWSTR, w};
+
+/// Milliseconds until a program counts as not answering.
+const PATIENCE: u32 = 3000;
+
+/// Every place in this crate is a real pixel of the screen, with any scaling.
+pub fn use_physical_pixels() {
+    // SAFETY: it changes only how Windows counts pixels for this thread.
+    unsafe { SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Window(pub HWND);
+
+// SAFETY, for this whole block: Windows checks a handle before it uses it, and an old one
+// makes the call fail. All the pointers are to values that live longer than the call.
+impl Window {
+    pub fn under(screen: POINT) -> Option<Window> {
+        // SAFETY: see above.
+        let window = unsafe { WindowFromPoint(screen) };
+        (!window.is_invalid()).then_some(Window(window))
+    }
+
+    pub fn root(self) -> Window {
+        // SAFETY: see above.
+        Window(unsafe { GetAncestor(self.0, GA_ROOT) })
+    }
+
+    pub fn exists(self) -> bool {
+        // SAFETY: see above.
+        unsafe { IsWindow(Some(self.0)) }.as_bool()
+    }
+
+    /// The program did not hide it. Another window can still cover it.
+    pub fn visible(self) -> bool {
+        // SAFETY: see above.
+        unsafe { IsWindowVisible(self.0) }.as_bool()
+    }
+
+    pub fn minimized(self) -> bool {
+        // SAFETY: see above.
+        unsafe { IsIconic(self.0) }.as_bool()
+    }
+
+    /// Windows does not draw it, for example because it is on another desktop.
+    pub fn cloaked(self) -> bool {
+        let mut value = 0u32;
+        // SAFETY: see above. The size is that of the value.
+        let _ = unsafe {
+            DwmGetWindowAttribute(self.0, DWMWA_CLOAKED, (&raw mut value).cast::<c_void>(), 4)
+        };
+        value != 0
+    }
+
+    /// 0 if it is gone.
+    pub fn process(self) -> u32 {
+        let mut process = 0;
+        // SAFETY: see above.
+        unsafe { GetWindowThreadProcessId(self.0, Some(&mut process)) };
+        process
+    }
+
+    pub fn class(self) -> String {
+        let mut buffer = [0; 257];
+        // SAFETY: see above.
+        let length = unsafe { GetClassNameW(self.0, &mut buffer) };
+        String::from_utf16_lossy(&buffer[..length.max(0) as usize])
+    }
+
+    /// Of its client area.
+    pub fn size(self) -> Option<(i32, i32)> {
+        let mut area = RECT::default();
+        // SAFETY: see above.
+        unsafe { GetClientRect(self.0, &mut area) }.ok()?;
+        Some((area.right, area.bottom))
+    }
+
+    pub fn dpi(self) -> u32 {
+        // SAFETY: see above.
+        unsafe { GetDpiForWindow(self.0) }.max(1)
+    }
+
+    /// The scaling of the screen that it is on.
+    pub fn screen_dpi(self) -> u32 {
+        let (mut x, mut y) = (0, 0);
+        // SAFETY: see above.
+        let _ = unsafe {
+            let monitor = MonitorFromWindow(self.0, MONITOR_DEFAULTTONEAREST);
+            GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut x, &mut y)
+        };
+        if x == 0 { self.dpi() } else { x }
+    }
+
+    /// Where a place of the screen is in its client area.
+    pub fn place_of(self, mut point: POINT) -> POINT {
+        // SAFETY: see above.
+        let _ = unsafe { ScreenToClient(self.0, &mut point) };
+        point
+    }
+
+    /// Where a place of its client area is on the screen.
+    pub fn on_screen(self, mut point: POINT) -> POINT {
+        // SAFETY: see above.
+        let _ = unsafe { ClientToScreen(self.0, &mut point) };
+        point
+    }
+
+    /// The innermost child at this place, whatever covers the window.
+    pub fn deepest(self, screen: POINT) -> Window {
+        let mut window = self;
+        // More levels than any program has, so that a broken answer cannot hold us.
+        for _ in 0..64 {
+            // SAFETY: see above.
+            let child = unsafe {
+                ChildWindowFromPointEx(
+                    window.0,
+                    window.place_of(screen),
+                    CWP_SKIPINVISIBLE | CWP_SKIPDISABLED | CWP_SKIPTRANSPARENT,
+                )
+            };
+            if child.is_invalid() || child == window.0 {
+                break;
+            }
+            window = Window(child);
+        }
+        window
+    }
+
+    /// Whether its program takes messages. Earlier clicks have been taken then too.
+    pub(crate) fn answers(self) -> Result<(), Halt> {
+        let mut answer = 0;
+        // SAFETY: see above. The message does nothing.
+        let sent = unsafe {
+            SendMessageTimeoutW(
+                self.0,
+                WM_NULL,
+                WPARAM(0),
+                LPARAM(0),
+                SMTO_ABORTIFHUNG,
+                PATIENCE,
+                Some(&mut answer),
+            )
+        };
+        if sent.0 != 0 {
+            return Ok(());
+        }
+        Err(halt(&Error::from_thread()))
+    }
+
+    /// The file of its program, without the folder, which can hold a person's name.
+    pub fn program(self) -> Option<String> {
+        let name = file_of(self.process())?;
+        if !name.eq_ignore_ascii_case("ApplicationFrameHost.exe") {
+            return Some(name);
+        }
+        // Apps from the Store share this frame. The app is in the window inside of it.
+        // SAFETY: see above.
+        let app =
+            unsafe { FindWindowExW(Some(self.0), None, w!("Windows.UI.Core.CoreWindow"), None) };
+        app.ok()
+            .and_then(|app| file_of(Window(app).process()))
+            .or(Some(name))
+    }
+}
+
+/// Why a message did not arrive.
+pub(crate) fn halt(error: &Error) -> Halt {
+    let is = |code: windows::Win32::Foundation::WIN32_ERROR| error.code() == code.to_hresult();
+    if is(ERROR_ACCESS_DENIED) {
+        Halt::Failed
+    } else if is(ERROR_INVALID_WINDOW_HANDLE) {
+        Halt::Closed
+    } else {
+        Halt::Wait(Wait::Silent)
+    }
+}
+
+/// The window at this place, if it may be chosen. Quick enough for the hook of the mouse.
+pub fn at(screen: POINT, elevated: bool) -> Result<Window, Refusal> {
+    let window = Window::under(screen).ok_or(Refusal::Nothing)?.root();
+    let process = window.process();
+    if process == std::process::id() {
+        return Err(Refusal::Own);
+    }
+    let class = window.class();
+    let shell = [
+        "Shell_TrayWnd",
+        "Shell_SecondaryTrayWnd",
+        "Progman",
+        "WorkerW",
+    ];
+    if shell.contains(&class.as_str()) {
+        return Err(Refusal::Shell);
+    }
+    let menus = [
+        "StartMenuExperienceHost.exe",
+        "SearchHost.exe",
+        "SearchApp.exe",
+        "ShellExperienceHost.exe",
+    ];
+    if let Some(name) = file_of(process)
+        && menus.iter().any(|menu| menu.eq_ignore_ascii_case(&name))
+    {
+        return Err(Refusal::Shell);
+    }
+    if !elevated && self::elevated(process) {
+        return Err(Refusal::Administrator);
+    }
+    Ok(window)
+}
+
+struct Handle(HANDLE);
+
+impl Drop for Handle {
+    fn drop(&mut self) {
+        // SAFETY: the handle is ours and nobody else closes it.
+        let _ = unsafe { CloseHandle(self.0) };
+    }
+}
+
+fn open(process: u32) -> Option<Handle> {
+    // SAFETY: it asks for the right to read the name, and nothing else.
+    let handle = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, process) };
+    handle.ok().map(Handle)
+}
+
+fn file_of(process: u32) -> Option<String> {
+    let handle = open(process)?;
+    let mut buffer = vec![0; 32_768];
+    let mut length = buffer.len() as u32;
+    // SAFETY: the length is that of the buffer.
+    unsafe {
+        QueryFullProcessImageNameW(
+            handle.0,
+            PROCESS_NAME_WIN32,
+            PWSTR(buffer.as_mut_ptr()),
+            &mut length,
+        )
+    }
+    .ok()?;
+    let path = String::from_utf16_lossy(&buffer[..length as usize]);
+    path.rsplit('\\').next().map(str::to_owned)
+}
+
+/// Whether it has more rights than a normal program. What cannot be asked, has them.
+pub fn elevated(process: u32) -> bool {
+    let Some(handle) = open(process) else {
+        return true;
+    };
+    let mut token = HANDLE::default();
+    // SAFETY: the pointer is to our own value.
+    if unsafe { OpenProcessToken(handle.0, TOKEN_QUERY, &mut token) }.is_err() {
+        return true;
+    }
+    let token = Handle(token);
+    let mut elevation = TOKEN_ELEVATION::default();
+    let mut length = 0;
+    // SAFETY: the size is that of the value.
+    let asked = unsafe {
+        GetTokenInformation(
+            token.0,
+            TokenElevation,
+            Some((&raw mut elevation).cast::<c_void>()),
+            size_of::<TOKEN_ELEVATION>() as u32,
+            &mut length,
+        )
+    };
+    asked.is_err() || elevation.TokenIsElevated != 0
+}
+
+/// Whether the keyboard belongs to the lock screen, or to a question of Windows.
+pub fn locked() -> bool {
+    // SAFETY: the desktop is closed again, and the size is that of the buffer.
+    unsafe {
+        let Ok(desktop) = OpenInputDesktop(DESKTOP_CONTROL_FLAGS(0), false, DESKTOP_READOBJECTS)
+        else {
+            return true;
+        };
+        let mut name = [0u16; 64];
+        let asked = GetUserObjectInformationW(
+            HANDLE(desktop.0),
+            UOI_NAME,
+            Some(name.as_mut_ptr().cast::<c_void>()),
+            size_of_val(&name) as u32,
+            None,
+        );
+        let _ = CloseDesktop(desktop);
+        let length = name.iter().position(|c| *c == 0).unwrap_or(0);
+        asked.is_err() || String::from_utf16_lossy(&name[..length]) != "Default"
+    }
+}
+
+static OFF: AtomicBool = AtomicBool::new(false);
+
+unsafe extern "system" fn told(_: *const c_void, _: u32, setting: *const c_void) -> u32 {
+    if !setting.is_null() {
+        // SAFETY: Windows passes this kind of value for the setting that was asked for.
+        let state = unsafe { (*setting.cast::<POWERBROADCAST_SETTING>()).Data[0] };
+        // 0 is off, 1 on and 2 dimmed.
+        OFF.store(state == 0, Ordering::Relaxed);
+    }
+    0
+}
+
+/// Whether the screen is off, as after some minutes without a person.
+pub struct Screen(HPOWERNOTIFY);
+
+impl Screen {
+    pub fn new() -> Screen {
+        let subscription = DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS {
+            Callback: Some(told),
+            Context: std::ptr::null_mut(),
+        };
+        let mut handle = std::ptr::null_mut();
+        // SAFETY: Windows copies the subscription, and `told` lives as long as the program.
+        let _ = unsafe {
+            PowerSettingRegisterNotification(
+                &GUID_CONSOLE_DISPLAY_STATE,
+                DEVICE_NOTIFY_CALLBACK,
+                HANDLE((&raw const subscription).cast_mut().cast::<c_void>()),
+                &mut handle,
+            )
+        };
+        Screen(HPOWERNOTIFY(handle as isize))
+    }
+
+    pub fn off(&self) -> bool {
+        OFF.load(Ordering::Relaxed)
+    }
+}
+
+impl Drop for Screen {
+    fn drop(&mut self) {
+        // SAFETY: the handle comes from the registration, or is zero.
+        let _ = unsafe { PowerSettingUnregisterNotification(self.0) };
+    }
+}

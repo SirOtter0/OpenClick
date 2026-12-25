@@ -1,0 +1,371 @@
+//! Everything that OpenClick does to other programs: it finds what the person points at,
+//! presses it or clicks on it, and tells why it cannot. The engine decides when.
+#![cfg(windows)]
+
+mod control;
+mod eyes;
+mod page;
+mod point;
+mod window;
+
+use control::{Control, Press};
+use engine::model::{Place, Spot, Target, WindowSpec};
+use engine::rules::{self, Host, Method};
+use engine::run::{Found, Order, Outcome, Wait};
+use engine::runner::{Clock, Hand};
+use eyes::Eyes;
+use page::{Page, Tab};
+use std::collections::HashMap;
+use std::time::{Duration, Instant};
+use window::{Screen, Window};
+use windows::Win32::Foundation::POINT;
+use windows::Win32::System::WindowsProgramming::QueryInterruptTimePrecise;
+
+/// Why something cannot be chosen.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Refusal {
+    /// A window of OpenClick.
+    Own,
+    /// The taskbar, the Start menu or the desktop.
+    Shell,
+    /// It runs as administrator, and OpenClick does not.
+    Administrator,
+    Nothing,
+}
+
+/// A target that was found in this session: what the file keeps, and the real things.
+pub struct Aim {
+    pub place: Place,
+    window: Window,
+    process: u32,
+    /// The window that gets the clicks. It can be the same one.
+    inner: Window,
+    /// Where the click lands inside of it, and the size that it had then.
+    offset: POINT,
+    size: (i32, i32),
+    page: Option<Page>,
+    tab: Option<Tab>,
+    control: Option<Control>,
+    /// When Edge was last asked whether its page is in sight.
+    asked: Option<Instant>,
+}
+
+/// Why the click cannot be made now.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum Halt {
+    Wait(Wait),
+    Resized,
+    Closed,
+    Failed,
+}
+
+impl From<Halt> for Outcome {
+    fn from(halt: Halt) -> Outcome {
+        match halt {
+            Halt::Wait(wait) => Outcome::Blocked(wait),
+            Halt::Resized => Outcome::Resized,
+            Halt::Closed => Outcome::Closed,
+            Halt::Failed => Outcome::Failed,
+        }
+    }
+}
+
+impl From<Halt> for Found {
+    fn from(halt: Halt) -> Found {
+        match halt {
+            Halt::Wait(wait) => Found::Still(wait),
+            Halt::Resized => Found::Resized,
+            Halt::Closed => Found::Closed,
+            Halt::Failed => Found::Failed,
+        }
+    }
+}
+
+/// How often Edge is asked whether another tab is in front.
+const EDGE: Duration = Duration::from_secs(1);
+/// Browsers build the list of their controls only after somebody asks for it.
+const WAKE: (u32, Duration) = (8, Duration::from_millis(500));
+
+/// Use it on one thread only. `Runner` does that.
+pub struct Desk {
+    eyes: Option<Eyes>,
+    screen: Screen,
+    elevated: bool,
+    aims: HashMap<String, Aim>,
+}
+
+impl Desk {
+    pub fn new() -> Desk {
+        window::use_physical_pixels();
+        Desk {
+            eyes: Eyes::new(),
+            screen: Screen::new(),
+            elevated: window::elevated(std::process::id()),
+            aims: HashMap::new(),
+        }
+    }
+
+    /// What a click at this place of the screen would reach. It waits up to four seconds
+    /// for a browser that has never been asked for its controls.
+    pub fn at(&mut self, x: i32, y: i32) -> Result<Aim, Refusal> {
+        self.look_at(POINT { x, y }, WAKE.0)
+    }
+
+    fn look_at(&mut self, screen: POINT, attempts: u32) -> Result<Aim, Refusal> {
+        let window = window::at(screen, self.elevated)?;
+        let program = window.program().ok_or(Refusal::Administrator)?;
+        let class = window.class();
+        let inner = window.deepest(screen);
+        let (width, height) = window.size().ok_or(Refusal::Nothing)?;
+        let point = window.place_of(screen);
+        let spec = WindowSpec {
+            kind: rules::kind_of(&class),
+            inner: if inner == window {
+                String::new()
+            } else {
+                rules::kind_of(&inner.class())
+            },
+            width,
+            height,
+            dpi: window.dpi(),
+        };
+        let host = rules::host(&spec);
+        let browser = host != Host::Other || class.starts_with("Chrome_WidgetWin_");
+        let (mut control, mut page) = (None, None);
+        if let Some(eyes) = &self.eyes {
+            let mut awake = false;
+            for attempt in 0..attempts {
+                if attempt > 0 {
+                    std::thread::sleep(WAKE.1);
+                }
+                (control, page) = eyes.look(screen, window);
+                // A browser that has shown its page twice has nothing more to say.
+                if !browser || control.is_some() || (awake && page.is_some()) {
+                    break;
+                }
+                awake = page.is_some();
+            }
+        }
+        let tab = match (&self.eyes, host) {
+            (Some(eyes), Host::Firefox) => eyes.tab(window),
+            _ => None,
+        };
+        let place = Place {
+            program,
+            window: spec,
+            point: Spot {
+                x: point.x,
+                y: point.y,
+            },
+            control: control.as_ref().map(|control| control.spec.clone()),
+        };
+        // The file would refuse it, for example because a window has no name.
+        place.check().map_err(|_| Refusal::Nothing)?;
+        Ok(Aim {
+            place,
+            window,
+            process: window.process(),
+            inner,
+            offset: inner.place_of(screen),
+            size: inner.size().unwrap_or_default(),
+            page,
+            tab,
+            control,
+            asked: None,
+        })
+    }
+
+    pub fn bind(&mut self, id: &str, aim: Aim) {
+        self.aims.insert(id.into(), aim);
+    }
+
+    pub fn bound(&self, id: &str) -> bool {
+        self.aims.contains_key(id)
+    }
+
+    /// Forgets every other target.
+    pub fn keep(&mut self, ids: &[&str]) {
+        self.aims.retain(|id, _| ids.contains(&id.as_str()));
+    }
+
+    /// Everything that has to be right before a click, in one place.
+    fn check(&mut self, id: &str, method: Method) -> Result<(), Halt> {
+        let aim = self.aims.get_mut(id).ok_or(Halt::Failed)?;
+        if aim.window.process() != aim.process {
+            return Err(Halt::Closed);
+        }
+        aim.window.answers()?;
+        match method {
+            Method::Press => aim.ready_to_press(self.eyes.as_ref(), &self.screen),
+            Method::Point => aim.ready_to_point(self.eyes.as_ref()),
+        }
+    }
+}
+
+impl Default for Desk {
+    fn default() -> Desk {
+        Desk::new()
+    }
+}
+
+impl Aim {
+    fn ready_to_point(&mut self, eyes: Option<&Eyes>) -> Result<(), Halt> {
+        let spec = &self.place.window;
+        let minimized = self.window.minimized();
+        let now = self.window.size().map(|(w, h)| (w, h, self.window.dpi()));
+        if !minimized && now != Some((spec.width, spec.height, spec.dpi)) {
+            return Err(Halt::Resized);
+        }
+        let host = rules::host(spec);
+        let sight = Err(Halt::Wait(Wait::Sight));
+        let gone = Err(Halt::Wait(Wait::Gone));
+        match host {
+            Host::Firefox => match self.tab.as_ref().map(Tab::in_front).transpose()? {
+                None | Some(Some(true)) => {}
+                Some(Some(false)) => return sight,
+                // The person closed the tab.
+                Some(None) => return gone,
+            },
+            Host::Page => {
+                if minimized || !(self.inner.exists() || self.has_other_inner()) {
+                    return sight;
+                }
+                if !self.inner.visible() || self.inner.root() != self.window {
+                    return sight;
+                }
+            }
+            Host::Other => {
+                if minimized || self.window.cloaked() || window::locked() {
+                    return sight;
+                }
+                if !(self.inner.exists() || self.has_other_inner()) {
+                    return gone;
+                }
+                let there = self.inner.on_screen(self.offset);
+                if Window::under(there).map(Window::root) != Some(self.window) {
+                    return sight;
+                }
+            }
+        }
+        // What gets the click can change inside a window that does not.
+        if !minimized && self.inner.size() != Some(self.size) {
+            return Err(Halt::Resized);
+        }
+        // It can belong to another program, as in one that shows a page with WebView2.
+        if self.inner != self.window && self.inner.process() != self.process {
+            self.inner.answers()?;
+        }
+        if let (Some(eyes), Some(page)) = (eyes, &mut self.page) {
+            let inner = (host != Host::Firefox).then_some(self.inner);
+            if !page.still_there(eyes, inner)? {
+                return gone;
+            }
+        }
+        Ok(())
+    }
+
+    /// A page that loads can get a new window of its own, in the place of the old one.
+    fn has_other_inner(&mut self) -> bool {
+        let there = self.window.on_screen(POINT {
+            x: self.place.point.x,
+            y: self.place.point.y,
+        });
+        let other = self.window.deepest(there);
+        let same = other != self.window
+            && rules::kind_of(&other.class()) == self.place.window.inner
+            && other.size() == Some(self.size);
+        if same {
+            self.inner = other;
+        }
+        same
+    }
+
+    fn ready_to_press(&mut self, eyes: Option<&Eyes>, screen: &Screen) -> Result<(), Halt> {
+        let Some((eyes, control)) = eyes.zip(self.control.as_mut()) else {
+            return Err(Halt::Failed);
+        };
+        let edge = self.place.program.eq_ignore_ascii_case("msedge.exe");
+        if edge && self.inner.exists() && !self.inner.visible() {
+            let asleep = Err(Halt::Wait(Wait::Edge));
+            let hidden = self.window.minimized() || self.window.cloaked();
+            if hidden || screen.off() || window::locked() {
+                return asleep;
+            }
+            if self.asked.is_none_or(|last| last.elapsed() >= EDGE) {
+                self.asked = None;
+                if let Some(page) = &self.page
+                    && !page.belongs_to(eyes, self.window)?
+                {
+                    return asleep;
+                }
+                self.asked = Some(Instant::now());
+            }
+        }
+        if control.exists()? {
+            return Ok(());
+        }
+        let origin = self.window.on_screen(POINT::default());
+        let windows = [self.inner, self.window];
+        let Some((found, page)) = control.again(eyes, windows, origin, self.page.as_ref())? else {
+            return Err(Halt::Wait(Wait::Gone));
+        };
+        *control = found;
+        if page.is_some() {
+            self.page = page;
+        }
+        Ok(())
+    }
+}
+
+impl Hand for Desk {
+    fn click(&mut self, target: &Target, order: &Order) -> Outcome {
+        let Some(place) = self.aims.get(&target.id).map(|aim| &aim.place) else {
+            return Outcome::Failed;
+        };
+        let method = rules::method(place, target.way, order.button);
+        if let Err(halt) = self.check(&target.id, method) {
+            return halt.into();
+        }
+        let Some(aim) = self.aims.get_mut(&target.id) else {
+            return Outcome::Failed;
+        };
+        match (method, &mut aim.control) {
+            (Method::Press, Some(control)) => match control.press() {
+                Press::Done => Outcome::Sent,
+                Press::Disabled => Outcome::Skipped,
+                Press::Unsure(wait) => Outcome::Unsure(wait),
+                Press::Denied => Outcome::Failed,
+            },
+            (Method::Press, None) => Outcome::Failed,
+            (Method::Point, _) => {
+                let hold = Duration::from_secs_f64(rules::hold(order.interval_ms) / 1000.0);
+                match point::click(aim.inner, aim.offset, order.button, hold) {
+                    Ok(()) => Outcome::Sent,
+                    Err(halt) => halt.into(),
+                }
+            }
+        }
+    }
+
+    fn look(&mut self, target: &Target, order: &Order) -> Found {
+        let Some(place) = self.aims.get(&target.id).map(|aim| &aim.place) else {
+            return Found::Failed;
+        };
+        let method = rules::method(place, target.way, order.button);
+        match self.check(&target.id, method) {
+            Ok(()) => Found::Ready,
+            Err(halt) => halt.into(),
+        }
+    }
+}
+
+/// The clock of Windows that goes on while the computer sleeps.
+pub struct Time;
+
+impl Clock for Time {
+    fn now(&self) -> f64 {
+        // SAFETY: it only reads the clock, in units of 100 nanoseconds.
+        let now = unsafe { QueryInterruptTimePrecise() };
+        now as f64 / 10_000.0
+    }
+}
