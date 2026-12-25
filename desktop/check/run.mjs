@@ -1,7 +1,19 @@
 // Clicks on real programs on a real Windows desktop, with the hand of OpenClick.
 // CHECK_TOOLS=<folder of the examples> node run.mjs <family>
 import assert from 'node:assert/strict';
-import { finish, hand, open, openDesk, page, person, until, wait, windows } from './stage.mjs';
+import {
+  chain,
+  finish,
+  hand,
+  open,
+  openDesk,
+  page,
+  person,
+  picture,
+  until,
+  wait,
+  windows,
+} from './stage.mjs';
 
 const family = process.argv[2];
 /** What draws the window decides when a click on a point arrives. */
@@ -9,13 +21,20 @@ const host = { firefox: 'firefox', forms: 'other', wpf: 'other' }[family] ?? 'pa
 const tabs = ['chrome', 'edge', 'firefox'].includes(family);
 /** Edge puts pages to sleep that nobody can see. */
 const sleepy = family === 'edge';
+/** How the label calls the program. */
+const title =
+  { chrome: 'Google Chrome', edge: 'Microsoft Edge', firefox: 'Firefox' }[family] ??
+  (host === 'other' ? 'powershell' : 'electron');
 
 const BOX = { x: 40, y: 40, w: 800, h: 700 };
 const NOTES = { x: 900, y: 40, w: 800, h: 560 };
 /** On the button of every program, with any scaling. */
 const AT = { x: 238, y: 330 };
 const TARGET = '000000000000000000000002';
-const KEYS = { ctrl: 0x11, win: 0x5b, d: 0x44, f4: 0x73, one: 0x31, w: 0x57 };
+const KEYS = {
+  ...{ ctrl: 0x11, shift: 0x10, win: 0x5b, enter: 0x0d, escape: 0x1b, right: 0x27, down: 0x28 },
+  ...{ d: 0x44, w: 0x57, f4: 0x73 },
+};
 
 const desk = await openDesk();
 const target = await open(family);
@@ -34,6 +53,7 @@ async function scene(name, body) {
     console.log(`BROKEN  ${name}: ${error.message.replaceAll('\n', ' ')}`);
     console.log(`        ${JSON.stringify(await hand('status'))}`);
     console.log(`        page ${JSON.stringify(target.count())}`);
+    await hand('cancel');
     await hand('stop');
     await back?.();
   }
@@ -74,6 +94,17 @@ const otherTab = () =>
       await person('click', { x: NOTES.x + 300, y: NOTES.y + 200 });
     },
   );
+const otherPage = () =>
+  away(
+    async () => {
+      target.order('go');
+      await until('the other page', () => elsewhere.count().visibility === 'visible');
+    },
+    async () => {
+      elsewhere.order('back');
+      await until('the first page', () => target.count().visibility === 'visible');
+    },
+  );
 const screenOff = () =>
   away(
     async () => {
@@ -97,13 +128,13 @@ const PART =
   host === 'other' ? { x: 500, y: 20, w: 380, h: 760 } : { x: 20, y: 20, w: 320, h: 760 };
 
 async function bind(way, button = 'left') {
-  const pressing = way === 'auto' && button === 'left';
-  // Some programs need a moment to draw themselves after they were hidden.
-  return until('the control', async () => {
-    const { place, refused, error, took } = await hand('bind', { id: TARGET, ...AT });
-    assert.ok(place, `not found: ${refused ?? error}`);
-    return (place.control || !pressing) && { place, way, button, took };
-  });
+  const { place, refused, error, took } = await hand('bind', { id: TARGET, ...AT });
+  assert.ok(place, `not found: ${refused ?? error}`);
+  if (way === 'auto' && button === 'left' && !place.control) {
+    console.log(chain(AT));
+    throw new Error(`no control: ${JSON.stringify(place)}`);
+  }
+  return { place, way, button, took };
 }
 
 /** One run. The counters are those since it started. */
@@ -243,14 +274,14 @@ async function points() {
   if (host !== 'other') {
     await scene('a point in a page that goes elsewhere', async () => {
       const bound = await point();
-      target.order('go');
-      await until('the other page', () => elsewhere.count().visibility === 'visible');
+      await otherPage();
       await wait(700);
       const others = elsewhere.count().clicks;
       const run = await start(bound);
-      await run.waits('gone');
+      // Chrome and Edge keep the page for the way back, in a window that nobody can see.
+      await run.waits(tabs && host === 'page' ? 'sight' : 'gone');
       assert.equal(elsewhere.count().clicks, others, 'clicks in the other page');
-      elsewhere.order('back');
+      await back();
       await run.ends();
     });
     await scene('a point in a page that loads again', async () => {
@@ -456,18 +487,114 @@ async function presses() {
     const run = await start(await button(), { count: 40 });
     await until('', () => run.since('clicks') >= 5);
     target.order('reload');
-    await run.ends({ clicks: [38, 40] });
+    // A page that is on its way out takes a press and does nothing with it.
+    await run.ends({ clicks: [36, 40] });
   });
   await scene('a button in a page that goes elsewhere', async () => {
-    const run = await start(await button());
+    const run = await start(await button(), { count: 40 });
     await until('', () => run.since('clicks') >= 5);
-    target.order('go');
-    await run.reach('waiting', 'gone');
+    await otherPage();
+    await run.reach('waiting', sleepy ? 'edge' : 'gone');
     const others = elsewhere.count().clicks;
     await wait(1000);
     assert.equal(elsewhere.count().clicks, others, 'clicks in the other page');
-    elsewhere.order('back');
-    await run.ends({ clicks: [18, 20] });
+    await back();
+    await run.ends({ clicks: [36, 40] });
+  });
+}
+
+const drawn = async () => (await windows()).filter((one) => one.class === 'OpenClickOverlay');
+const says = (text) =>
+  until(
+    `the label "${text}"`,
+    async () => (await drawn()).find((one) => one.title.startsWith(text)),
+    8,
+  );
+const choose = (button = 'left') => hand('choose', { id: TARGET, button });
+const chosen = async () => {
+  const over = async () => {
+    const answer = await hand('chosen');
+    return !answer.choosing && answer;
+  };
+  const { place } = await until('the choice', over, 8);
+  assert.deepEqual(await drawn(), [], 'something is left on the screen');
+  return place;
+};
+
+/** The person points at the target, with the notes in front as always. */
+async function choices() {
+  const id = host === 'firefox' ? '' : 'cookie';
+  let first;
+  await scene('choosing with the mouse', async () => {
+    const { clicks } = target.count();
+    await choose();
+    await person('move', AT);
+    await says(`${title} · Button`);
+    const frame = (await drawn()).find((one) => !one.title);
+    const [left, top, right, bottom] = frame.area;
+    assert.deepEqual([right - left, bottom - top], [312, 312], 'the frame');
+    assert.ok(left < AT.x && AT.x < right && top < AT.y && AT.y < bottom, 'the frame is elsewhere');
+    picture(`${family}-button`, { x: 40, y: 40, w: 700, h: 520 });
+    await person('click', AT);
+    first = await chosen();
+    assert.equal(first?.control?.id, id);
+    await wait(500);
+    assert.equal(target.count().clicks, clicks, 'the program got the click');
+    assert.equal(await person('front'), desk.notes, 'another window came to the front');
+  });
+  await scene('choosing with the keyboard', async () => {
+    await person('move', AT);
+    // The finger is still on the key that pressed the button of the panel.
+    await person('hold', { key: KEYS.enter, times: 5 });
+    await choose();
+    await person('hold', { key: KEYS.enter, times: 10 });
+    await says(`${title} · Button`);
+    assert.equal((await hand('chosen')).choosing, true, 'Enter was not let go yet');
+    await person('release', { key: KEYS.enter });
+    for (let time = 0; time < 3; time++) await press(KEYS.right);
+    await press(KEYS.shift, KEYS.down);
+    assert.deepEqual(await person('pointer'), [AT.x + 3, AT.y + 10]);
+    await press(KEYS.enter);
+    const place = await chosen();
+    assert.equal(place?.control?.id, id);
+    assert.deepEqual(place.point, { x: first.point.x + 3, y: first.point.y + 10 });
+  });
+  await scene('choosing a place for the right button', async () => {
+    await person('move', AT);
+    await choose('right');
+    await says(`${title} · Point`);
+    picture(`${family}-point`, { x: 40, y: 40, w: 700, h: 520 });
+    await person('click', AT);
+    assert.deepEqual((await chosen())?.point, first.point);
+  });
+  await scene('giving up', async () => {
+    await choose();
+    await says(`${title} · Button`);
+    await press(KEYS.escape);
+    assert.equal(await chosen(), null);
+    // The mouse and the keys belong to the person again.
+    await byHand();
+    const before = desk.text();
+    await press(KEYS.enter);
+    await until('Enter in the notes', () => desk.text() === `${before}\r\n`, 3);
+  });
+  await scene('the desktop and the taskbar cannot be chosen', async () => {
+    const bar = (await windows()).find((one) => one.class === 'Shell_TrayWnd');
+    const [, top, right, bottom] = bar.area;
+    await person('move', { x: 1800, y: 900 });
+    await choose();
+    await says('The desktop and the taskbar');
+    const at = { x: right - 600, y: Math.round((top + bottom) / 2) };
+    await person('move', at);
+    await wait(300);
+    await says('The desktop and the taskbar');
+    picture(`${family}-taskbar`, { x: right - 1000, y: bottom - 300, w: 700, h: 300 });
+    // The person can still use them, to find the window that they want.
+    await person('click', at);
+    await until('the taskbar', async () => (await person('front')) === bar.window, 3);
+    assert.equal((await hand('chosen')).choosing, true);
+    await hand('cancel');
+    assert.equal(await chosen(), null);
   });
 }
 
@@ -533,13 +660,18 @@ await scene('the target is found', async () => {
   const { place, took } = await bind('auto');
   console.log(`        ${JSON.stringify(place)} in ${took} ms`);
 });
+await choices();
+await tidy();
 await points();
 await tidy();
 await presses();
 await general();
 await tidy();
-const locked = await bind('auto');
-await last();
+let locked;
+await scene('the target is found once more', async () => {
+  locked = await bind('auto');
+});
+if (locked) await last();
 if (broken) console.log((await windows()).map((one) => JSON.stringify(one)).join('\n'));
 console.log(broken ? `${broken} BROKEN` : 'every scene passed');
 finish(broken ? 1 : 0);

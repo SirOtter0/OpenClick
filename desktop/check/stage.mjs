@@ -1,6 +1,6 @@
 // The desktop of the checks: somebody who works at the computer, the hand of OpenClick,
 // the programs that get the clicks, and a server for the pages.
-import { execSync, spawn } from 'node:child_process';
+import { execFileSync, execSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -139,6 +139,33 @@ function plain(kind, title) {
   const script = ['-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-File'];
   const args = ['-Kind', kind, '-Title', title, '-Out', saved(kind)];
   start('powershell.exe', [...script, join(here, 'plain.ps1'), ...args]);
+}
+
+const shell = (script) =>
+  execFileSync('powershell.exe', ['-NoProfile', '-Command', script], { encoding: 'utf8' });
+
+/** What Windows tells about this place, from the inside out. For a scene that breaks. */
+export const chain = ({ x, y }) =>
+  shell(`Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, WindowsBase
+    $one = [Windows.Automation.AutomationElement]::FromPoint((New-Object Windows.Point ${x}, ${y}))
+    while ($one) {
+      $all = $one.Current
+      '{0} "{1}" {2} [{3}] offscreen {4}, enabled {5}, window {6}' -f $all.ControlType.ProgrammaticName, $all.AutomationId, $all.ClassName, $all.BoundingRectangle, $all.IsOffscreen, $all.IsEnabled, $all.NativeWindowHandle
+      $one = [Windows.Automation.TreeWalker]::RawViewWalker.GetParent($one)
+    }`);
+
+/** A part of the screen in the log, for somebody who wants to see it. */
+export function picture(name, { x, y, w, h }) {
+  if (process.env.CHECK_PICTURES !== 'true') return;
+  const file = join(room, `${name}.png`);
+  shell(`Add-Type -AssemblyName System.Drawing
+    $picture = New-Object Drawing.Bitmap ${w}, ${h}
+    [Drawing.Graphics]::FromImage($picture).CopyFromScreen(${x}, ${y}, 0, 0, $picture.Size)
+    $picture.Save('${file}')`);
+  const parts = readFileSync(file)
+    .toString('base64')
+    .match(/.{1,4000}/g);
+  for (const [at, part] of parts.entries()) console.log(`PICTURE ${name} ${at} ${part}`);
 }
 
 export const windows = () => person('windows');

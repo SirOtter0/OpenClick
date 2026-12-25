@@ -65,7 +65,6 @@
       also('dblclick', 'double');
       also('auxclick', 'middle');
       also('contextmenu', 'right');
-      addEventListener('load', tell);
       document.addEventListener('visibilitychange', tell);
 
       const orders = {
@@ -101,7 +100,14 @@
           for (const other of [...document.querySelectorAll('button')].slice(1)) other.remove();
         },
       };
-      new EventSource('orders').onmessage = ({ data }) => orders[data]();
+      let source;
+      // Also when a browser had kept the whole page for the way back.
+      addEventListener('pageshow', () => {
+        source?.close();
+        source = new EventSource('orders');
+        source.onmessage = ({ data }) => orders[data]();
+        void tell();
+      });
     </script>
   </body>
 </html>
