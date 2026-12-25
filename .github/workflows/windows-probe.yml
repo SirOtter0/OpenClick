@@ -3,7 +3,10 @@ name: Windows probe
 on:
   push:
     branches: ['claude/**']
-    paths: ['spikes/windows-probe/**', '.github/workflows/windows-probe.yml']
+    paths:
+      - 'spikes/windows-probe/**'
+      - '!spikes/windows-probe/README.md'
+      - '.github/workflows/windows-probe.yml'
 permissions:
   contents: read
   actions: read
