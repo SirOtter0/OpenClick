@@ -360,6 +360,29 @@ async function shortcut(command: string, id?: number) {
   }
 }
 
+function left(tabId: number) {
+  void background.tabLost(tabId, false).catch(() => {});
+  if (!epochs.has(tabId) && !installing.has(tabId)) return;
+  invalidate(tabId);
+  void send(tabId, null, { op: 'clear' }).catch(() => {});
+  void badge(tabId, 'off').catch(() => {});
+}
+
+// Chromium says "loading" for every history entry of a tab, including that of
+// a frame and one that keeps the address, which it may repeat. A page that
+// answers is still there, and it ends its own session if its address differs.
+async function loading(tabId: number) {
+  void background.verify(tabId).catch(() => {});
+  if (!epochs.has(tabId) && !installing.has(tabId)) return;
+  try {
+    await send(tabId, null, { op: 'status' });
+  } catch (error) {
+    if (problem(error) === 'unresponsive') return;
+    invalidate(tabId);
+    await badge(tabId, 'off');
+  }
+}
+
 export function coordinate() {
   browser.runtime.onMessage.addListener((raw: unknown, sender, reply) => {
     void respond(() => receive(raw, sender)).then(reply);
@@ -369,13 +392,10 @@ export function coordinate() {
     void shortcut(command, tab?.id).catch(() => {});
   });
   browser.tabs.onUpdated.addListener((id, changes) => {
-    if (changes.status === 'loading' || changes.url !== undefined || changes.discarded) {
-      void background.tabLost(id, false).catch(() => {});
-      if (!epochs.has(id) && !installing.has(id)) return;
-      invalidate(id);
-      void send(id, null, { op: 'clear' }).catch(() => {});
-      void badge(id, 'off').catch(() => {});
-    }
+    if (changes.status !== 'loading' && changes.url === undefined && !changes.discarded) return;
+    // Firefox speaks only of the page itself, and early enough to stop there.
+    if (import.meta.env.FIREFOX) left(id);
+    else void loading(id).catch(() => {});
   });
   browser.tabs.onRemoved.addListener((id) => {
     epochs.delete(id);

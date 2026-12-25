@@ -20,6 +20,7 @@ let page: PageSession;
 let clock: FakeClock;
 let valid = true;
 let target: HTMLButtonElement;
+const address = location.href;
 const notify = vi.fn(async () => {});
 const start = (): Action => ({
   op: 'start',
@@ -58,6 +59,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   page.dispose();
+  history.replaceState(null, '', address);
   vi.useRealTimers();
 });
 
@@ -236,6 +238,15 @@ describe('per-document lifecycle', () => {
     window.dispatchEvent(new Event('pagehide'));
     expect(() => page.run(before)).toThrow('navigation');
     expect(page.status().stats.state).toBe('IDLE');
+    expect(clock.pending.size).toBe(0);
+  });
+  it('ends the run of a page that has changed its own address as soon as anyone asks', () => {
+    const { documentId } = run(start());
+    clock.advance(20);
+    history.replaceState(null, '', '?next');
+    const status = page.run({ ...command({ op: 'status' }), documentId: null });
+    expect(status.stats.state).toBe('IDLE');
+    expect(status.documentId).not.toBe(documentId);
     expect(clock.pending.size).toBe(0);
   });
   it('stops if an indicator is removed by a dynamic document', async () => {

@@ -143,6 +143,14 @@ export class BackgroundRun {
     });
   }
 
+  // Some events only hint at a new document. Ask the one that owns the run.
+  async verify(tabId: number) {
+    if (this.knownTab !== undefined && this.knownTab !== tabId) return;
+    await this.serial(async () => {
+      if ((await this.read())?.tabId === tabId) await this.live();
+    });
+  }
+
   private async cancel(run: Owner) {
     try {
       await this.send(run.tabId, run.documentId, { op: 'stopBackground', runId: run.runId });

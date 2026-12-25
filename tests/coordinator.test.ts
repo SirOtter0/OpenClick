@@ -17,6 +17,9 @@ import type { Intent, Report } from '../src/platform/protocol';
 vi.mock('wxt/browser', async () => ({ browser: (await import('./webextension')).browser }));
 coordinate();
 beforeEach(reset);
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 const run = (intent: Intent, revision = env.data.revision) =>
   control(8, env.status.documentId, revision, intent);
 function pickPoint() {
@@ -119,6 +122,7 @@ describe('extension coordinator', () => {
     expect(browser.action.setBadgeText).not.toHaveBeenCalled();
   });
   it('lets a stop overtake a pending start and revokes start on navigation', async () => {
+    vi.stubEnv('FIREFOX', 'true');
     for (const cancel of ['stop', 'navigation']) {
       let finishRead: () => void = () => {
         throw Error('read pending');
@@ -277,6 +281,7 @@ describe('extension coordinator', () => {
     await run({ op: 'stopBackground', runId: env.status.backgroundId ?? '' });
   });
   it('rejects a stale popup stop and cancels any registered run on tab navigation', async () => {
+    vi.stubEnv('FIREFOX', 'true');
     pickPoint();
     const { backgroundId } = await run({ op: 'background' });
     await run({ op: 'stopBackground', runId: uid() });
@@ -296,6 +301,68 @@ describe('extension coordinator', () => {
     if (first?.op !== 'background') throw Error('missing start');
     expect(sent[1]).toEqual({ op: 'stopBackground', runId: first.runId });
     expect(env.session).toEqual({});
+  });
+});
+
+describe('a tab that reports loading', () => {
+  const loading = (changes = {}) =>
+    browser.tabs.onUpdated.get()(8, { status: 'loading', ...changes });
+  const sent = () => env.frames.map((f) => f.action.op).filter((op) => op !== 'status');
+  const settled = () => new Promise((resolve) => setTimeout(resolve, 20));
+  afterEach(() => {
+    browser.tabs.onRemoved.get()(8);
+  });
+
+  // Chromium does so for a frame that navigates and for history.replaceState.
+  // It can even add the address that the page has had all along.
+  it('keeps every session while its document is still there', async () => {
+    await run({ op: 'start' });
+    loading({ url: 'https://example.invalid/' });
+    await settled();
+    expect(env.status.stats.state).toBe('RUNNING');
+    pickPoint();
+    await run({ op: 'background' });
+    loading();
+    await settled();
+    expect(sent()).toEqual(['start', 'background']);
+    expect(env.session.backgroundRun).toBeDefined();
+    expect(browser.action.setBadgeText.mock.calls).toEqual([[{ text: 'BG' }]]);
+  });
+  it('does not take a page that is only slow for one that is gone', async () => {
+    vi.useFakeTimers();
+    try {
+      pickPoint();
+      await run({ op: 'background' });
+      env.blocked = true;
+      loading();
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(sent()).toEqual(['background']);
+      expect(env.session.backgroundRun).toBeDefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it('lets a start go on that was waiting when a frame navigated', async () => {
+    const started = run({ op: 'start' });
+    loading();
+    expect((await started).stats.state).toBe('RUNNING');
+  });
+  it('forgets the sessions of a document that is gone', async () => {
+    pickPoint();
+    await run({ op: 'background' });
+    env.installed = false;
+    loading();
+    await vi.waitFor(() => {
+      expect(env.session).toEqual({});
+      expect(browser.action.setBadgeText).toHaveBeenCalledWith({ tabId: 8, text: null });
+    });
+  });
+  it('ends a session at once in Firefox, which reports only the page itself', async () => {
+    vi.stubEnv('FIREFOX', 'true');
+    await run({ op: 'start' });
+    loading();
+    await vi.waitFor(() => expect(env.status.stats.state).toBe('IDLE'));
+    expect(sent()).toEqual(['start', 'clear']);
   });
 });
 
@@ -376,6 +443,7 @@ describe('a page that does not answer', () => {
     expect(env.session).toEqual({});
   });
   it('releases a run whose tab is navigating even if the old page is stuck', async () => {
+    vi.stubEnv('FIREFOX', 'true');
     pickPoint();
     await run({ op: 'background' });
     env.blocked = true;
