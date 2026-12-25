@@ -249,6 +249,39 @@ describe('per-document lifecycle', () => {
     expect(status.documentId).not.toBe(documentId);
     expect(clock.pending.size).toBe(0);
   });
+  describe('with a link to a fragment', () => {
+    // Both browsers announce every such click, also when the address stays.
+    const follow = (fragment: string) => {
+      history.replaceState(null, '', address + fragment);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    };
+    it('goes on if the fragment is empty or stays the same', () => {
+      target.addEventListener('click', () => follow('#'));
+      run(start());
+      clock.advance(450);
+      expect(page.status().stats).toMatchObject({ state: 'RUNNING', actions: 5 });
+      run({ op: 'stop' });
+      target.getBoundingClientRect = () => new DOMRect(0, 0, 100, 40);
+      run({ op: 'record', locale: 'en', stamp });
+      press(target, 1000);
+      press(target, 9000);
+      expect(page.status()).toMatchObject({ tool: 'record', recorded: 2 });
+    });
+    it('ends if it leads to another part of the page', () => {
+      const click = vi.fn(() => follow('#two'));
+      target.addEventListener('click', click);
+      run(start());
+      clock.advance(450);
+      expect(click).toHaveBeenCalledOnce();
+      expect(page.status()).toMatchObject({ issue: null, stats: { state: 'IDLE' } });
+      run(start());
+      clock.advance(450);
+      expect(page.status().stats).toMatchObject({ state: 'RUNNING', actions: 5 });
+      follow('#');
+      expect(page.status().stats.state).toBe('IDLE');
+    });
+  });
   it('stops if an indicator is removed by a dynamic document', async () => {
     run(start());
     clock.advance(1);
@@ -496,7 +529,10 @@ describe('trusted input inside the page', () => {
   });
   it('leaves no marker behind when a click makes the page navigate', () => {
     target.addEventListener('click', () => {
-      if (clock.time > 150) window.dispatchEvent(new Event('popstate'));
+      if (clock.time > 150) {
+        history.replaceState(null, '', '?next');
+        window.dispatchEvent(new Event('popstate'));
+      }
     });
     run(start());
     clock.advance(400);

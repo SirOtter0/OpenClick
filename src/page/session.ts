@@ -27,6 +27,9 @@ function programTargets(profile: Extract<Action, { op: 'start' }>['profile']): T
   return [...targets.values()];
 }
 
+// An empty fragment is still the same place. Links to "#" often act as buttons.
+const address = () => location.href.replace(/#$/, '');
+
 export class PageSession {
   private readonly overlay = new Overlay(() => this.lostIndicator());
   private readonly resolver = new Resolver(this.overlay.owns, this.overlay.flip);
@@ -34,7 +37,7 @@ export class PageSession {
   private readonly seen = new Set<string>();
   private readonly listeners = new AbortController();
   private documentId = uid();
-  private href = location.href;
+  private href = address();
   private tool: Tool = 'none';
   private locale: Locale = 'en';
   private pick: Pick | undefined;
@@ -63,7 +66,7 @@ export class PageSession {
           action.button,
           () =>
             this.engine.active &&
-            location.href === this.href &&
+            address() === this.href &&
             (!document.hidden || !!this.background),
         );
         // The page can end the session from its own listener.
@@ -76,7 +79,7 @@ export class PageSession {
           this.lastMark = this.clock.now();
           this.overlay.mark([hit]);
         }
-        if (location.href !== this.href) this.navigated();
+        this.moved();
         return sent;
       },
       (state) => this.changed(state),
@@ -145,8 +148,8 @@ export class PageSession {
     if (navigation instanceof EventTarget)
       navigation.addEventListener('navigate', this.leaving, options);
     window.addEventListener('pagehide', this.navigated, options);
-    window.addEventListener('popstate', this.navigated, options);
-    window.addEventListener('hashchange', this.navigated, options);
+    window.addEventListener('popstate', this.moved, options);
+    window.addEventListener('hashchange', this.moved, options);
   }
 
   // A Chromium content world can keep DOM listeners after an extension
@@ -159,7 +162,7 @@ export class PageSession {
   private guard(allowHidden = false) {
     requireThat(!this.disposed && this.bridge.valid(), 'disconnected');
     requireThat(!document.hidden || allowHidden, 'inactive');
-    requireThat(location.href === this.href, 'navigation');
+    requireThat(address() === this.href, 'navigation');
     // A page that blocks its own thread also holds up the renewal. Catch up.
     if (this.overlay.expired) this.overlay.renew();
     // Hidden documents may throttle the animation and its renewal differently.
@@ -168,9 +171,12 @@ export class PageSession {
   }
   private navigated = () => {
     this.halt();
-    this.href = location.href;
+    this.href = address();
     this.documentId = uid();
     this.resolver.clearPointer();
+  };
+  private moved = () => {
+    if (address() !== this.href) this.navigated();
   };
   // The page stays until the destination answers. Until then every click on
   // a link would only send the same request again.
@@ -190,7 +196,7 @@ export class PageSession {
     // A long wait may outlive an extension update. No worker heartbeat needed.
     this.watch = setInterval(() => {
       if (!this.live()) return;
-      if (this.href !== location.href) this.navigated();
+      if (address() !== this.href) this.navigated();
       else if (!this.overlay.connected) this.lostIndicator();
       else {
         this.overlay.renew();
@@ -483,7 +489,7 @@ export class PageSession {
     requireThat(!document.hidden, 'inactive');
     this.halt();
     this.locale = action.locale;
-    this.href = location.href;
+    this.href = address();
     if (action.op === 'start' || action.op === 'background') {
       if (action.op === 'background') {
         const point = fixedPoint(action.profile);
@@ -540,7 +546,7 @@ export class PageSession {
 
   run(message: Command): Status {
     requireThat(!this.disposed, 'disconnected');
-    if (location.href !== this.href) this.navigated();
+    this.moved();
     const { id, action, documentId, expires } = message;
     requireThat(documentId === null || documentId === this.documentId, 'navigation');
     if (this.seen.has(id)) return this.status();
