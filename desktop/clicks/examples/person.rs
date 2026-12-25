@@ -89,6 +89,18 @@ fn main() {
                 keys(&order["keys"]);
                 json!(true)
             }
+            // Holds one key, as a finger that stays on it.
+            "hold" => {
+                for _ in 0..number("times") {
+                    key(number("key") as u8, true);
+                    pause(30);
+                }
+                json!(true)
+            }
+            "release" => {
+                key(number("key") as u8, false);
+                json!(true)
+            }
             "work" => json!(work(
                 number("x"),
                 number("y"),

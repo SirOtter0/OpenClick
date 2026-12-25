@@ -16,7 +16,7 @@ use windows::Win32::UI::Accessibility::{
     UIA_LegacyIAccessiblePatternId, UIA_SelectionItemPatternId, UIA_TogglePatternId,
 };
 use windows::Win32::UI::Controls::STATE_SYSTEM_UNAVAILABLE;
-use windows::core::{Error, HRESULT, Result};
+use windows::core::Result;
 
 /// A search that takes longer stops before the run believes that the computer slept.
 pub(crate) const SEARCH: Duration = Duration::from_secs(5);
@@ -90,26 +90,39 @@ impl Control {
         if self.lost {
             return Ok(true);
         }
+        there(self.disabled()).map(|answer| answer.is_none())
+    }
+
+    fn disabled(&self) -> Result<bool> {
         // SAFETY: see above.
-        let enabled = there(unsafe { self.element.CurrentIsEnabled() })?;
-        if enabled.is_none_or(|yes| yes.as_bool()) {
-            return Ok(enabled.is_none());
+        if unsafe { self.element.CurrentIsEnabled() }?.as_bool() {
+            return Ok(false);
         }
         // Windows calls a control disabled that is gone from Firefox or from older Chromium,
         // and every control in a hidden window of the latter. The control itself knows better.
-        let direct = self.actions.iter().find_map(|action| match action {
-            Action::Direct(control, child) => Some(disabled(control, *child)),
+        let own = self.actions.iter().find_map(|action| match action {
+            Action::Direct(control, child) => Some((control, VARIANT::from(*child))),
             _ => None,
         });
-        match direct {
-            Some(answer) => there(answer).map(|answer| answer.is_none()),
-            None => Ok(false),
-        }
+        let Some((control, child)) = own else {
+            return Ok(true);
+        };
+        // SAFETY: see above.
+        let state = unsafe { control.get_accState(&child) }?;
+        Ok(i32::try_from(&state)? & STATE_SYSTEM_UNAVAILABLE.0 as i32 != 0)
     }
 
     pub fn press(&mut self) -> Press {
         for at in 0..self.actions.len() {
-            match self.actions[at].start() {
+            let action = &self.actions[at];
+            // These two do nothing with a disabled control, and say that all went well.
+            let careless = matches!(action, Action::Default(_) | Action::Direct(..));
+            let pressed = match careless.then(|| self.disabled()) {
+                None | Some(Ok(false)) => action.start(),
+                Some(Ok(true)) => continue,
+                Some(Err(error)) => Err(error),
+            };
+            match pressed {
                 Ok(()) => {
                     self.actions[..=at].rotate_right(1);
                     return Press::Done;
@@ -192,23 +205,12 @@ impl Action {
                 Action::Toggle(control) => control.Toggle(),
                 Action::Select(control) => control.Select(),
                 Action::Default(control) => control.DoDefaultAction(),
-                // Nobody else looks whether it is disabled.
-                Action::Direct(control, child) if disabled(control, *child)? => {
-                    Err(Error::from_hresult(HRESULT(UIA_E_ELEMENTNOTENABLED as i32)))
-                }
                 Action::Direct(control, child) => {
                     control.accDoDefaultAction(&VARIANT::from(*child))
                 }
             }
         }
     }
-}
-
-/// What the control says itself, without Windows in between.
-fn disabled(control: &IAccessible, child: i32) -> Result<bool> {
-    // SAFETY: a COM call with our own value, on the thread that made the object.
-    let state = unsafe { control.get_accState(&VARIANT::from(child)) }?;
-    Ok(i32::try_from(&state)? & STATE_SYSTEM_UNAVAILABLE.0 as i32 != 0)
 }
 
 fn actions_of(element: &IUIAutomationElement) -> Vec<Action> {

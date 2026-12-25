@@ -2,19 +2,24 @@
 //! presses it or clicks on it, and tells why it cannot. The engine decides when.
 #![cfg(windows)]
 
+mod choose;
 mod control;
 mod eyes;
+mod overlay;
 mod page;
 mod patience;
 mod point;
 mod window;
 
+pub use choose::Labels;
 use control::{Control, Press, SEARCH};
 use engine::model::{Place, Spot, Target, WindowSpec};
 use engine::rules::{self, Host, Method};
 use engine::run::{Found, Order, Outcome, Wait};
 use engine::runner::{Clock, Hand};
 use eyes::Eyes;
+pub use overlay::Mark;
+use overlay::Overlay;
 use page::{Page, Tab};
 use patience::Patience;
 use std::collections::HashMap;
@@ -97,6 +102,8 @@ pub struct Desk {
     screen: Screen,
     elevated: bool,
     aims: HashMap<String, Aim>,
+    /// What is marked on the screen.
+    overlay: Option<Overlay>,
 }
 
 impl Desk {
@@ -108,24 +115,44 @@ impl Desk {
             screen: Screen::new(),
             elevated: window::elevated(std::process::id()),
             aims: HashMap::new(),
+            overlay: None,
         }
     }
 
     /// What a click at this place of the screen would reach. It waits up to four seconds
     /// for a browser that has never been asked for its controls.
     pub fn at(&mut self, x: i32, y: i32) -> Result<Aim, Refusal> {
-        self.look_at(POINT { x, y }, WAKE.0)
+        let screen = POINT { x, y };
+        let mut aim = self.glance(screen)?;
+        for _ in 1..WAKE.0 {
+            // A browser that has shown its page twice has nothing more to say.
+            let awake = aim.page.is_some();
+            if aim.control.is_some() || !rules::browser(&aim.place.window) {
+                break;
+            }
+            std::thread::sleep(WAKE.1);
+            aim = self.glance(screen)?;
+            if awake && aim.page.is_some() {
+                break;
+            }
+        }
+        if let Some(eyes) = &self.eyes
+            && rules::host(&aim.place.window) == Host::Firefox
+        {
+            (aim.tab, _) = self.patience.ask(ANSWER, || eyes.tab(aim.window));
+        }
+        Ok(aim)
     }
 
-    fn look_at(&mut self, screen: POINT, attempts: u32) -> Result<Aim, Refusal> {
+    /// What can be seen there at once.
+    fn glance(&mut self, screen: POINT) -> Result<Aim, Refusal> {
         let (window, part) = window::at(screen, self.elevated)?;
         let program = window.program().ok_or(Refusal::Administrator)?;
-        let class = window.class();
         let inner = part.deepest(screen);
         let (width, height) = window.size().ok_or(Refusal::Nothing)?;
         let point = window.place_of(screen);
         let spec = WindowSpec {
-            kind: rules::kind_of(&class),
+            kind: rules::kind_of(&window.class()),
             inner: if inner == window {
                 String::new()
             } else {
@@ -135,26 +162,10 @@ impl Desk {
             height,
             dpi: window.dpi(),
         };
-        let host = rules::host(&spec);
-        let browser = host != Host::Other || class.starts_with("Chrome_WidgetWin_");
-        let (mut control, mut page, mut tab) = (None, None, None);
-        if let Some(eyes) = &self.eyes {
-            let mut awake = false;
-            for attempt in 0..attempts {
-                if attempt > 0 {
-                    std::thread::sleep(WAKE.1);
-                }
-                ((control, page), _) = self.patience.ask(ANSWER, || eyes.look(screen, window));
-                // A browser that has shown its page twice has nothing more to say.
-                if !browser || control.is_some() || (awake && page.is_some()) {
-                    break;
-                }
-                awake = page.is_some();
-            }
-            if host == Host::Firefox {
-                (tab, _) = self.patience.ask(ANSWER, || eyes.tab(window));
-            }
-        }
+        let ((control, page), _) = match &self.eyes {
+            Some(eyes) => self.patience.ask(ANSWER, || eyes.look(screen, window)),
+            None => Default::default(),
+        };
         let place = Place {
             program,
             window: spec,
@@ -174,7 +185,7 @@ impl Desk {
             offset: inner.place_of(screen),
             size: inner.size().unwrap_or_default(),
             page,
-            tab,
+            tab: None,
             control,
             asked: None,
         })
