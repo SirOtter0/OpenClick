@@ -967,6 +967,10 @@ dialog form > .row > * {
 footer {
   flex-shrink: 0;
 }
+/* It receives the focus of a control that is no longer available. */
+footer:focus-visible {
+  outline-offset: -3px;
+}
 .run-progress {
   display: flex;
   align-items: center;

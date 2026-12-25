@@ -707,6 +707,20 @@ describe('keyboard position', () => {
     expect(node('#stop').disabled).toBe(true);
     expect(document.activeElement).toBe(node('footer'));
   });
+  it('presses a button once while Enter is held, except to change the speed', async () => {
+    const hold = (selector: string, repeat = true, key = 'Enter') => {
+      const e = new KeyboardEvent('keydown', { key, repeat, bubbles: true, cancelable: true });
+      node(selector).dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    expect(hold('#primary', false)).toBe(false);
+    expect(hold('#primary')).toBe(true);
+    expect(hold('#primary', true, 'Tab')).toBe(false);
+    expect([hold('#plus'), hold('#minus')]).toEqual([false, false]);
+    await click('#profiles');
+    await click('.scroll .primary');
+    expect(hold('dialog button')).toBe(true);
+  });
   it('tells apart controls that share their words', async () => {
     app.edit(() => {
       for (const name of ['Twin', 'import', 'Twin']) app.data.profiles.push(newProfile(name));

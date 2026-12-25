@@ -67,6 +67,11 @@ export class Popup {
     document.addEventListener(
       'keydown',
       (e) => {
+        // A held Enter presses again and again, and one place can start, pause
+        // and resume. Only the speed steps gain from it.
+        const { target } = e;
+        if (e.repeat && e.key === 'Enter' && target instanceof HTMLButtonElement)
+          if (!target.matches('.adjust')) e.preventDefault();
         if (e.key !== 'Escape' || this.box.open) return;
         const live = this.busy || this.acting;
         if (live) e.preventDefault();
