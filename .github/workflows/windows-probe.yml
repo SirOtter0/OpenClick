@@ -36,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        family: [chrome, edge, firefox, electron, classic]
+        family: [diagnose]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -45,4 +45,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
       - run: (Get-FileHash probe/probador.exe).Hash.ToLower()
-      - run: node spikes/windows-probe/check/run.mjs ${{ matrix.family }} probe/probador.exe
+      - run: spikes/windows-probe/check/diagnose.ps1 -Probe (Resolve-Path probe/probador.exe)
