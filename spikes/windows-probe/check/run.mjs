@@ -3,6 +3,7 @@
 import { execSync, spawn } from 'node:child_process';
 import {
   appendFileSync,
+  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -103,7 +104,7 @@ const chromium = (name, program) => () => {
   ]);
 };
 const electron = (name, version) => () => {
-  const folder = join(room, name);
+  const folder = join(room, `${name}-app`);
   mkdirSync(folder);
   writeFileSync(join(folder, 'package.json'), '{ "name": "check", "main": "main.js" }');
   writeFileSync(
@@ -199,20 +200,6 @@ async function open(name, launch) {
   return { name, window, count };
 }
 
-// What Windows wrote about the last program that ended badly.
-function crashed(code) {
-  const query =
-    "Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='Application Error'} " +
-    '-MaxEvents 1 | Format-List Message';
-  let words;
-  try {
-    words = execSync(`powershell.exe -NoProfile -Command "${query}"`, { encoding: 'utf8' });
-  } catch (error) {
-    words = String(error);
-  }
-  throw new Error(`the probe ended with 0x${(code >>> 0).toString(16)} and no result\n${words}`);
-}
-
 let serial = 0;
 async function trial(target, { method, stage, count = 10, every, hold = 30, busy = false }) {
   await desk({ do: 'place', window: target.window, ...BOX });
@@ -235,7 +222,7 @@ async function trial(target, { method, stage, count = 10, every, hold = 30, busy
   const code = await child.ended;
   await wait(500);
   const to = target.count();
-  if (!existsSync(out)) crashed(code);
+  if (!existsSync(out)) throw new Error(`the probe ended with ${code} and no result`);
   const says = JSON.parse(readFileSync(out, 'utf8'));
   const front = await desk({ do: 'front' });
   const added = (key) => (to[key] === undefined ? undefined : to[key] - from[key]);
@@ -326,6 +313,21 @@ async function journey(target) {
   expect(code === 0, `the panel ended with ${code}`);
 }
 
+// A program that runs as administrator takes no clicks from one that does not. Here
+// everything runs as administrator, so a copy of the probe runs with fewer rights instead.
+async function weaker() {
+  const folder = join(room, 'low');
+  const out = join(folder, 'result.json');
+  mkdirSync(folder);
+  copyFileSync(probe, join(folder, 'probador.exe'));
+  execSync(`icacls "${folder}" /setintegritylevel (OI)(CI)L /T`, { stdio: 'ignore' });
+  const args = ['--cli', '--at', AT.x, AT.y, '--method', 'a', '--count', 3, '--every', 100];
+  await start(join(folder, 'probador.exe'), [...args, '--out', out]).ended;
+  const says = existsSync(out) ? readFileSync(out, 'utf8') : 'no result';
+  console.log('weaker', says);
+  expect(says.includes('como administrador'), 'fewer rights: no clear reason');
+}
+
 let failure;
 try {
   console.log('screen', await desk({ do: 'screen' }), 'cursor', await desk({ do: 'cursor' }));
@@ -348,6 +350,12 @@ try {
       ])
         await trial(target, { method: 'a', stage: 'covered', every, count, hold: 5 });
     if (name !== 'electron-13' && name !== 'wpf') await journey(target);
+    if (name === 'winforms') {
+      await weaker();
+      execSync('powershell.exe -NoProfile -Command "(Get-AppxPackage).Name -join \' \'"', {
+        stdio: 'inherit',
+      });
+    }
     await desk({ do: 'close', window: target.window });
     await wait(1000);
   }

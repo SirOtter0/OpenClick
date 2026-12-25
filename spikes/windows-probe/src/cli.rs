@@ -7,8 +7,6 @@ use std::time::Duration;
 use windows::Win32::Foundation::POINT;
 
 pub fn run(args: &[String]) -> i32 {
-    eprintln!("probe: started");
-    crate::words::listen();
     let after = |name: &str, skip: usize| {
         args.iter()
             .position(|arg| arg == name)
@@ -41,11 +39,7 @@ pub fn run(args: &[String]) -> i32 {
         lines.push(("error", quoted(error)));
         failed = true;
     };
-    let engine = Engine::new();
-    eprintln!("probe: ready");
-    let picked = engine.pick(at);
-    eprintln!("probe: picked {}", picked.is_ok());
-    match picked {
+    match Engine::new().pick(at) {
         Err(error) => fail(&mut lines, &error),
         Ok(target) => {
             lines.push(("program", quoted(&target.program)));

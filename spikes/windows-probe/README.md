@@ -15,4 +15,6 @@ It never moves the pointer, asks for no elevation, installs nothing, uses no net
 
 ## Build and check
 
-`build.sh` builds it on Linux; the result does not depend on the folder. `check/run.mjs` measures it on a Windows desktop against pages served by the same computer and small test windows. The workflow `windows-probe.yml` does both.
+`build.ps1` builds it with the Microsoft tools. `check/run.mjs` measures it on a Windows desktop against pages served by the same computer and small test windows. The workflow `windows-probe.yml` does both.
+
+A build on Linux with GNU ld 2.41 starts under Wine but not on Windows: the linker writes base relocations for offsets of thread-local data, so every load at another address breaks the program. Do not use it.
