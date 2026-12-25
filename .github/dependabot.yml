@@ -8,6 +8,12 @@ updates:
     groups:
       development:
         patterns: ['*']
+    # The linter limits the TypeScript version, and the project runs on Node 24. Raise these by hand.
+    ignore:
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     commit-message:
       prefix: build
   - package-ecosystem: github-actions
