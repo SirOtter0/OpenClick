@@ -291,7 +291,8 @@ impl Engine {
             return nothing;
         };
         // Browsers build their accessibility tree only after the first question. Until then
-        // Firefox answers with its own window, which even claims that it can be pressed.
+        // Firefox answers with its own window, which even claims that it can be pressed. Older
+        // Chromium wakes up only when somebody also asks that window and those around it.
         for attempt in 0..8 {
             if attempt > 0 {
                 std::thread::sleep(Duration::from_millis(500));
@@ -302,6 +303,7 @@ impl Engine {
             let Ok(walker) = (unsafe { automation.ControlViewWalker() }) else {
                 continue;
             };
+            let mut inside = true;
             for _ in 0..4 {
                 let kind = unsafe { element.CurrentControlType() }.unwrap_or_default();
                 let whole = [
@@ -309,11 +311,9 @@ impl Engine {
                     UIA_DocumentControlTypeId,
                     UIA_PaneControlTypeId,
                 ];
-                if whole.contains(&kind) {
-                    break;
-                }
+                inside &= !whole.contains(&kind);
                 let routes = routes_of(&element);
-                if !routes.is_empty() {
+                if inside && !routes.is_empty() {
                     let name = unsafe { element.CurrentAutomationId() };
                     return (
                         routes,

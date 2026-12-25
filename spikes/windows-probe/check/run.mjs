@@ -227,7 +227,7 @@ async function open(name, launch) {
 let serial = 0;
 async function trial(
   target,
-  { method, route, stage, button, count = 10, every, hold = 30, busy, note = '', during, moves },
+  { method, route, stage, button, count = 10, every, hold = 30, busy, note = '', during, ...so },
 ) {
   await desk({ do: 'place', window: target.window, ...BOX });
   // The user is somewhere else.
@@ -298,11 +298,11 @@ async function trial(
   const what = `${target.name} ${note} ${method} ${stage} ${route ?? ''}`.trim();
   if (busy)
     expect(saved('notes') === written + text, `${what}: typed text changed: ${saved('notes')}`);
-  else expect(moves || says.pointerMoved !== true, `${what}: the pointer moved`);
+  else expect(so.moves || says.pointerMoved !== true, `${what}: the pointer moved`);
   // A new tab or the lock screen comes to the front by itself.
   if (!during) expect(front.includes('notes'), `${what}: "${front}" is in front`);
   expect(
-    !(row.clicks > row.sent * (button === 'double' ? 2 : 1)),
+    !(row.clicks > row.sent * (button === 'double' ? 2 : 1) + (so.extra ?? 0)),
     `${what}: more clicks than sent`,
   );
   return row;
@@ -334,6 +334,7 @@ async function picture(name, area) {
 
 // The whole way that a person follows in the panel.
 async function journey(target) {
+  let trials = 0;
   await desk({ do: 'place', window: target.window, ...BOX });
   const child = start(probe, []);
   const panel = await until('panel', () => desk({ do: 'find', title: 'Probador de OpenClick' }));
@@ -358,6 +359,7 @@ async function journey(target) {
     }
     await until('question', async () => (await active(2)) || (await active(6)), 30);
     if (await active(6)) break;
+    trials = step;
     await wait(400);
     const now = target.count().clicks;
     console.log(`journey ${target.name}: step ${step} counted ${now - count}`);
@@ -367,6 +369,8 @@ async function journey(target) {
     await press(now - count === 10 ? 2 : now > count ? 3 : 4);
     count = now;
   }
+  // Fewer means that the panel found no control on the first question.
+  expect(trials === 7, `journey: only ${trials} trials`);
   await press(6);
   await wait(300);
   const report = await desk({ do: 'part', window: panel, id: 110 });
@@ -463,10 +467,12 @@ async function again(target) {
         await wait(5000);
         order(name, 'reload');
         await wait(2500);
-        await desk({ do: 'place', window, ...BOX });
+        // Away from its cover.
+        await desk({ do: 'place', window, ...BOX, x: stage === 'covered' ? 500 : BOX.x });
       },
     });
   const text = 'mientras tanto escribo aqui';
+  const spaces = text.split(' ').length - 1;
   const typed = () => pages.get('typing')?.text ?? '';
   // The person writes in the same program: in the page itself, another tab, another window.
   for (const where of ['page', ...(openTab.has(name) ? ['window', 'tab'] : [])]) {
@@ -475,6 +481,8 @@ async function again(target) {
     await trial(target, {
       ...{ method: 'b', stage: 'visible', every: 100, count: 250, note: `typing, ${where}` },
       moves: true,
+      // In the page itself the button takes the keyboard, and every space presses it.
+      extra: where === 'page' ? spaces : 0,
       during: async () => {
         await wait(2000);
         let at = { x: BOX.x + 260, y: BOX.y + BOX.h - 40 };
