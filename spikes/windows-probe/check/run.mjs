@@ -1,5 +1,5 @@
 // Measures the probe on a real Windows desktop:
-// node run.mjs <probador.exe> <family> [base|first|again|more|long|asleep] [covered|minimized|tab|desktop|locked|normal]
+// node run.mjs <probador.exe> <family> [base|first|again|more|long|asleep] [covered|minimized|tab|desktop|locked|normal|normal-tab]
 // Families: chrome, edge, firefox, electron-<version>, classic. Pages come from this computer only.
 import { execSync, spawn } from 'node:child_process';
 import {
@@ -511,8 +511,9 @@ async function again(target) {
 }
 
 // Edge puts tabs to sleep that nobody looks at. Its own policy makes it do so after 30 seconds.
-// The scene "normal" keeps the settings that everybody has and lasts longer.
-if (plan === 'asleep' && scene !== 'normal')
+// The scenes "normal" and "normal-tab" keep the settings that everybody has and last longer.
+const normal = scene.startsWith('normal');
+if (plan === 'asleep' && !normal)
   for (const [key, value] of [
     ['SleepingTabsEnabled', 1],
     ['SleepingTabsTimeout', 30],
@@ -522,16 +523,18 @@ if (plan === 'asleep' && scene !== 'normal')
     );
 async function asleep(target) {
   const { name, window } = target;
+  const tab = scene.endsWith('tab');
   order(name, 'life');
   await trial(target, {
-    ...{ method: 'b', every: 250, count: scene === 'normal' ? 4800 : 1200 },
+    ...{ method: 'b', every: 250, count: normal ? 4800 : 1200 },
     ...{ note: `asleep, ${scene}`, moves: true, listen: true },
     stage:
-      { tab: 'visible', desktop: 'visible', locked: 'covered', normal: 'minimized' }[scene] ??
-      scene,
+      tab || scene === 'desktop'
+        ? 'visible'
+        : ({ locked: 'covered', normal: 'minimized' }[scene] ?? scene),
     during: async (child) => {
       await wait(4000);
-      if (scene === 'tab') openTab.get(name)('other');
+      if (tab) openTab.get(name)('other');
       if (scene === 'desktop') await desk({ do: 'keys', keys: [0x5b, 0x11, 0x44] }); // Win+Ctrl+D
       if (scene === 'locked') execSync('rundll32.exe user32.dll,LockWorkStation');
       let done = false;
@@ -549,7 +552,7 @@ async function asleep(target) {
   if (scene === 'locked') return;
   // What arrives late, once somebody looks again.
   const before = target.count().clicks;
-  if (scene === 'tab')
+  if (tab)
     await desk({ do: 'keys', keys: [0x11, 0x31] }); // Ctrl+1 is the first tab.
   else if (scene === 'desktop')
     await desk({ do: 'keys', keys: [0x5b, 0x11, 0x73] }); // Win+Ctrl+F4

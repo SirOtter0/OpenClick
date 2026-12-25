@@ -65,6 +65,9 @@ jobs:
           - edge asleep desktop
           - edge asleep locked
           - edge asleep normal
+          - edge asleep normal-tab
+          - chrome asleep normal-tab
+          - firefox asleep normal-tab
           - chrome asleep locked
           - firefox asleep locked
           - electron-latest asleep locked
