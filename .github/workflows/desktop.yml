@@ -1,0 +1,63 @@
+# OpenClick for Windows: builds it and lets it click in real programs on real desktops.
+name: Desktop
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths:
+      - 'desktop/**'
+      - '!desktop/**.md'
+      - '.github/workflows/desktop.yml'
+  pull_request:
+    paths:
+      - 'desktop/**'
+      - '!desktop/**.md'
+      - '.github/workflows/desktop.yml'
+permissions:
+  contents: read
+  # To hand the programs from one job to the next.
+  actions: read
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - run: cargo test --locked --package engine
+      - run: cargo build --locked --release --package clicks --examples
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tools
+          path: desktop/target/release/examples/*.exe
+          if-no-files-found: error
+          retention-days: 1
+  clicks:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [chrome, edge, firefox, electron-22, electron-30, electron-45, forms, wpf]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: gh run download $env:GITHUB_RUN_ID --repo $env:GITHUB_REPOSITORY --name tools --dir tools
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+      - run: |
+          Get-Item 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Mozilla Firefox/firefox.exe' |
+            ForEach-Object { '{0} {1}' -f $_.Name, $_.VersionInfo.ProductVersion }
+      - run: node desktop/check/run.mjs ${{ matrix.family }}
+        env:
+          CHECK_TOOLS: tools

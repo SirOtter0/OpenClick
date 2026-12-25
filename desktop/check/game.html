@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>OpenClick check</title>
+    <style>
+      body {
+        margin: 0;
+        background: #20150d;
+      }
+      button {
+        position: absolute;
+        left: 40px;
+        top: 40px;
+        width: 300px;
+        height: 300px;
+        border: 0;
+        border-radius: 50%;
+        font: 700 48px system-ui;
+        background: #5b3a1e;
+        color: #fff;
+      }
+      button:disabled {
+        opacity: 0.4;
+      }
+    </style>
+  </head>
+  <body>
+    <button id="cookie">0</button>
+    <script>
+      // A clicker game for the checks. It tells the server about every click, and the server
+      // can tell it to do what games do: load again, draw the button again, hide it.
+      const key = `count ${location.pathname}`;
+      const count = JSON.parse(sessionStorage.getItem(key) ?? 'null') ?? {
+        clicks: 0,
+        right: 0,
+        middle: 0,
+        double: 0,
+        // Clicks that no mouse made.
+        pressed: 0,
+        x: 0,
+        y: 0,
+      };
+      const cookie = () => document.querySelector('button');
+      const tell = () => {
+        sessionStorage.setItem(key, JSON.stringify(count));
+        const visibility = document.visibilityState;
+        return fetch('count', { method: 'POST', body: JSON.stringify({ ...count, visibility }) });
+      };
+      document.addEventListener('click', (event) => {
+        if (!event.target.closest('button')) return;
+        count.clicks++;
+        if (event.detail === 0) count.pressed++;
+        else [count.x, count.y] = [event.clientX, event.clientY];
+        cookie().textContent = count.clicks;
+        void tell();
+      });
+      const also = (type, name) =>
+        document.addEventListener(type, (event) => {
+          if (type === 'auxclick' && event.button !== 1) return;
+          event.preventDefault();
+          count[name]++;
+          void tell();
+        });
+      also('dblclick', 'double');
+      also('auxclick', 'middle');
+      also('contextmenu', 'right');
+      addEventListener('load', tell);
+      document.addEventListener('visibilitychange', tell);
+
+      const orders = {
+        reload: () => location.reload(),
+        go: () => location.assign('../elsewhere/'),
+        back: () => history.back(),
+        redraw: () => cookie().replaceWith(cookie().cloneNode(true)),
+        // Without an identifier, only its place tells which one it is.
+        nameless: () => {
+          const next = cookie().cloneNode(true);
+          next.removeAttribute('id');
+          cookie().replaceWith(next);
+        },
+        hide: () => {
+          const gone = cookie();
+          gone.remove();
+          setTimeout(() => document.body.prepend(gone), 3000);
+        },
+        disable: () => {
+          cookie().disabled = true;
+          setTimeout(() => (cookie().disabled = false), 1000);
+        },
+        // Many buttons with the same identifier, as games write them by mistake.
+        many: () => {
+          const others = Array.from({ length: 5000 }, (_, n) => {
+            const other = cookie().cloneNode(true);
+            other.style = `left: ${400 + (n % 50) * 4}px; top: ${400 + n / 50}px; width: 3px; height: 1px`;
+            return other;
+          });
+          document.body.append(...others);
+        },
+        few: () => {
+          for (const other of [...document.querySelectorAll('button')].slice(1)) other.remove();
+        },
+      };
+      new EventSource('orders').onmessage = ({ data }) => orders[data]();
+    </script>
+  </body>
+</html>

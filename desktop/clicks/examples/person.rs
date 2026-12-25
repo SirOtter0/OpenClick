@@ -1,0 +1,312 @@
+//! For the checks: what a person does at the computer, and what they see. One JSON order in
+//! each line, and one answer. Nothing of this is in the program.
+use serde_json::{Value, json};
+use std::io::{BufRead, Write, stdin, stdout};
+use std::thread::sleep;
+use std::time::{Duration, Instant};
+use windows::Win32::Devices::Display::{
+    DISPLAYCONFIG_DEVICE_INFO_HEADER, DISPLAYCONFIG_DEVICE_INFO_TYPE, DisplayConfigGetDeviceInfo,
+    DisplayConfigSetDeviceInfo, GetDisplayConfigBufferSizes, QDC_ONLY_ACTIVE_PATHS,
+    QueryDisplayConfig,
+};
+use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM, POINT, RECT, WPARAM};
+use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
+use windows::Win32::System::Threading::{OpenProcess, PROCESS_SUSPEND_RESUME};
+use windows::Win32::UI::HiDpi::{
+    DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, GetDpiForWindow, SetProcessDpiAwarenessContext,
+};
+use windows::Win32::UI::Input::KeyboardAndMouse::{
+    KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, keybd_event,
+    mouse_event,
+};
+use windows::Win32::UI::WindowsAndMessaging::{
+    EnumWindows, GA_ROOT, GetAncestor, GetClassNameW, GetCursorPos, GetForegroundWindow,
+    GetWindowRect, GetWindowThreadProcessId, HWND_BROADCAST, HWND_TOP, InternalGetWindowText,
+    IsIconic, IsWindowVisible, PostMessageW, SC_MONITORPOWER, SW_SHOWMINNOACTIVE,
+    SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_SHOWWINDOW, SendNotifyMessageW, SetCursorPos,
+    SetWindowPos, ShowWindowAsync, WM_CLOSE, WM_SYSCOMMAND,
+};
+use windows::core::{BOOL, link};
+
+link!("ntdll.dll" "system" fn NtSuspendProcess(process: HANDLE) -> i32);
+link!("ntdll.dll" "system" fn NtResumeProcess(process: HANDLE) -> i32);
+link!("user32.dll" "system" fn LockWorkStation() -> BOOL);
+
+fn pause(ms: u64) {
+    sleep(Duration::from_millis(ms));
+}
+
+fn main() {
+    // SAFETY: in this whole file, calls with our own values and handles that Windows checks.
+    let _ = unsafe { SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
+    let mut out = stdout().lock();
+    for line in stdin().lock().lines() {
+        let order: Value = serde_json::from_str(&line.unwrap()).unwrap();
+        let number = |name: &str| order[name].as_i64().unwrap_or_default() as i32;
+        let window = HWND(order["window"].as_i64().unwrap_or_default() as *mut _);
+        let answer = match order["do"].as_str().unwrap_or_default() {
+            "windows" => windows(),
+            "place" => {
+                // SAFETY: see above.
+                let placed = unsafe {
+                    let _ = ShowWindowAsync(window, SW_SHOWNOACTIVATE);
+                    pause(100);
+                    SetWindowPos(
+                        window,
+                        Some(HWND_TOP),
+                        number("x"),
+                        number("y"),
+                        number("w"),
+                        number("h"),
+                        SWP_NOACTIVATE | SWP_SHOWWINDOW,
+                    )
+                };
+                pause(100);
+                json!(placed.is_ok())
+            }
+            "minimize" => {
+                // SAFETY: see above.
+                json!(unsafe { ShowWindowAsync(window, SW_SHOWMINNOACTIVE) }.as_bool())
+            }
+            "close" => {
+                // SAFETY: see above.
+                let sent = unsafe { PostMessageW(Some(window), WM_CLOSE, WPARAM(0), LPARAM(0)) };
+                json!(sent.is_ok())
+            }
+            "state" => state(window),
+            // SAFETY: see above.
+            "front" => json!(unsafe { GetAncestor(GetForegroundWindow(), GA_ROOT) }.0 as i64),
+            "pointer" => json!(pointer()),
+            "move" => {
+                // SAFETY: see above.
+                json!(unsafe { SetCursorPos(number("x"), number("y")) }.is_ok())
+            }
+            "click" => {
+                click(number("x"), number("y"));
+                json!(true)
+            }
+            "keys" => {
+                keys(&order["keys"]);
+                json!(true)
+            }
+            "work" => json!(work(
+                number("x"),
+                number("y"),
+                order["text"].as_str().unwrap_or_default(),
+                number("ms") as u64,
+            )),
+            // SAFETY: see above.
+            "lock" => json!(unsafe { LockWorkStation() }.as_bool()),
+            "screen" => {
+                screen(order["on"].as_bool().unwrap_or(true));
+                json!(true)
+            }
+            "scale" => json!(scale(number("percent"))),
+            "suspend" => json!(suspend(number("process") as u32, number("ms") as u64)),
+            other => json!({ "error": format!("unknown order {other}") }),
+        };
+        writeln!(out, "{answer}").unwrap();
+        out.flush().unwrap();
+    }
+}
+
+fn windows() -> Value {
+    extern "system" fn each(window: HWND, list: LPARAM) -> BOOL {
+        // SAFETY: the list outlives the call that brings us here.
+        let list = unsafe { &mut *(list.0 as *mut Vec<Value>) };
+        let (mut title, mut class) = ([0; 256], [0; 256]);
+        let mut area = RECT::default();
+        let mut process = 0;
+        // SAFETY: see `main`.
+        unsafe {
+            if !IsWindowVisible(window).as_bool() {
+                return BOOL(1);
+            }
+            let title = {
+                let length = InternalGetWindowText(window, &mut title);
+                String::from_utf16_lossy(&title[..length.max(0) as usize])
+            };
+            let class = {
+                let length = GetClassNameW(window, &mut class);
+                String::from_utf16_lossy(&class[..length.max(0) as usize])
+            };
+            let _ = GetWindowRect(window, &mut area);
+            GetWindowThreadProcessId(window, Some(&mut process));
+            list.push(json!({
+                "window": window.0 as i64,
+                "title": title,
+                "class": class,
+                "process": process,
+                "area": [area.left, area.top, area.right, area.bottom],
+                "minimized": IsIconic(window).as_bool(),
+            }));
+        }
+        BOOL(1)
+    }
+    let mut list: Vec<Value> = Vec::new();
+    // SAFETY: see above. The list lives until the call is over.
+    let _ = unsafe { EnumWindows(Some(each), LPARAM((&raw mut list) as isize)) };
+    json!(list)
+}
+
+fn state(window: HWND) -> Value {
+    let mut cloaked = 0u32;
+    // SAFETY: see `main`.
+    unsafe {
+        let _ = DwmGetWindowAttribute(window, DWMWA_CLOAKED, (&raw mut cloaked).cast(), 4);
+        json!({
+            "minimized": IsIconic(window).as_bool(),
+            "cloaked": cloaked != 0,
+            "dpi": GetDpiForWindow(window),
+            "front": GetAncestor(GetForegroundWindow(), GA_ROOT) == window,
+        })
+    }
+}
+
+fn pointer() -> [i32; 2] {
+    let mut point = POINT::default();
+    // SAFETY: see `main`.
+    let _ = unsafe { GetCursorPos(&mut point) };
+    [point.x, point.y]
+}
+
+fn click(x: i32, y: i32) {
+    // SAFETY: see `main`.
+    unsafe {
+        let _ = SetCursorPos(x, y);
+        pause(60);
+        mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0);
+        pause(40);
+        mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, 0);
+    }
+    pause(150);
+}
+
+fn key(code: u8, down: bool) {
+    let how = if down {
+        KEYBD_EVENT_FLAGS(0)
+    } else {
+        KEYEVENTF_KEYUP
+    };
+    // SAFETY: see `main`.
+    unsafe { keybd_event(code, 0, how, 0) };
+}
+
+/// Holds all of them and lets them go in the other order.
+fn keys(list: &Value) {
+    let list: Vec<u8> = list
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|code| code.as_u64().map(|code| code as u8))
+        .collect();
+    for code in &list {
+        key(*code, true);
+        pause(30);
+    }
+    for code in list.iter().rev() {
+        key(*code, false);
+        pause(30);
+    }
+}
+
+/// Writes and moves the pointer around this place for a while. Says how often somebody else
+/// had moved the pointer.
+fn work(x: i32, y: i32, text: &str, ms: u64) -> u32 {
+    let from = Instant::now();
+    let gap = ms / (text.len() as u64).max(1);
+    let mut strays = 0;
+    for (step, letter) in text.bytes().enumerate() {
+        key(letter.to_ascii_uppercase(), true);
+        pause(10);
+        key(letter.to_ascii_uppercase(), false);
+        let step = step as i32;
+        let place = [x + step * 17 % 160, y + step * 11 % 90];
+        // SAFETY: see `main`.
+        let _ = unsafe { SetCursorPos(place[0], place[1]) };
+        let due = Duration::from_millis(gap * (step as u64 + 1));
+        sleep(due.saturating_sub(from.elapsed()));
+        strays += u32::from(pointer() != place);
+    }
+    strays
+}
+
+fn screen(on: bool) {
+    let state = LPARAM(if on { -1 } else { 2 });
+    // SAFETY: see `main`.
+    unsafe {
+        let order = WPARAM(SC_MONITORPOWER as usize);
+        let _ = SendNotifyMessageW(HWND_BROADCAST, WM_SYSCOMMAND, order, state);
+        if on {
+            // The mouse wakes it for certain.
+            let [x, y] = pointer();
+            let _ = SetCursorPos(x + 1, y);
+            mouse_event(Default::default(), 0, 0, 0, 0);
+            let _ = SetCursorPos(x, y);
+        }
+    }
+}
+
+#[repr(C)]
+struct Scale {
+    header: DISPLAYCONFIG_DEVICE_INFO_HEADER,
+    values: [i32; 3],
+}
+
+/// Changes the scaling of the first screen as the settings of Windows do. Microsoft does not
+/// document it.
+fn scale(percent: i32) -> Value {
+    const STEPS: [i32; 12] = [100, 125, 150, 175, 200, 225, 250, 300, 350, 400, 450, 500];
+    // SAFETY: see `main`. The sizes are those of the values.
+    unsafe {
+        let (mut paths, mut modes) = (0, 0);
+        let _ = GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, &mut paths, &mut modes);
+        let mut path = vec![Default::default(); paths as usize];
+        let mut mode = vec![Default::default(); modes as usize];
+        let _ = QueryDisplayConfig(
+            QDC_ONLY_ACTIVE_PATHS,
+            &mut paths,
+            path.as_mut_ptr(),
+            &mut modes,
+            mode.as_mut_ptr(),
+            None,
+        );
+        let Some(first) = path.first() else {
+            return json!({ "error": "no screen" });
+        };
+        let mut scale = Scale {
+            header: DISPLAYCONFIG_DEVICE_INFO_HEADER {
+                r#type: DISPLAYCONFIG_DEVICE_INFO_TYPE(-3),
+                size: size_of::<Scale>() as u32,
+                adapterId: first.sourceInfo.adapterId,
+                id: first.sourceInfo.id,
+            },
+            values: [0; 3],
+        };
+        DisplayConfigGetDeviceInfo(&mut scale.header);
+        let [least, _, most] = scale.values;
+        let wanted = STEPS.iter().position(|step| *step == percent).unwrap_or(0) as i32 + least;
+        if wanted > most {
+            return json!({ "error": format!("at most {most} steps up") });
+        }
+        scale.values = [wanted, 0, 0];
+        scale.header.r#type = DISPLAYCONFIG_DEVICE_INFO_TYPE(-4);
+        scale.header.size = size_of::<DISPLAYCONFIG_DEVICE_INFO_HEADER>() as u32 + 4;
+        json!(DisplayConfigSetDeviceInfo(&scale.header) == 0)
+    }
+}
+
+/// Stops a whole program for a while, as if it hung or the computer slept.
+fn suspend(process: u32, ms: u64) -> bool {
+    // SAFETY: see `main`.
+    unsafe {
+        let Ok(handle) = OpenProcess(PROCESS_SUSPEND_RESUME, false, process) else {
+            return false;
+        };
+        let stopped = NtSuspendProcess(handle) == 0;
+        pause(ms);
+        let resumed = NtResumeProcess(handle) == 0;
+        let _ = CloseHandle(handle);
+        stopped && resumed
+    }
+}

@@ -1,0 +1,516 @@
+// Clicks on real programs on a real Windows desktop, with the hand of OpenClick.
+// CHECK_TOOLS=<folder of the examples> node run.mjs <family>
+import assert from 'node:assert/strict';
+import { finish, hand, open, openDesk, page, person, until, wait, windows } from './stage.mjs';
+
+const family = process.argv[2];
+/** What draws the window decides when a click on a point arrives. */
+const host = { firefox: 'firefox', forms: 'other', wpf: 'other' }[family] ?? 'page';
+const tabs = ['chrome', 'edge', 'firefox'].includes(family);
+/** Edge puts pages to sleep that nobody can see. */
+const sleepy = family === 'edge';
+
+const BOX = { x: 40, y: 40, w: 800, h: 700 };
+const NOTES = { x: 900, y: 40, w: 800, h: 560 };
+/** On the button of every program, with any scaling. */
+const AT = { x: 238, y: 330 };
+const TARGET = '000000000000000000000002';
+const KEYS = { ctrl: 0x11, win: 0x5b, d: 0x44, f4: 0x73, one: 0x31, w: 0x57 };
+
+const desk = await openDesk();
+const target = await open(family);
+const elsewhere = page('elsewhere');
+let broken = 0;
+
+async function scene(name, body) {
+  const from = Date.now();
+  try {
+    await body();
+    console.log(`ok      ${name} (${Date.now() - from} ms)`);
+  } catch (error) {
+    broken++;
+    console.log(`BROKEN  ${name}: ${error.message.replaceAll('\n', ' ')}`);
+    console.log(`        ${JSON.stringify(await hand('status'))}`);
+    console.log(`        page ${JSON.stringify(target.count())}`);
+    await hand('stop');
+  }
+}
+
+/** Everything in its place, the notes in front and the pointer in them. */
+async function tidy() {
+  await person('place', { window: desk.cover, x: 900, y: 640, w: 400, h: 200 });
+  await person('place', { window: target.window, ...BOX });
+  await person('place', { window: desk.notes, ...NOTES });
+  await person('click', { x: NOTES.x + 300, y: NOTES.y + 200 });
+}
+const cover = (box) => person('place', { window: desk.cover, ...box });
+const ALL = { x: 20, y: 20, w: 860, h: 760 };
+/** Leaves the point in sight where that matters, and covers it where it does not. */
+const PART =
+  host === 'other' ? { x: 500, y: 20, w: 380, h: 760 } : { x: 20, y: 20, w: 320, h: 760 };
+
+async function bind(way, button = 'left') {
+  const { place, refused, error, took } = await hand('bind', { id: TARGET, ...AT });
+  assert.ok(place, `not found: ${refused ?? error}`);
+  return { place, way, button, took };
+}
+
+/** One run. The counters are those since it started. */
+async function start({ place, way, button }, { count = 20, every = 50 } = {}) {
+  const before = { ...target.count() };
+  const pointer = await person('pointer');
+  const profile = {
+    ...{ id: '000000000000000000000001', name: 'Check', mode: 'click', unit: 'ms', delayMs: 0 },
+    ...{ intervalMs: every, button, limit: { kind: 'count', value: count } },
+    targets: [{ id: TARGET, place, way, button: null, intervalMs: null }],
+    sequence: { steps: [], loops: 1 },
+  };
+  const { error } = await hand('start', { profile });
+  assert.equal(error, undefined);
+  const since = (name) => target.count()[name] - before[name];
+  const status = async () => (await hand('status')).status;
+  const reach = async (phase, why, seconds) => {
+    let last;
+    const there = async () => {
+      last = await status();
+      return last.phase === phase && last.why === why && last;
+    };
+    try {
+      return await until('', there, seconds);
+    } catch {
+      throw new Error(`${phase} ${why} did not come: ${last.phase} ${last.why}`);
+    }
+  };
+  return {
+    since,
+    status,
+    reach,
+    /** Nothing arrives while it waits. */
+    async waits(why) {
+      await reach('waiting', why);
+      await wait(700);
+      assert.deepEqual([(await status()).why, since('clicks')], [why, 0]);
+    },
+    /** It ends by itself, and the program has counted what was sent. */
+    async ends({ clicks = count, sent = count, name = 'clicks', stay = true } = {}) {
+      const { stats } = await reach('ended', 'limit', (count * every) / 1000 + 15);
+      assert.equal(stats.actions, sent, 'clicks sent');
+      const wanted = Array.isArray(clicks) ? clicks : [clicks, clicks];
+      await until('', () => since(name) >= wanted[0], 3).catch(() => {});
+      await wait(300);
+      const [least, most] = wanted;
+      assert.ok(since(name) >= least && since(name) <= most, `${since(name)} of ${clicks} counted`);
+      if (stay) assert.deepEqual(await person('pointer'), pointer, 'the pointer moved');
+      assert.equal((await person('state', { window: target.window })).front, false, 'in front');
+      return stats;
+    },
+  };
+}
+
+/** Where the program thinks that the mouse has clicked, with a real mouse. */
+async function byHand() {
+  const { clicks } = target.count();
+  await person('click', AT);
+  await until('a click by hand', () => target.count().clicks === clicks + 1, 3);
+  const { x, y } = target.count();
+  await person('click', { x: NOTES.x + 300, y: NOTES.y + 200 });
+  return [x, y];
+}
+
+const otherTab = async () => {
+  target.tab('elsewhere');
+  await until('the other tab', () => elsewhere.count().visibility === 'visible');
+  await wait(1000);
+  await person('click', { x: NOTES.x + 300, y: NOTES.y + 200 });
+};
+const closeOtherTab = async () => {
+  await person('click', { x: BOX.x + 600, y: BOX.y + 500 });
+  await person('keys', { keys: [KEYS.ctrl, KEYS.w] });
+  await until('the first tab', () => target.count().visibility === 'visible');
+  await person('click', { x: NOTES.x + 300, y: NOTES.y + 200 });
+};
+
+async function points() {
+  const point = () => bind('point');
+  await scene('a point in sight', async () => {
+    const place = await byHand();
+    const run = await start(await point());
+    // WPF does not listen to these messages.
+    await run.ends({ clicks: family === 'wpf' ? 0 : 20 });
+    if (family === 'wpf') return;
+    const { x, y } = target.count();
+    assert.ok(Math.abs(x - place[0]) <= 1 && Math.abs(y - place[1]) <= 1, `${x},${y} not ${place}`);
+  });
+  if (family === 'wpf') return;
+  await scene('a point in a window that is partly covered', async () => {
+    const bound = await point();
+    await cover(PART);
+    await (await start(bound)).ends();
+  });
+  await tidy();
+  await scene('a point in a covered window', async () => {
+    const bound = await point();
+    await cover(ALL);
+    const run = await start(bound);
+    if (host !== 'firefox') {
+      await run.waits('sight');
+      await tidy();
+    }
+    await run.ends({ stay: host === 'firefox' });
+  });
+  await tidy();
+  await scene('a point in a minimized window', async () => {
+    const bound = await point();
+    await person('minimize', { window: target.window });
+    const run = await start(bound);
+    if (host !== 'firefox') {
+      await run.waits('sight');
+      await tidy();
+    }
+    await run.ends({ stay: host === 'firefox' });
+  });
+  await tidy();
+  await scene('a point on another desktop', async () => {
+    const bound = await point();
+    await person('keys', { keys: [KEYS.win, KEYS.ctrl, KEYS.d] });
+    await wait(1500);
+    const run = await start(bound);
+    if (host !== 'firefox') await run.waits('sight');
+    await person('keys', { keys: [KEYS.win, KEYS.ctrl, KEYS.f4] });
+    await wait(1000);
+    await run.ends();
+  });
+  await tidy();
+  if (tabs) {
+    await scene('a point behind another tab', async () => {
+      const bound = await point();
+      await otherTab();
+      const others = elsewhere.count().clicks;
+      const run = await start(bound);
+      await run.waits('sight');
+      await closeOtherTab();
+      await run.ends({ stay: false });
+      assert.equal(elsewhere.count().clicks, others, 'clicks in the other tab');
+    });
+    await tidy();
+  }
+  await scene('a point with the screen off', async () => {
+    const bound = await point();
+    await person('screen', { on: false });
+    await wait(2000);
+    const run = await start(bound);
+    if (host === 'page') await run.waits('sight');
+    else await run.ends();
+    await person('screen', { on: true });
+    await run.ends({ stay: false });
+  });
+  await tidy();
+  if (host !== 'other') {
+    await scene('a point in a page that goes elsewhere', async () => {
+      const bound = await point();
+      target.order('go');
+      await until('the other page', () => elsewhere.count().visibility === 'visible');
+      await wait(700);
+      const others = elsewhere.count().clicks;
+      const run = await start(bound);
+      await run.waits('gone');
+      assert.equal(elsewhere.count().clicks, others, 'clicks in the other page');
+      elsewhere.order('back');
+      await run.ends();
+    });
+    await scene('a point in a page that loads again', async () => {
+      const run = await start(await point(), { count: 40 });
+      await until('', () => run.since('clicks') >= 5);
+      target.order('reload');
+      // What is sent while it loads can get lost.
+      await run.ends({ clicks: [30, 40] });
+    });
+  }
+  await scene('a point in a window that moves', async () => {
+    const run = await start(await point());
+    await until('', () => run.since('clicks') >= 5);
+    await person('place', { window: target.window, ...BOX, x: BOX.x + 40, y: BOX.y + 30 });
+    await run.ends();
+  });
+  await tidy();
+  await scene('a point in a window with another size', async () => {
+    const run = await start(await point());
+    await until('', () => run.since('clicks') >= 5);
+    await person('place', { window: target.window, ...BOX, w: 700, h: 600 });
+    await run.reach('paused', 'resized');
+    await point();
+    await hand('resume');
+    await run.ends();
+  });
+  await tidy();
+  await scene('a point with 125 %', async () => {
+    const run = await start(await point(), { count: 60 });
+    await until('', () => run.since('clicks') >= 5);
+    assert.equal(await person('scale', { percent: 125 }), true);
+    await run.reach('paused', 'resized');
+    await wait(1500);
+    await tidy();
+    await wait(500);
+    const place = await byHand();
+    await point();
+    await hand('resume');
+    await run.ends({ clicks: 61, stay: false });
+    const { x, y } = target.count();
+    assert.ok(Math.abs(x - place[0]) <= 1 && Math.abs(y - place[1]) <= 1, `${x},${y} not ${place}`);
+  });
+  await person('scale', { percent: 100 });
+  await wait(1500);
+  await tidy();
+  await scene('right clicks', async () => {
+    await (await start(await bind('auto', 'right'), { count: 10 })).ends({ name: 'right' });
+  });
+  await scene('middle clicks', async () => {
+    await (await start(await bind('auto', 'middle'), { count: 10 })).ends({ name: 'middle' });
+  });
+  await scene('double clicks', async () => {
+    const run = await start(await bind('auto', 'double'), { count: 3, every: 700 });
+    await run.ends({ name: 'double' });
+  });
+  await scene('a point, a hundred times a second', async () => {
+    const run = await start(await point(), { count: 300, every: 10 });
+    const stats = await run.ends();
+    console.log(`        ${stats.effectiveCps.toFixed(1)} per second`);
+  });
+  await scene('a point in a program that hangs', async () => {
+    const run = await start(await point());
+    await until('', () => run.since('clicks') >= 5);
+    const over = person('suspend', { process: target.process, ms: 5000 });
+    await run.reach('waiting', 'silent');
+    assert.equal(await over, true);
+    await run.ends();
+  });
+}
+
+/** The person writes in the notes meanwhile. Nothing of it may get lost. */
+async function writing(body) {
+  const before = desk.text();
+  const text = 'thequickbrownfoxjumps';
+  const place = { x: NOTES.x + 100, y: NOTES.y + 100 };
+  const work = person('work', { ...place, text, ms: 900 });
+  await body();
+  assert.equal(await work, 0, 'somebody else moved the pointer');
+  await until('', () => desk.text() === before + text, 3).catch(() => {});
+  assert.equal(desk.text(), before + text);
+}
+
+const reload = async () => {
+  target.order('reload');
+  await wait(1500);
+};
+
+async function presses() {
+  const button = () => bind('auto');
+  const ends = (run) => writing(() => run.ends({ stay: false }));
+  /** In Edge it waits until somebody can see the page again. */
+  const out = async (bound, back) => {
+    const run = await start(bound);
+    if (sleepy) {
+      await run.waits('edge');
+      await back();
+      await run.ends({ stay: false });
+    } else {
+      await run.ends();
+      await back();
+    }
+  };
+  await scene('a button in sight', async () => ends(await start(await button())));
+  await scene('a button in a window that is partly covered', async () => {
+    const bound = await button();
+    await cover({ x: 20, y: 20, w: 320, h: 760 });
+    await ends(await start(bound));
+  });
+  await tidy();
+  await scene('a button in a covered window', async () => {
+    const bound = await button();
+    await cover(ALL);
+    await wait(500);
+    await ends(await start(bound));
+  });
+  await tidy();
+  await scene('a button in a minimized window', async () => {
+    const bound = await button();
+    await person('minimize', { window: target.window });
+    await wait(500);
+    await out(bound, tidy);
+  });
+  await tidy();
+  await scene('a button on another desktop', async () => {
+    const bound = await button();
+    await person('keys', { keys: [KEYS.win, KEYS.ctrl, KEYS.d] });
+    await wait(1500);
+    await out(bound, async () => {
+      await person('keys', { keys: [KEYS.win, KEYS.ctrl, KEYS.f4] });
+      await wait(1000);
+    });
+  });
+  await tidy();
+  if (tabs) {
+    await scene('a button behind another tab', async () => {
+      const bound = await button();
+      await otherTab();
+      const others = elsewhere.count().clicks;
+      await out(bound, closeOtherTab);
+      assert.equal(elsewhere.count().clicks, others, 'clicks in the other tab');
+    });
+    await tidy();
+  }
+  await scene('a button with the screen off', async () => {
+    const bound = await button();
+    await person('screen', { on: false });
+    await wait(2000);
+    await out(bound, () => person('screen', { on: true }));
+  });
+  await person('screen', { on: true });
+  await tidy();
+  await scene('a button, a hundred times a second', async () => {
+    const run = await start(await button(), { count: 300, every: 10 });
+    const stats = await run.ends();
+    console.log(`        ${stats.effectiveCps.toFixed(1)} per second`);
+  });
+  await scene('a button in a program that hangs', async () => {
+    const run = await start(await button());
+    await until('', () => run.since('clicks') >= 5);
+    const over = person('suspend', { process: target.process, ms: 5000 });
+    await run.reach('waiting', 'silent');
+    assert.equal(await over, true);
+    // Nobody knows whether the program took the one that was under way.
+    await run.ends({ clicks: [20, 21] });
+  });
+  if (host === 'other') return;
+  await scene('a page that draws its button again', async () => {
+    const run = await start(await button());
+    for (let time = 1; time <= 3; time++) {
+      await until('', () => run.since('clicks') >= time * 4);
+      target.order('redraw');
+    }
+    await run.ends({ clicks: [18, 20] });
+  });
+  await scene('a page that hides its button', async () => {
+    const run = await start(await button());
+    await until('', () => run.since('clicks') >= 5);
+    target.order('hide');
+    await run.reach('waiting', 'gone');
+    await run.ends();
+  });
+  await scene('a page that disables its button', async () => {
+    const run = await start(await button(), { count: 40 });
+    await until('', () => run.since('clicks') >= 5);
+    target.order('disable');
+    await run.ends();
+  });
+  await scene('a button among many with the same name', async () => {
+    const bound = await button();
+    target.order('many');
+    await wait(3000);
+    const run = await start(bound);
+    await until('', () => run.since('clicks') >= 5);
+    const from = Date.now();
+    target.order('redraw');
+    await run.ends({ clicks: [18, 20] });
+    console.log(`        found again and finished in ${Date.now() - from} ms`);
+  });
+  await reload();
+  await scene('a button without a name', async () => {
+    target.order('nameless');
+    await wait(500);
+    const run = await start(await button());
+    await until('', () => run.since('clicks') >= 5);
+    target.order('redraw');
+    await run.ends({ clicks: [18, 20] });
+  });
+  await reload();
+  await scene('a button in a page that loads again', async () => {
+    const run = await start(await button(), { count: 40 });
+    await until('', () => run.since('clicks') >= 5);
+    target.order('reload');
+    await run.ends({ clicks: [38, 40] });
+  });
+  await scene('a button in a page that goes elsewhere', async () => {
+    const run = await start(await button());
+    await until('', () => run.since('clicks') >= 5);
+    target.order('go');
+    await run.reach('waiting', 'gone');
+    const others = elsewhere.count().clicks;
+    await wait(1000);
+    assert.equal(elsewhere.count().clicks, others, 'clicks in the other page');
+    elsewhere.order('back');
+    await run.ends({ clicks: [18, 20] });
+  });
+}
+
+async function general() {
+  if (family !== 'forms') return;
+  await scene('a button that opens a question', async () => {
+    const at = { x: AT.x + 300, y: AT.y - 200 };
+    const { place } = await hand('bind', { id: TARGET, ...at });
+    assert.equal(place?.control?.id, 'ask');
+    const run = await start({ place, way: 'auto', button: 'left' }, { count: 2, every: 100 });
+    await until('the question', () => run.since('clicks') === 1);
+    await wait(4000);
+    assert.equal(run.since('clicks'), 1);
+    for (const [clicks, end] of [
+      [2, 'the second question'],
+      [2, 'no more'],
+    ]) {
+      const question = await until(end, async () =>
+        (await windows()).find((one) => one.title.endsWith('question')),
+      );
+      await person('close', { window: question.window });
+      await until(end, () => run.since('clicks') === clicks, 10);
+    }
+  });
+  await scene('the computer slept', async () => {
+    const run = await start(await bind('auto'), { count: 400 });
+    await wait(500);
+    assert.equal(await person('suspend', { process: hand.process, ms: 12_000 }), true);
+    await run.reach('paused', 'slept');
+    const { heard } = await hand('status');
+    assert.deepEqual(heard, ['Paused(Slept)']);
+    await hand('stop');
+  });
+}
+
+async function last() {
+  await person('lock');
+  await wait(3000);
+  await scene('a point with the computer locked', async () => {
+    const run = await start({ ...locked, way: 'point' });
+    if (host === 'firefox') return run.ends();
+    await run.waits('sight');
+    await hand('stop');
+  });
+  await scene('a button with the computer locked', async () => {
+    const run = await start(locked);
+    if (!sleepy) return run.ends();
+    await run.waits('edge');
+    await hand('stop');
+  });
+  await scene('the program is closed', async () => {
+    const run = await start(locked, { count: 400 });
+    await wait(500);
+    await person('close', { window: target.window });
+    await run.reach('ended', 'closed');
+  });
+}
+
+await tidy();
+await wait(1000);
+await scene('the target is found', async () => {
+  const { place, took } = await bind('auto');
+  console.log(`        ${JSON.stringify(place)} in ${took} ms`);
+});
+await points();
+await tidy();
+await presses();
+await general();
+await tidy();
+const locked = await bind('auto');
+await last();
+if (broken) console.log((await windows()).map((one) => JSON.stringify(one)).join('\n'));
+console.log(broken ? `${broken} BROKEN` : 'every scene passed');
+finish(broken ? 1 : 0);
