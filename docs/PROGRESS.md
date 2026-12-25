@@ -221,3 +221,13 @@ The owner accepted the two proposals that remained: two workflow actions, and Pl
 The owner approved what the security policy and the code of conduct say on their behalf, made the repository public and turned on private vulnerability reporting.
 
 Checked afterwards from outside, without an account: the introduction and its images, the policies and the project links open, and GitHub accepts both issue forms. The network of the test environment blocks the workflow pages and the report form. The GitHub API confirms that those runs exist and that the form is active. No package has been published.
+
+## December 25 · Desktop version: throwaway probe
+
+The owner asked for a Windows program that keeps clicking in one application, also in games such as Cookie Clicker, while the person works in another. No part of that program has been built. A [throwaway probe](../spikes/windows-probe/README.md) first answers whether background clicks work at all. It lives on a branch and changes nothing in the extension.
+
+The first build, made on Linux, ended at once on real Windows although it ran under Wine. The linker had written wrong relocations, so the probe is now built with the Microsoft tools. The second measurement found two faults of the probe: it took the keyboard from the person, and its cover did not hide browsers like a normal window does. Both were corrected and measured again.
+
+Pressing the control through accessibility was counted in every program and situation of the test. Mouse messages failed in covered Chromium windows. The README of the probe has the table and what was not measured.
+
+Waiting for the owner: the result of the probe with the real game on their computer. The written design comes after that and needs their approval.
