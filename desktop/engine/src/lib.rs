@@ -4,6 +4,7 @@
 
 pub mod model;
 pub mod program;
+pub mod rules;
 pub mod run;
 pub mod runner;
 pub mod store;
