@@ -14,9 +14,9 @@ This checklist covers the desktop packages. The [verification record](TEST_REPOR
 
 ### Owner steps for a public repository
 
-These are settings of the account and the repository. None of them is part of this revision.
+These are decisions and settings of the owner. The open ones are not part of this revision.
 
-- [ ] Merge the reviewed branch into `main` and check that the Verify workflow passes there.
+- [x] Merge the reviewed branch into `main` and check that the Verify workflow passes there.
 - [ ] Change the visibility under **Settings → General → Danger Zone**. The whole history, the issues and the old workflow logs become visible with it.
 - [ ] Turn on **Private vulnerability reporting**, **Dependabot alerts**, **Secret scanning** and **Push protection** in the security section of **Settings**. The [security policy](../SECURITY.md) points to the first one.
 - [ ] Protect `main` with a ruleset: no force pushes, no deletion, and Verify must pass. Allow other contributors to run workflows only after approval.

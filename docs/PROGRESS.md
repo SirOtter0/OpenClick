@@ -209,3 +209,9 @@ Kept the packages of `b286654` fixed for the whole round. All 24 installed group
 Two of the nine companion checks failed at first, both because of the test. A notice about a managed browser moved the switch in the Chromium extension manager, and the click missed it. The text recognition read `Ctrl+Shnift+9` from a correct picture. Both tools were corrected and passed on both browsers. The full-screen experiment in Firefox counted no action, because the saved point fell on another part of the enlarged page. The controls were visible and Escape ended the run.
 
 The offline rebuild reproduced all four files. The [verification record](TEST_REPORT.md) has the digests, the measured cases before and after, and the list of what was not covered. Windows, macOS, a new timing study, signing and the visibility of the repository remain open.
+
+## December 25 · Merge and tool updates
+
+The owner approved the merge into `main`, and the Verify workflow passed there. The first run of the grouped updates ended with an error. It had tried TypeScript 7.1.2, which the linter does not support yet. TypeScript and the Node types are now raised by hand, and the next run ended without an error.
+
+The owner accepted the two proposals that remained: two workflow actions, and Playwright, typescript-eslint and Vite. Both extension packages stayed byte for byte the same. The [verification record](TEST_REPORT.md) has the new digests of the source archive and the dependency list.

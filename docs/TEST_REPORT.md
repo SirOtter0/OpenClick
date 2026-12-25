@@ -15,6 +15,13 @@ The locked installation, registry audit, formatting, ESLint, TypeScript, coverag
 | OpenClick-1.2.0-source.zip           | `0a992beb0382df072e5e2bb27411577b519b1a1a1e46b4d806aa65b92848f898` |
 | dependencies.json                    | `b381deda685358e3757f73ca86b1d8503d829ca165506299a726180ad83f850d` |
 
+Two updates of development tools followed on the same day: `checkout` 7.0.1 and `setup-node` 7.2.0 in the workflow, and Playwright 1.66.1, typescript-eslint 8.77.0 and Vite 8.4.5. Both extension packages stayed byte for byte the same, so the results below still apply to them. With the new tools, both interface audits passed again in Chrome for Testing 160, and the `e2e` group passed there and in Firefox 162. The source archive and the dependency list have new digests.
+
+| After the tool updates     | SHA-256                                                            |
+| -------------------------- | ------------------------------------------------------------------ |
+| OpenClick-1.2.0-source.zip | `40d452a31d556f1716d6c8c9d95480bfc44a5ba704b991a0028b144ed746a5b1` |
+| dependencies.json          | `195578743997dd1795a82817296cc22b4595b7501b8e19226cf11776e363ac42` |
+
 ### Installed groups
 
 All 24 groups passed on the [recent](evidence/1.2.0/native.txt) and the [minimum](evidence/1.2.0/native-minimum.txt) versions. They contain four new results. Nothing is clicked on the way from the panel to the target. A run goes on while a frame navigates. A slow link is followed once. An element inside a component can be selected, played and recorded. Each of the four fails with the build of 1.1.0 in Chrome for Testing 160. The tab checks ran on all four versions too. The second page never received an action.
