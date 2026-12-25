@@ -40,19 +40,42 @@ export function sensitive(node: Element): boolean {
   return Boolean(node.closest(inputs) || (node instanceof HTMLElement && node.isContentEditable));
 }
 
+// A node and every component that it is a part of, from the inside out. The
+// last one belongs to the page itself.
+function levels(node: Element): Element[] {
+  const list = [node];
+  let root = node.getRootNode();
+  while (root instanceof ShadowRoot) {
+    list.push(root.host);
+    root = root.host.getRootNode();
+  }
+  return list;
+}
+export const outermost = (node: Element) => levels(node).at(-1) ?? node;
+
+// The browser names the component at a point. Look inside for what it shows
+// there, as a real click does. A closed one keeps that to itself.
+function elementAt(x: number, y: number): Element | null {
+  let node = document.elementFromPoint(x, y);
+  while (node?.shadowRoot) {
+    const root = node.shadowRoot;
+    const part = root.elementsFromPoint(x, y).find((el) => el.getRootNode() === root);
+    if (!part) break;
+    node = part;
+  }
+  return node;
+}
+
 function visible(node: Element) {
   requireThat(node.isConnected && node.ownerDocument === document, 'missing');
-  requireThat(
-    !node.closest('iframe, frame, object, embed') &&
-      !node.shadowRoot &&
-      node.getRootNode() === document,
-    'frame',
-  );
-  requireThat(!node.closest('input[type=password], input[type=file]'), 'sensitive');
-  requireThat(
-    !node.closest('[inert], :disabled, [disabled], [aria-disabled=true], [hidden]'),
-    'blocked',
-  );
+  for (const part of levels(node)) {
+    requireThat(!part.closest('iframe, frame, object, embed'), 'frame');
+    requireThat(!part.closest('input[type=password], input[type=file]'), 'sensitive');
+    requireThat(
+      !part.closest('[inert], :disabled, [disabled], [aria-disabled=true], [hidden]'),
+      'blocked',
+    );
+  }
   if (node.checkVisibility)
     requireThat(
       node.checkVisibility({
@@ -124,11 +147,11 @@ export class Resolver {
   hit(point: Position): Hit {
     const { x, y } = point;
     requireThat(x >= 0 && y >= 0 && x < window.innerWidth && y < window.innerHeight, 'hidden');
-    let node = document.elementFromPoint(x, y);
+    let node = elementAt(x, y);
     if (node && this.owns(node)) {
       // Our controls are no reason to stop. Try them at the other edge.
       this.flip();
-      node = document.elementFromPoint(x, y);
+      node = elementAt(x, y);
       if (node && this.owns(node)) this.flip();
     }
     requireThat(node && !this.owns(node), 'blocked');
@@ -136,8 +159,11 @@ export class Resolver {
     return { node, x, y };
   }
 
-  identify({ node, x, y }: Hit): ElementSpec {
-    visible(node);
+  // Only the page itself can be addressed. A part is a place in its component.
+  identify(hit: Hit): ElementSpec {
+    const { x, y } = hit;
+    visible(hit.node);
+    const node = outermost(hit.node);
     const rect = node.getBoundingClientRect();
     requireThat(rect.width > 0 && rect.height > 0, 'hidden');
     const relative = (v: number) => Math.min(0.9999, Math.max(0, v));
@@ -197,7 +223,7 @@ export class Resolver {
   private onNode(spec: ElementSpec, node: Element): Hit {
     requireThat(node.isConnected && node.localName === spec.tag, 'missing');
     const hit = this.hit(position(node, spec));
-    requireThat(hit.node === node, 'blocked');
+    requireThat(outermost(hit.node) === node, 'blocked');
     return hit;
   }
 

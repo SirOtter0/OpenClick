@@ -8,7 +8,7 @@ import type { ErrorCode, Locale, Target, TargetSpec } from '../core/model';
 import { pageText } from '../i18n/page';
 import type { Action, Command, Report, Status, Tool } from '../platform/protocol';
 import { Overlay } from './overlay';
-import { Resolver, pointAt } from './targets';
+import { outermost, pointAt, Resolver } from './targets';
 import { dispatchClick } from './dispatch';
 import { Recorder } from './recorder';
 
@@ -346,20 +346,19 @@ export class PageSession {
   }
 
   // Enter or Space on a focused control carries no position. Use its middle.
-  private middle(node: EventTarget | null) {
-    requireThat(node instanceof Element, 'missing');
-    const box = node.getClientRects()[0] ?? node.getBoundingClientRect();
+  private middle(e: Event) {
+    const [control] = e.composedPath();
+    requireThat(e.target instanceof Element && control instanceof Element, 'missing');
+    const box = control.getClientRects()[0] ?? control.getBoundingClientRect();
     const hit = this.resolver.hit({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
-    requireThat(node.contains(hit.node), 'blocked');
+    requireThat(e.target.contains(outermost(hit.node)), 'blocked');
     return hit;
   }
 
   private choose(e: MouseEvent, config: Pick) {
     this.take(e);
     this.guard();
-    const hit = e.detail
-      ? this.resolver.hit({ x: e.clientX, y: e.clientY })
-      : this.middle(e.target);
+    const hit = e.detail ? this.resolver.hit({ x: e.clientX, y: e.clientY }) : this.middle(e);
     const spec = config.kind === 'point' ? pointAt(hit) : this.resolver.identify(hit);
     this.pick = undefined;
     this.commit(

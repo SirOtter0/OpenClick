@@ -1,6 +1,6 @@
 import { LIMITS, newTarget, requireThat, uid } from '../core/model';
 import type { Button, Macro, Step, Target } from '../core/model';
-import { sensitive, type Resolver } from './targets';
+import { outermost, sensitive, type Resolver } from './targets';
 import type { Hit } from './targets';
 
 export class Timeline {
@@ -20,7 +20,8 @@ export class Timeline {
 
   append(hit: Hit, button: Button, now: number, double: boolean) {
     if (this.sealed) return;
-    const { node, x, y } = hit;
+    const { x, y } = hit;
+    const node = outermost(hit.node);
     const matches = this.positions.get(node) ?? [];
     const rect = node.getBoundingClientRect();
     const known = matches.find(
@@ -88,7 +89,7 @@ export class Recorder extends Timeline {
       'sensitive',
     );
     const hit = this.resolver.hit({ x: event.clientX, y: event.clientY });
-    requireThat(hit.node === event.target, 'blocked');
+    requireThat(outermost(hit.node) === event.target, 'blocked');
     const button: Button = event.button === 2 ? 'right' : event.button === 1 ? 'middle' : 'left';
     this.append(hit, button, now, event.detail === 2);
   }

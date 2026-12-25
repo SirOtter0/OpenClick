@@ -316,9 +316,9 @@ export const words = {
     'L’objectiu està tapat o desactivat.',
   ],
   frame: [
-    'Pick a target outside embedded or shadow content.',
-    'Elige un objetivo fuera de marcos o Shadow DOM.',
-    'Tria un objectiu fora de marcs o Shadow DOM.',
+    'Pick a target outside embedded content.',
+    'Elige un objetivo fuera del contenido incrustado.',
+    'Tria un objectiu fora del contingut incrustat.',
   ],
   confirm: [
     'Review the targets on the page.',

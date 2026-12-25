@@ -102,11 +102,6 @@ describe('precise target selection', () => {
     document.body.append(frame);
     at.mockReturnValue(frame);
     expect(() => page.hit(coords)).toThrow('frame');
-    const host = document.createElement('div');
-    host.attachShadow({ mode: 'open' });
-    document.body.append(host);
-    at.mockReturnValue(host);
-    expect(() => page.hit(coords)).toThrow('frame');
     at.mockReturnValue(null);
     expect(() => page.hit(coords)).toThrow('blocked');
   });
@@ -167,6 +162,89 @@ describe('precise target selection', () => {
     editor.append(node);
     document.body.append(editor);
     expect(sensitive(node)).toBe(true);
+  });
+});
+
+describe('components', () => {
+  // jsdom has no layout. A root says what lies at the point, topmost first. The
+  // browser names the component itself where only its text or its box is hit.
+  function component(parent: Node, shows: (host: Element, root: ShadowRoot) => Element[]) {
+    const host = document.createElement('x-button');
+    host.getBoundingClientRect = () => rectangle();
+    const root = host.attachShadow({ mode: 'open' });
+    root.append(document.createElement('button'));
+    Object.defineProperty(root, 'elementsFromPoint', { value: () => shows(host, root) });
+    parent.appendChild(host);
+    return host;
+  }
+  const part = (host: Element) => {
+    const button = host.shadowRoot?.querySelector('button');
+    if (!button) throw Error('no part');
+    return button;
+  };
+  const simple = () => component(document.body, (host) => [part(host), host, document.body]);
+
+  it('clicks what a component shows at the point, not the component', () => {
+    const host = simple();
+    at.mockReturnValue(host);
+    expect(page.hit(coords)).toEqual({ ...coords, node: part(host) });
+    expect(page.resolve(pointAt(coords)).node).toBe(part(host));
+  });
+  it('goes below the text in a slot and into nested components', () => {
+    const outer = component(document.body, (host, root) => [
+      host,
+      root.querySelector('x-button') ?? host,
+      document.body,
+    ]);
+    const inner = component(outer.shadowRoot ?? outer, (host) => [part(host), host]);
+    at.mockReturnValue(outer);
+    expect(page.hit(coords).node).toBe(part(inner));
+  });
+  it('takes a component as a whole if nothing in it is at the point', () => {
+    const host = component(document.body, () => [document.body]);
+    at.mockReturnValue(host);
+    expect(page.hit(coords).node).toBe(host);
+  });
+  it('refuses a part of a disabled, protected or embedding component', () => {
+    const host = simple();
+    at.mockReturnValue(host);
+    host.setAttribute('disabled', '');
+    expect(() => page.hit(coords)).toThrow('blocked');
+    host.removeAttribute('disabled');
+    part(host).disabled = true;
+    expect(() => page.hit(coords)).toThrow('blocked');
+    const around = document.createElement('div');
+    around.inert = true;
+    around.setAttribute('inert', '');
+    host.replaceWith(around);
+    around.append(host);
+    part(host).disabled = false;
+    expect(() => page.hit(coords)).toThrow('blocked');
+    for (const [tag, code] of [
+      ['iframe', 'frame'],
+      ['input', 'sensitive'],
+    ] as const) {
+      const inside = document.createElement(tag);
+      inside.setAttribute('type', 'password');
+      const other = component(document.body, () => [inside]);
+      other.shadowRoot?.append(inside);
+      at.mockReturnValue(other);
+      expect(() => page.hit(coords)).toThrow(code);
+    }
+  });
+  it('remembers a part as a place in its component', () => {
+    const host = simple();
+    at.mockReturnValue(host);
+    const spec = page.identify(page.hit(coords));
+    expect(spec).toMatchObject({ tag: 'x-button', path: [1, 1], u: 0.2, v: 0.5 });
+    expect(page.resolve(spec).node).toBe(part(host));
+    // The component may draw itself again. It is still the one selected.
+    part(host).replaceWith(document.createElement('button'));
+    expect(page.resolve(spec).node).toBe(part(host));
+    const review = new Resolver().review([newTarget(spec)]);
+    expect(review?.hits[0]?.node).toBe(part(host));
+    at.mockReturnValue(simple());
+    expect(() => page.resolve(spec)).toThrow('blocked');
   });
 });
 

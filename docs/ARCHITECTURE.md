@@ -79,6 +79,8 @@ Statistics track the number of logical actions and the number of events returned
 
 Document points and cursor targets resolve from coordinates using hit testing. An element target stores a tag, a bounded vector of child indexes, relative offsets and a random local reference. Up to 1,024 weak bindings are retained. The live node must still be attached, visible, enabled and exactly under its computed location. A replacement with the same tag and structural address cannot inherit a live binding. A stored path in a new document only proposes a candidate for explicit review. Confirmation rechecks identity and requires a separate start.
 
+A hit inside an open shadow tree goes to the topmost node that the tree shows at that point, through nested trees and below the text of a slot. Every host around that node must pass the same checks. Only the outermost host has an address in the page. A selected or recorded node inside a tree is therefore stored as that host and a relative place in it. The host is the bound identity. Its content may be drawn again.
+
 Recording runs in the document only on explicit request. Trusted mouse events pass a form and editable-region exclusion filter and a hit check before entering the timeline. Gaps are measured with the same monotonic clock. Target positions are relative to the selected node. The timeline groups nearby double clicks, caps target and step counts and discards temporary references on cancellation. Saving commits one independent macro to the selected profile.
 
 ## Persistence and validation

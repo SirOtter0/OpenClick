@@ -72,6 +72,26 @@ describe('mouse timeline', () => {
     expect(macro.targets).toHaveLength(1);
     expect(macro.steps).toHaveLength(1);
   });
+  it('knows a place in a component again', () => {
+    const inner = document.createElement('button');
+    first.replaceWith(second);
+    const host = document.createElement('x-button');
+    host.attachShadow({ mode: 'open' }).append(inner);
+    document.body.append(host);
+    host.getBoundingClientRect = () => new DOMRect(0, 0, 200, 100);
+    inner.getBoundingClientRect = () => new DOMRect(10, 10, 100, 60);
+    const hit = { node: inner, x: 20, y: 25 };
+    timeline.append(hit, 'left', 0, false);
+    timeline.append(hit, 'left', 100, false);
+    timeline.append({ ...hit, x: 60 }, 'left', 200, false);
+    const macro = timeline.save('Component');
+    checkMacro(macro);
+    expect(macro.targets.map(({ spec }) => spec)).toMatchObject([
+      { tag: 'x-button', u: 0.1, v: 0.25 },
+      { tag: 'x-button', u: 0.3, v: 0.25 },
+    ]);
+    expect(macro.steps[2]).toMatchObject({ targetId: macro.targets[0]?.id });
+  });
   it('releases pending bindings on discard', () => {
     timeline.append(start, 'left', 0, false);
     const t = timeline.save('Discard').targets[0];

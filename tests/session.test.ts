@@ -437,12 +437,11 @@ describe('trusted input inside the page', () => {
     trusted(mouse('click'), target);
     expect(label()).toBe('Recording · 1');
     const field = document.createElement('input');
-    const component = document.createElement('div');
-    component.attachShadow({ mode: 'open' });
-    document.body.append(field, component);
+    const embedded = document.createElement('object');
+    document.body.append(field, embedded);
     const button = target;
     button.setAttribute('aria-disabled', 'true');
-    for (const refused of [button, field, component]) {
+    for (const refused of [button, field, embedded]) {
       target = refused as HTMLButtonElement;
       trusted(mouse('click'), target);
       expect(page.status()).toMatchObject({ tool: 'record', recorded: 1, issue: null });
@@ -516,6 +515,29 @@ describe('trusted input inside the page', () => {
     expect(notify).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'picked', spec: { kind: 'point', x: 90, y: 70 } }),
     );
+  });
+  it('picks and records inside a component as well', async () => {
+    const host = document.createElement('x-button');
+    const inner = document.createElement('button');
+    const icon = document.createElement('i');
+    inner.append(icon);
+    const root = host.attachShadow({ mode: 'open' });
+    root.append(inner);
+    Object.defineProperty(root, 'elementsFromPoint', { value: () => [icon, inner, host] });
+    host.getBoundingClientRect = () => new DOMRect(0, 0, 400, 400);
+    inner.getBoundingClientRect = () => new DOMRect(40, 60, 100, 20);
+    target.replaceWith(host);
+    target = host as HTMLButtonElement;
+    pick();
+    // Enter on the control that has the focus inside.
+    trusted(mouse('click', { detail: 0, clientX: 0, clientY: 0, composed: true }), inner);
+    expect(notify).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'picked', spec: { kind: 'point', x: 90, y: 70 } }),
+    );
+    await settle();
+    run({ op: 'record', locale: 'en', stamp });
+    trusted(mouse('click', { composed: true }), icon);
+    expect(page.status()).toMatchObject({ tool: 'record', recorded: 1 });
   });
   it('does not pick whatever covers the focused element', () => {
     const focused = target;
