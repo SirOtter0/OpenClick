@@ -6,10 +6,10 @@ use windows::Win32::Devices::Display::{
     DisplayConfigSetDeviceInfo, GetDisplayConfigBufferSizes, QDC_ONLY_ACTIVE_PATHS,
     QueryDisplayConfig,
 };
-use windows::Win32::Foundation::{HWND, LPARAM, POINT, RECT, TRUE};
+use windows::Win32::Foundation::{HWND, LPARAM, POINT, RECT, TRUE, WPARAM};
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
 use windows::Win32::Graphics::Gdi::{
-    CombineRgn, CreateRectRgn, DeleteObject, GetRgnBox, NULLREGION, RGN_DIFF,
+    CombineRgn, CreateRectRgn, DeleteObject, GetRgnBox, NULLREGION, RGN_DIFF, ScreenToClient,
 };
 use windows::Win32::System::Com::{
     CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx,
@@ -30,9 +30,10 @@ use windows::Win32::UI::HiDpi::{
 };
 use windows::Win32::UI::Input::KeyboardAndMouse::{MOD_CONTROL, MOD_SHIFT, RegisterHotKey, VK_F8};
 use windows::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, GA_ROOT, GWL_EXSTYLE, GWL_STYLE, GetAncestor, GetClassNameW, GetWindowLongPtrW,
-    GetWindowRect, IsIconic, IsWindowVisible, WS_EX_LAYERED, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
-    WS_POPUP, WindowFromPoint,
+    CWP_SKIPDISABLED, CWP_SKIPINVISIBLE, CWP_SKIPTRANSPARENT, ChildWindowFromPointEx, EnumWindows,
+    GA_PARENT, GA_ROOT, GWL_EXSTYLE, GWL_STYLE, GetAncestor, GetClassNameW, GetWindowLongPtrW,
+    GetWindowRect, IsIconic, IsWindowVisible, PostMessageW, WM_LBUTTONDOWN, WM_LBUTTONUP,
+    WM_MOUSEMOVE, WS_EX_LAYERED, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT, WS_POPUP, WindowFromPoint,
 };
 use windows::core::{BOOL, PWSTR};
 
@@ -169,6 +170,40 @@ fn address(page: &IUIAutomationElement) -> String {
     )
 }
 
+fn deepest(at: POINT) -> HWND {
+    unsafe {
+        let mut window = WindowFromPoint(at);
+        loop {
+            let mut inside = at;
+            let _ = ScreenToClient(window, &mut inside);
+            let skip = CWP_SKIPINVISIBLE | CWP_SKIPDISABLED | CWP_SKIPTRANSPARENT;
+            let child = ChildWindowFromPointEx(window, inside, skip);
+            if child.is_invalid() || child == window {
+                return window;
+            }
+            window = child;
+        }
+    }
+}
+
+fn class_of(window: HWND) -> String {
+    let mut class = [0; 64];
+    let length = unsafe { GetClassNameW(window, &mut class) }.max(0) as usize;
+    String::from_utf16_lossy(&class[..length])
+}
+
+/// Three clicks for one window, wherever it is.
+fn post(window: HWND, at: POINT) {
+    let place = LPARAM(((at.y as u16 as isize) << 16) | at.x as u16 as isize);
+    for _ in 0..3 {
+        for (message, keys) in [(WM_MOUSEMOVE, 0), (WM_LBUTTONDOWN, 1), (WM_LBUTTONUP, 0)] {
+            let _ = unsafe { PostMessageW(Some(window), message, WPARAM(keys), place) };
+            std::thread::sleep(Duration::from_millis(30));
+        }
+        std::thread::sleep(Duration::from_millis(60));
+    }
+}
+
 /// How many steps lead from the page to its window, if any.
 fn climb(automation: &IUIAutomation, page: &IUIAutomationElement, root: HWND) -> String {
     unsafe {
@@ -181,7 +216,8 @@ fn climb(automation: &IUIAutomation, page: &IUIAutomationElement, root: HWND) ->
                 Ok(parent) => at = parent,
             }
             if at.CurrentNativeWindowHandle().unwrap_or_default() == root {
-                return format!("{step} ({} us)", from.elapsed().as_micros() / 1000 * 1000);
+                let _ = from;
+                return step.to_string();
             }
         }
         "never".to_owned()
@@ -237,6 +273,11 @@ fn watch(at: POINT, seconds: i32) {
         let is_page = automation
             .CreatePropertyCondition(UIA_ControlTypePropertyId, &document)
             .expect("condition");
+        let child = deepest(at);
+        let mut inside = at;
+        let _ = ScreenToClient(child, &mut inside);
+        println!("child {}", class_of(child));
+        let mut posted = false;
         let start = Instant::now();
         let mut last = String::new();
         while start.elapsed() < Duration::from_secs(seconds as u64) {
@@ -259,13 +300,15 @@ fn watch(at: POINT, seconds: i32) {
             });
             let search = search.elapsed().as_micros();
             let now = format!(
-                "iconic {} cloaked {} desk {} sight {} rules {} up {} | control off {} page off {offscreen} page {} | front {same}",
+                "iconic {} cloaked {} desk {} sight {} rules {} up {} child {} in {} | control off {} page off {offscreen} page {} | front {same}",
                 IsIconic(root).as_bool(),
                 cloaked(root),
                 input_desktop(),
                 in_sight(root, false),
                 in_sight(root, true),
                 climb(&automation, &page, root),
+                IsWindowVisible(child).as_bool(),
+                class_of(GetAncestor(child, GA_PARENT)),
                 text(control.CurrentIsOffscreen()),
                 address(&page),
             );
@@ -274,7 +317,15 @@ fn watch(at: POINT, seconds: i32) {
                     "{:6} ms: {now} [{cheap} us, {search} us]",
                     start.elapsed().as_millis()
                 );
-                last = now;
+                last = now.clone();
+            }
+            let behind = same.starts_with("other")
+                || (now.contains("control off true") && in_sight(root, true));
+            if behind && !posted {
+                posted = true;
+                std::thread::sleep(Duration::from_millis(1500));
+                println!("three clicks for the child while another tab is in front");
+                post(child, inside);
             }
             std::thread::sleep(Duration::from_millis(100));
         }

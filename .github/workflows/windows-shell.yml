@@ -8,6 +8,7 @@ permissions:
   contents: read
 jobs:
   panel:
+    if: contains(github.event.head_commit.message, 'panel')
     runs-on: windows-latest
     timeout-minutes: 20
     defaults:
@@ -36,7 +37,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: ['signs edge', 'signs chrome']
+        what: ['signs edge', 'signs chrome', 'signs firefox']
     defaults:
       run:
         working-directory: spikes/windows-shell

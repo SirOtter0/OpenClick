@@ -124,14 +124,15 @@ async function signs(program, name) {
       response.setHeader('content-type', 'text/html');
       return response.end(
         request.url.startsWith('/other')
-          ? '<title>OpenClick other tab</title>'
+          ? `<title>OpenClick other tab</title><body style="height:100vh"><script>
+               let n = 0; onclick = () => fetch('/other/hit', { method: 'POST', body: JSON.stringify({ hits: ++n }) });</script>`
           : readFileSync(join(probe, 'cookie.html')),
       );
     }
     let body = '';
     request.on('data', (chunk) => (body += chunk));
     request.on('end', () => {
-      console.log(`${at()} page says ${JSON.parse(body).visibility}`);
+      console.log(`${at()} ${request.url} says ${body.slice(0, 160)}`);
       response.end();
     });
   });
@@ -182,8 +183,6 @@ user_pref("datareporting.policy.dataSubmissionEnabled", false);`,
   ];
   const scenes = [
     cover('Sizable'),
-    cover('None'),
-    cover('SizableToolWindow'),
     [
       'minimized',
       async () => {
