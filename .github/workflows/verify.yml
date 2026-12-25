@@ -28,6 +28,7 @@ jobs:
         run: |
           node docs/tools/check-docs.mjs
           node docs/tools/contrast.mjs | diff -u docs/evidence/contrast.json -
+          node docs/tools/contrast.mjs --across-tabs | diff -u docs/evidence/1.1.0/contrast.json -
           node docs/tools/performance.mjs | diff -u docs/evidence/tables.md -
       - name: Rebuild review sources offline and compare each file
         run: sh docs/tools/rebuild.sh
