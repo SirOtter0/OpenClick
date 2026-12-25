@@ -580,6 +580,55 @@ describe('trusted input inside the page', () => {
   });
 });
 
+describe('after the page has blocked its own thread', () => {
+  // The browser hides controls that nobody renews. It also does so while a
+  // stuck page keeps the session from its turn.
+  let layer: { currentTime: number; readonly playState: string; cancel: () => void };
+  beforeEach(() => {
+    layer = {
+      currentTime: 0,
+      get playState() {
+        return this.currentTime < 2801 ? 'running' : 'finished';
+      },
+      cancel: () => {},
+    };
+    Object.defineProperty(Element.prototype, 'animate', { configurable: true, value: () => layer });
+  });
+  afterEach(() => {
+    Reflect.deleteProperty(Element.prototype, 'animate');
+  });
+  it('shows the controls again and keeps clicking', () => {
+    run(start());
+    clock.advance(150);
+    layer.currentTime = 6000;
+    clock.advance(200);
+    expect(page.status()).toMatchObject({ issue: null, stats: { state: 'RUNNING', actions: 4 } });
+    expect(layer.playState).toBe('running');
+  });
+  it('keeps a recording and the choice of a target', () => {
+    target.getBoundingClientRect = () => new DOMRect(0, 0, 100, 40);
+    run({ op: 'record', locale: 'en', stamp });
+    press(target, 1000);
+    layer.currentTime = 6000;
+    press(target, 9000);
+    expect(page.status()).toMatchObject({ issue: null, tool: 'record', recorded: 2 });
+    run({ op: 'stop' });
+    layer.currentTime = 0;
+    run({ op: 'pick', locale: 'en', kind: 'point', stamp, replace: null, markers: false });
+    layer.currentTime = 6000;
+    press(target, 20000);
+    expect(notify).toHaveBeenCalledWith(expect.objectContaining({ type: 'picked' }));
+  });
+  it('still stops when the controls cannot be shown again', () => {
+    run(start());
+    clock.advance(150);
+    Object.defineProperty(layer, 'playState', { value: 'finished' });
+    clock.advance(200);
+    expect(page.status()).toMatchObject({ issue: 'indicator', stats: { state: 'ERROR' } });
+    expect(clock.pending.size).toBe(0);
+  });
+});
+
 describe('full screen', () => {
   const proto = HTMLElement.prototype as unknown as Record<string, unknown>;
   const calls: string[] = [];

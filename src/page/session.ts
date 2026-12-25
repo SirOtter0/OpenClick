@@ -157,6 +157,8 @@ export class PageSession {
     requireThat(!this.disposed && this.bridge.valid(), 'disconnected');
     requireThat(!document.hidden || allowHidden, 'inactive');
     requireThat(location.href === this.href, 'navigation');
+    // A page that blocks its own thread also holds up the renewal. Catch up.
+    if (this.overlay.expired) this.overlay.renew();
     // Hidden documents may throttle the animation and its renewal differently.
     // The host and its mutation observer still guard every dispatch.
     requireThat(this.overlay.connected && (document.hidden || !this.overlay.expired), 'indicator');
