@@ -36,7 +36,7 @@ Measured on GitHub's Windows machines on 25 December 2026 with `spikes/windows-s
 - **One process is enough.** After closing the panel no WebView2 process was left within 0.9 s, and the program stayed with 5 MB of private memory and no processor use.
 - **The page tells by itself whether it can be seen.** Chrome and Edge give each tab a child window, `Chrome_RenderWidgetHostHWND`. They hide it as soon as nobody can see the page: covered, minimized, another tab, another desktop, locked, or the screen turned off. So "part of the window in sight" is `IsWindowVisible` of that child, and OpenClick does not have to work out what covers what.
 - **A click on a point can end in another tab of Firefox.** All its tabs share one window, and three clicks for a hidden tab arrived in the tab in front. `IsSelected` of the tab was right in every scene, so OpenClick asks it before each click on a point. In Chrome and Edge such clicks never reached the other tab.
-- **For Edge, a hidden page is one of these:** `IsIconic`, `DWMWA_CLOAKED`, an input desktop that is not `Default`, or a chain of parents that ends before it reaches the window, which means another tab in front. A page that is only covered has the child hidden and none of these signs.
+- **For Edge, a hidden page is one of these:** `IsIconic`, `DWMWA_CLOAKED`, an input desktop that is not `Default`, a chain of parents that ends before it reaches the window, which means another tab in front, or a screen that is off (`GUID_CONSOLE_DISPLAY_STATE` is 0). With the screen off Edge put the page to sleep like a minimized one: 131 of 1,200 clicks arrived ([measured](https://github.com/SirOtter0/OpenClick/actions/runs/51840234310)). A page that is only covered has the child hidden and none of these signs, and all 1,200 arrived.
 - **The panel cannot be driven through a debugging port,** because wry replaces the arguments of WebView2. The checks use UI Automation, where the identifier of an element is its HTML `id`.
 - **Sizes.** The installer in three languages has 1.2 MB. The machines can imitate 125, 150 and 175 % scaling, but not 200 % or a second screen.
 
@@ -259,7 +259,7 @@ What the probe taught and the code must keep:
 - In Edge, before a press whose child window is hidden, the signs of "What changed since the design" decide, at most once a second. If one is there: `Blocked(Edge)`.
 
 - [ ] **Step 1: Failing tests** for `steady` and `same`: the closest of two equal identifiers; no identifier and 3 pixels off → `None`; another type → `None`.
-- [ ] **Step 2: Press scenes** in all families with 20 clicks at 20 a second: in sight, partly covered, covered, minimized, another desktop, another tab, locked. All count 20 with the pointer unmoved, the window behind and the text typed meanwhile in another window intact. Edge counts 20 when covered and waits as `Edge` when minimized, behind another tab, on another desktop and locked, and goes on when it is back.
+- [ ] **Step 2: Press scenes** in all families with 20 clicks at 20 a second: in sight, partly covered, covered, minimized, another desktop, another tab, locked. All count 20 with the pointer unmoved, the window behind and the text typed meanwhile in another window intact. Edge counts 20 when covered and waits as `Edge` when minimized, behind another tab, on another desktop, locked and with the screen off, and goes on when it is back.
 - [ ] **Step 3: More scenes:** the page loads again, draws its button again, hides it for 3 s, disables it for 1 s (left out, the rest counts); 5000 buttons with the same identifier (the closest one, within 3 s); a button that opens a dialog in Windows Forms (one press, then nothing until it closes); 100 a second.
 - [ ] **Step 4: Implement**, push, repeat until every family passes. **Commit** `feat(desktop): press controls without the pointer`.
 
@@ -442,7 +442,7 @@ A short prompt in Spanish that Claude Code can follow there without this convers
 
 The cases that the design does not name and that are most likely to bite, each with its test:
 
-1. **The screen turns off while it works.** Pressed controls go on, points in a page wait, and in Edge the measured answer applies → scene `dark` in Tasks 4 and 5.
+1. **The screen turns off while it works.** Pressed controls go on, points in a page wait, and in Edge the run waits → scene `dark` in Tasks 4 and 5.
 2. **The click opens a dialog in the program.** One press, then nothing is pressed until the dialog closes → Task 5, step 3.
 3. **The screen is small or scaled,** so the panel does not fit. Start and Stop stay in view → `panel.mjs` at 394 × 480 in Task 9.
 4. **The file cannot be written,** because an antivirus or a full disk is in the way. The panel says so, and the old file stays whole → Tasks 1 and 9.
