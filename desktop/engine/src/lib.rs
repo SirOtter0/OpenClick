@@ -3,4 +3,6 @@
 #![forbid(unsafe_code)]
 
 pub mod model;
+pub mod program;
+pub mod run;
 pub mod store;
