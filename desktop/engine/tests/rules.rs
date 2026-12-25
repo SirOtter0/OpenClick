@@ -3,7 +3,7 @@ mod common;
 use common::place;
 use engine::model::{Area, Button, ControlSpec, Place, Way, WindowSpec};
 use engine::rules::{
-    Advice, Host, Method, Seen, advice, hold, host, kind_of, method, same, steady,
+    Advice, Host, Method, Seen, advice, browser, hold, host, kind_of, method, same, steady, title,
 };
 
 const BUTTON: i32 = 50_000;
@@ -258,4 +258,41 @@ fn finds_the_same_control_again() {
     ] {
         assert_eq!(same(&nameless, &all), expected, "{all:?}");
     }
+}
+
+#[test]
+fn a_program_has_a_name_for_people() {
+    for (file, name) in [
+        ("chrome.exe", "Google Chrome"),
+        ("MSEDGE.EXE", "Microsoft Edge"),
+        ("Cookie Clicker.exe", "Cookie Clicker"),
+        ("Game.Exe", "Game"),
+        ("no-ending", "no-ending"),
+        (".exe", ".exe"),
+        ("ñ.exe", "ñ"),
+    ] {
+        assert_eq!(title(file), name);
+    }
+}
+
+#[test]
+fn a_browser_wakes_up_late() {
+    let window = |kind: &str, inner: &str| WindowSpec {
+        kind: kind.into(),
+        inner: inner.into(),
+        width: 800,
+        height: 600,
+        dpi: 96,
+    };
+    assert!(browser(&window(
+        "Chrome_WidgetWin_1",
+        "Chrome_RenderWidgetHostHWND"
+    )));
+    assert!(browser(&window("Chrome_WidgetWin_1", "")));
+    assert!(browser(&window("MozillaWindowClass", "")));
+    assert!(browser(&window(
+        "Tauri Window",
+        "Chrome_RenderWidgetHostHWND"
+    )));
+    assert!(!browser(&window("Notepad", "Edit")));
 }

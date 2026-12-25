@@ -1,6 +1,8 @@
 //! Which way to click, and what the person may do with the window meanwhile.
 use crate::model::{Area, Button, ControlSpec, NAME, Place, Way, WindowSpec};
 use serde::Serialize;
+use std::collections::HashMap;
+use std::sync::LazyLock;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -41,6 +43,26 @@ pub fn host(window: &WindowSpec) -> Host {
         Host::Firefox
     } else {
         Host::Other
+    }
+}
+
+/// Whether it may tell nothing about its controls until it is asked a second time.
+pub fn browser(window: &WindowSpec) -> bool {
+    host(window) != Host::Other || window.kind.starts_with("Chrome_WidgetWin_")
+}
+
+/// How people call this program. The panel uses the same list.
+pub fn title(program: &str) -> &str {
+    static NAMES: LazyLock<HashMap<&str, &str>> = LazyLock::new(|| {
+        serde_json::from_str(include_str!("../../shared/programs.json")).unwrap_or_default()
+    });
+    if let Some(name) = NAMES.get(program.to_lowercase().as_str()) {
+        return name;
+    }
+    let ending = program.len().saturating_sub(".exe".len());
+    match program.split_at_checked(ending) {
+        Some((name, end)) if !name.is_empty() && end.eq_ignore_ascii_case(".exe") => name,
+        _ => program,
     }
 }
 
