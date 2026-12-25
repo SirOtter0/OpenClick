@@ -1,23 +1,23 @@
-# Private store submission kit
+# Store submission kit
 
-**Prepared for OpenClick 1.1.0. Official requirements checked 19 December 2026.** This is draft material for the owner. No listing, signature, submission, registration, payment or public release has been made. Recheck the live dashboards before any authorized submission.
+**Prepared for OpenClick 1.2.0. Official requirements checked 19 December 2026.** This is draft material for the owner. No listing, signature, submission, registration or payment has been made. Recheck the live dashboards before any authorized submission.
 
 ## Common listing fields
 
-| Field                    | Draft                                                                                                                                                                                    |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Display name             | OpenClick                                                                                                                                                                                |
-| Brand line               | Fast. Free. Open Source.                                                                                                                                                                 |
-| Purpose                  | Perform user-configured mouse actions and timed sequences within the currently authorized page.                                                                                          |
-| Suggested classification | Productivity or workflow tools on Chrome, Other or a relevant productivity category on AMO. Select the closest available category at submission.                                         |
-| License and price        | MIT. Free, with no paid tier, account or advertising.                                                                                                                                    |
-| Locales                  | English default, Spanish, Catalan                                                                                                                                                        |
-| Support and policy       | Supply a reachable owner-controlled support contact and publish the reviewed [privacy policy](../PRIVACY.md) at a stable HTTPS URL. The private repository is not a public support page. |
-| Audience                 | Desktop browser users testing or automating pages where they have permission.                                                                                                            |
-| Flags                    | No remote code, analytics, cloud sync, affiliate links, ads, payments or collection by the developer.                                                                                    |
-| Reviewer access          | No login. Use the local fixture and the steps below.                                                                                                                                     |
+| Field                    | Draft                                                                                                                                                                                                     |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Display name             | OpenClick                                                                                                                                                                                                 |
+| Brand line               | Fast. Free. Open Source.                                                                                                                                                                                  |
+| Purpose                  | Perform user-configured mouse actions and timed sequences within the currently authorized page.                                                                                                           |
+| Suggested classification | Productivity or workflow tools on Chrome, Other or a relevant productivity category on AMO. Select the closest available category at submission.                                                          |
+| License and price        | MIT. Free, with no paid tier, account or advertising.                                                                                                                                                     |
+| Locales                  | English default, Spanish, Catalan                                                                                                                                                                         |
+| Support and policy       | Supply a reachable owner-controlled support contact and publish the reviewed [privacy policy](../PRIVACY.md) at a stable HTTPS URL. A public repository can serve as the support page through its issues. |
+| Audience                 | Desktop browser users testing or automating pages where they have permission.                                                                                                                             |
+| Flags                    | No remote code, analytics, cloud sync, affiliate links, ads, payments or collection by the developer.                                                                                                     |
+| Reviewer access          | No login. Use the local fixture and the steps below.                                                                                                                                                      |
 
-The source is MIT licensed, and the repository is private by owner instruction. Before using the brand line in a public listing, provide an owner-approved way to obtain source or omit the open-source claim from that listing. A private repository must stay private until its owner explicitly changes that decision.
+The source is MIT licensed. Before using the brand line in a public listing, make sure that the repository is public or provide another owner-approved way to obtain the source. The visibility of the repository is a decision of its owner.
 
 ## English
 
@@ -27,7 +27,7 @@ Automate clicks, timed sequences and mouse macros on the current page. Free, pri
 
 **Description**
 
-Choose a point, follow the last pointer position or select a visible HTML element. Set the interval in milliseconds or clicks per second, add a start delay, and stop after a count, a duration or whenever you choose.
+Choose a point, follow the pointer or select a visible HTML element. Set the interval in milliseconds or clicks per second, add a start delay, and stop after a count, a duration or whenever you choose.
 
 Build a sequence with multiple targets, repeats and waits. Record eligible mouse clicks with the visible recorder and edit their timing before playback. Use browser shortcuts or the page controls to pause, resume or stop. Save profiles locally and transfer them as JSON.
 
@@ -41,7 +41,7 @@ Automatiza clics, secuencias y macros de ratón en la página actual. Gratis, pr
 
 **Descripción**
 
-Elige un punto, sigue la última posición del cursor o selecciona un elemento HTML visible. Configura milisegundos o clics por segundo, añade un retraso inicial y detén la ejecución por cantidad, duración o cuando quieras.
+Elige un punto, sigue el cursor o selecciona un elemento HTML visible. Configura milisegundos o clics por segundo, añade un retraso inicial y detén la ejecución por cantidad, duración o cuando quieras.
 
 Combina varios objetivos, repeticiones y esperas. Graba los clics admitidos con el indicador visible y edita los tiempos antes de reproducirlos. Puedes pausar, reanudar y detener desde la página o con los atajos del navegador. Guarda los perfiles en tu dispositivo y transfiérelos mediante JSON.
 
@@ -55,7 +55,7 @@ Automatitza clics, seqüències i macros de ratolí a la pàgina actual. Gratuï
 
 **Descripció**
 
-Tria un punt, segueix l’última posició del cursor o selecciona un element HTML visible. Configura mil·lisegons o clics per segon, afegeix un retard inicial i atura l’execució per nombre de clics, per durada o quan vulguis.
+Tria un punt, segueix el cursor o selecciona un element HTML visible. Configura mil·lisegons o clics per segon, afegeix un retard inicial i atura l’execució per nombre de clics, per durada o quan vulguis.
 
 Combina diversos objectius, repeticions i esperes. Grava els clics admesos amb l’indicador visible i edita els temps abans de reproduir-los. Pots posar en pausa, reprendre i aturar des de la pàgina o amb les dreceres del navegador. Desa els perfils al dispositiu i transfereix-los en format JSON.
 
@@ -76,7 +76,7 @@ OpenClick envia esdeveniments sintètics que la pàgina pot ignorar. Configurar 
 - Supply the single purpose above. For **activeTab**, state that the user grants temporary access to the chosen page to select targets and run actions. For **scripting**, explain the packaged, on-demand top-frame engine. For **storage**, explain local profiles, timing, preferences and the session-only identifiers for stopping a point from another tab. These are the only permissions. The commands key registers browser shortcuts.
 - On the [privacy tab](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy), explain local mouse and page interaction processing, local retention and explicit JSON export. No remote code executes. Complete the live disclosures and certifications consistently with the [user data policy](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq) and the hosted privacy URL. Describe actual data use even though the developer receives nothing.
 - [Image specifications](https://developer.chrome.com/docs/webstore/images) call for a 128 × 128 icon with transparent padding and at least one of up to five screenshots. Prefer 1280 × 800. The [icon](../public/icons/128.png) uses a 96 × 96 drawing with 16 px margins. Optional text-free [small](images/promo-440x280.png) and [marquee](images/promo-1400x560.png) tiles use the original mark. To reproduce them with librsvg run `node docs/tools/promo.mjs`. Review all imagery for browser-specific UI before upload.
-- Check [package preparation](https://developer.chrome.com/docs/webstore/prepare), [publication steps](https://developer.chrome.com/docs/webstore/publish) and [program policies](https://developer.chrome.com/docs/webstore/program-policies/policies). Set contact information, language, distribution, audience and any applicable trader declarations with the owner. A submission can lead to publication. Keep the draft private until authorized.
+- Check [package preparation](https://developer.chrome.com/docs/webstore/prepare), [publication steps](https://developer.chrome.com/docs/webstore/publish) and [program policies](https://developer.chrome.com/docs/webstore/program-policies/policies). Set contact information, language, distribution, audience and any applicable trader declarations with the owner. A submission can lead to publication. Keep the draft unpublished until authorized.
 
 ## Mozilla Add-ons
 

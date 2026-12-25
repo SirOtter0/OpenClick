@@ -1,6 +1,6 @@
 # OpenClick privacy policy
 
-**Version 1.1.0 · 20 December 2026**
+**Version 1.2.0 · 25 December 2026**
 
 OpenClick is a local browser extension from SirOtter0 and OpenClick contributors. Its single purpose is to send user-configured synthetic mouse actions to a page the user authorizes. It has no account, ads, analytics, tracking identifiers, telemetry, subscription service, remote code or application server.
 
@@ -37,4 +37,4 @@ The page you choose receives synthetic pointer and mouse events, including posit
 
 ## Contact and changes
 
-For the private build, contact the repository owner **SirOtter0** through the private channel used to obtain this build. Send no credentials, sensitive page captures or unredacted profiles. The [security policy](SECURITY.md) explains responsible reporting. Any change to the data flow requires an updated policy and browser declarations before distribution. A public support contact and policy URL must be supplied by the owner before store listing.
+For a question about privacy, open an [issue](https://github.com/SirOtter0/OpenClick/issues). Issues are public. Include no credentials, sensitive page captures or unredacted profiles. For anything confidential use the private form in the [security policy](SECURITY.md). Any change to the data flow requires an updated policy and browser declarations before distribution. A store listing also needs its own support contact and policy address from the owner.

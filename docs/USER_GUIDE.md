@@ -4,14 +4,14 @@ OpenClick sends synthetic mouse actions to a page you control or have permission
 
 ## Start and stop
 
-1. Open a regular page and select the blue OpenClick action. Opening it authorizes that tab. The default profile starts at 10 CPS with a left click and follows the last known pointer position. Nothing runs until you start.
+1. Open a regular page and select the blue OpenClick action. Opening it authorizes that tab. The default profile starts at 10 CPS with a left click and follows the pointer. Nothing runs until you start. A page that is still loading or does not answer shows a message, and your settings stay editable.
 2. Select **Pick** and choose a target. For a point or an element the popup closes. Move over the page and left-click once to select. The picker intercepts that click. Earlier page listeners may still observe input. Press **Esc** to cancel.
-3. Reopen the popup, choose **Clicker**, set speed, **Click type** and **Repeat**, then select **Start**. The floating bar displays the current state. Closing the popup leaves the document in control.
-4. **Pause** freezes the clock, including a pending delay or wait. **Resume** continues with the remaining time. **Stop** ends the run. A new Start begins at the first instruction. Use **↕** to move the page controls between the top and bottom edges.
+3. Reopen the popup, choose **Clicker**, set speed, **Click type** and **Repeat**, then select **Start**. With **Follow cursor**, now rest the pointer on the target. The floating bar displays the current state. Closing the popup leaves the document in control.
+4. **Pause** freezes the clock, including a pending delay or wait. **Resume** continues with the remaining time. **Stop** ends the run. A new Start begins at the first instruction. The page controls move to the other edge if they cover a target. Use **↕** to move them yourself. They also stay in view over full-screen content and the dialogs of the page.
 
-**Emergency stop.** With the web page focused, press **Esc**. You can also use **Stop** on the floating bar, the browser stop command or Stop in the popup. If a browser menu, dialog, embedded frame or toolbar has focus, Esc may close that UI instead. Check the indicator. A blocked page thread can delay input. Close the tab if the document cannot respond. Never depend on instantaneous cancellation of an action already delivered.
+**Emergency stop.** With the web page focused, press **Esc**. You can also use **Stop** on the floating bar, the browser stop command or Stop in the popup. If a browser menu, dialog, embedded frame or toolbar has focus, Esc may close that UI instead. Check the indicator. Leaving full screen also stops an ordinary run, because the browser keeps that Esc for itself. A blocked page thread can delay input. **Stop** in the popup never waits for the page and applies as soon as it recovers. Close the tab if it does not. Never depend on instantaneous cancellation of an action already delivered.
 
-The extension icon uses **ON** for playback, **II** for pause, **REC** for recording, **+** for picking or review and **!** for a problem. The popup explains the problem. By default a hidden tab pauses playback. Hiding always cancels an active picker or recording. Returning does not resume automatically. Navigation, refresh and document replacement end playback. A page visible in a different window can still be considered visible by the browser.
+The extension icon uses **ON** for playback, **II** for pause, **REC** for recording, **+** for picking or review and **!** for a problem. The popup explains the problem. By default a hidden tab pauses playback. Hiding always cancels an active picker or recording. Returning does not resume automatically. Navigation, refresh and document replacement end playback. A click that starts to open another page ends the run at once, even if a file arrives instead. Links to `#` or to the current address, `download` links and links that the page cancels do not. A page visible in a different window can still be considered visible by the browser.
 
 ## Keep one point running across tabs
 
@@ -22,13 +22,13 @@ The extension icon uses **ON** for playback, **II** for pause, **REC** for recor
 
 The point stays at its document coordinates. OpenClick checks the element there at confirmation time and again for every action. Covering, replacing or disabling that element stops delivery. A page can change what an existing button does, so use a known page and a limit. Reloading, navigating, discarding or closing the original tab ends the run.
 
-Browsers may slow or suspend a hidden page. In the [Linux tab-switch test](TEST_REPORT.md), a request for 10 CPS yielded about 1 CPS while hidden. The engine skips missed beats. A busy or frozen page can also delay a stop command. If the page stops responding, close the original tab.
+Browsers may slow or suspend a hidden page. In the [Linux tab-switch test](TEST_REPORT.md), a request for 10 CPS yielded about 1 CPS while hidden. The engine skips missed beats. A busy or frozen page can also delay a stop command. The run stays listed until the page confirms the stop. If the page does not recover, close the original tab.
 
 **If you need a steadier rate**, place two Firefox windows side by side before picking the point. Leave the first page visible and switch tabs in the other window. A [short test in Firefox 162](evidence/1.1.0/window-firefox.txt) measured 10 CPS with 10 requested. Results vary by page and system.
 
 ## Speed, count and delay
 
-- Select **CPS** or **ms**. Type directly into the large number to set fractional rates. The plus and minus buttons adjust one unit. The slider covers 1 to 1,000 CPS on a logarithmic scale. For slower speeds type the value or choose milliseconds.
+- Select **CPS** or **ms**. Type directly into the large number to set fractional rates. The plus and minus buttons adjust one unit, or one digit below 1. The slider covers 1 to 1,000 CPS on a logarithmic scale. For slower speeds type the value or choose milliseconds.
 - One interval is `1000 / CPS` milliseconds. For example, 25 CPS requests 40 ms between actions. The display rounds the equivalent value. Changing units preserves the stored interval.
 - Choose **Until stopped**, **Click count** or **Duration** in Clicker. A count covers logical actions across all targets. A duration is in milliseconds of active time. The first action is due at the end of the optional start delay. Duration expiry wins over an action due at exactly the end.
 - In **Settings → Advanced**, set **Start delay** in ms, the shortcut's picker type and whether to show target markers. The delay also applies to sequences and macros. Waiting for the first cursor position and the start delay do not consume the duration. Pausing never replenishes an action budget.
@@ -46,7 +46,7 @@ Choose the target summary or list button to open **Targets**. **Add target** app
 
 Clicker cycles through the entire target list in order. **Sequence** shares this list. Each recorded macro has a separate list. Reordering targets preserves existing step references by ID. Stop before editing a run.
 
-The extension works in the top document. Targets must remain visible and unobstructed. It never scrolls automatically or enters a child frame. Open shadow hosts and nodes inside a shadow tree are unsupported. A closed shadow tree can appear as its host. The inner control cannot be resolved as an individual target. Browser UI, desktop apps, protected browser pages and inaccessible frames cannot be controlled.
+The extension works in the top document. Targets must remain visible and unobstructed. A transparent control that lies over its own drawing, such as a switch, works with a point or the pointer. It never scrolls automatically or enters a child frame. Many sites build their controls as components. In a component with an open shadow tree, a click goes to what the component shows at that place. A closed one gets the click as a whole, and its inner button may not react. Browser UI, desktop apps, protected browser pages and inaccessible frames cannot be controlled. Neither can an image, SVG or XML file that is open on its own.
 
 ### Review after navigation or import
 
@@ -68,7 +68,7 @@ Choose **Macros → Record**, or the recording icon next to an existing macro. T
 
 - **Save** becomes available after the first eligible click. It creates a new macro in the active profile and selects it. **Cancel** or page Esc discards the unsaved timeline. A save already committed to local storage is removed through the macro editor.
 - Recording accepts trusted mouse clicks and auxiliary clicks, positional targets and measured gaps. Nearby consecutive native left clicks recognized as a double click are grouped. Native menus can intercept right or middle input. Movement trails, dragging, scrolling, typing, keyboard shortcuts, text and form values are outside the format.
-- Form regions, labels, fields, editable surfaces, common ARIA input widgets and marked private regions are excluded. Custom widgets may be indistinguishable from ordinary page elements. Avoid recording on sensitive pages. Synthetic events from this extension are rejected by the recorder.
+- Form regions, labels, fields, editable surfaces, common ARIA input widgets and marked private regions are excluded. Custom widgets may be indistinguishable from ordinary page elements. Avoid recording on sensitive pages. Synthetic events from this extension are rejected by the recorder. The page bar shows **Click skipped** when a click cannot be replayed, for example inside a frame. The page still receives it, and the recording goes on.
 - Select a saved macro, rename or delete it, edit its targets, insert, reorder, change or remove click and wait steps and choose the loop count. Select Start to replay it. Captured gaps are rounded to whole milliseconds. A double click is replayed as one immediate group.
 - When the recorder reaches the target or step cap, it stops accepting additional actions. Save the captured portion or cancel. Large exports and libraries must also meet the byte limits below.
 
@@ -80,9 +80,9 @@ Open **Profiles** from the header or Settings. Create, rename, duplicate or sele
 
 The preview shows the active mode and its settings. Clicker uses its click count or duration. Sequences and macros use their own loop counts, even when Clicker has a limit. Each target and click step can override the default click type and interval. Check the full program before starting. Files with unknown fields, invalid ranges, missing references, invalid names or incompatible versions are rejected. Give imported actions the same review as manually configured actions.
 
-Settings are stored locally. Language and theme apply to the entire library. **System** chooses English, Spanish or Catalan from the browser language, with English as the fallback, and uses the system color scheme. You can override either separately. **Help & privacy** includes usage guidance and version information. Use Tab, Shift+Tab, Enter, Space and native select keys for the popup. Selecting a physical page point and recording physical clicks require pointer input.
+Settings are stored locally. Language and theme apply to the entire library. **System** chooses English, Spanish or Catalan from the browser language, with English as the fallback, and uses the system color scheme. You can override either separately. The panel and the page controls also follow the high-contrast mode of the system. **Help & privacy** includes usage guidance and version information. Use Tab, Shift+Tab, Enter, Space and native select keys for the popup. Selecting a physical page point and recording physical clicks require pointer input.
 
-Changes from different popups have revision checks. If another window changed the library, reload the popup and review the current profile. If storage is damaged, retry loading first. The confirmed recovery action replaces unreadable data with a fresh library. A valid library repaired elsewhere is protected against stale recovery attempts. See [privacy](../PRIVACY.md) for what persists.
+Changes from different popups have revision checks. If another window changed the library, reload the popup and review the current profile. If storage is damaged, retry loading first. **Save a copy** keeps the unreadable data in a file. The confirmed recovery action then replaces it with a fresh library. A valid library repaired elsewhere is protected against stale recovery attempts. See [privacy](../PRIVACY.md) for what persists.
 
 ## Browser shortcuts
 

@@ -8,14 +8,14 @@
 
 OpenClick is a free, local mouse automation extension for desktop Chromium and Firefox. Select a point or element, follow the cursor, or build a sequence from clicks and waits. Record eligible mouse clicks, edit them and replay them from a saved profile. Every feature is available without an account, ads, analytics or a paid tier.
 
-**1.1.0 · MIT · Private distribution.** The source is licensed under MIT. This repository remains private. The packages are for local testing and review. Firefox requires a Mozilla signature for permanent installation in ordinary release builds.
+**1.2.0 · MIT.** OpenClick is not in a browser store. [Build the packages yourself](#build-from-source) in a few commands, or take them from the [releases](https://github.com/SirOtter0/OpenClick/releases) if one is published. Firefox requires a Mozilla signature for permanent installation in ordinary release builds.
 
 ![OpenClick running in Firefox on its local click lab](docs/images/firefox-clicker.png)
 
 ## Install and try seven clicks
 
-1. **Chromium** — extract `OpenClick-1.1.0-chromium.zip`. Go to `chrome://extensions/`, enable Developer mode, select **Load unpacked** and choose the folder containing manifest.json.
-2. **Firefox** — go to `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on…** and select `OpenClick-1.1.0-firefox-unsigned.xpi`. A temporary installation ends at browser restart.
+1. **Chromium** — extract `OpenClick-1.2.0-chromium.zip`. Go to `chrome://extensions/`, enable Developer mode, select **Load unpacked** and choose the folder containing manifest.json.
+2. **Firefox** — go to `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on…** and select `OpenClick-1.2.0-firefox-unsigned.xpi`. A temporary installation ends at browser restart.
 3. On a page you control, open the blue action and select **Pick → Fixed point**. Click the intended point. Reopen the action, select **10 CPS → Click count → 7** and press **Start**.
 4. To stop early, press **Esc** with the page focused or use **Stop** in the floating bar or popup. Closing the popup lets the run continue. With a normal start, hiding the tab pauses playback until you resume.
 
@@ -36,7 +36,7 @@ To try a sequence in that lab, reset its counters. Open **Profiles → Import JS
 | Area       | Controls                                                                                                        |
 | ---------- | --------------------------------------------------------------------------------------------------------------- |
 | Clicker    | CPS or milliseconds, start delay, count, duration or indefinite operation, left, right, middle and double click |
-| Targets    | Page coordinates, last known cursor position, exact HTML element, reordering and per-target timing              |
+| Targets    | Page coordinates, the position of the pointer, exact HTML element, reordering and per-target timing             |
 | Sequence   | Ordered click and wait steps, per-step overrides, repeats and finite or unlimited loops                         |
 | Macros     | Explicit recording indicator, Save and Cancel, editable captured positions and intervals                        |
 | Profiles   | Create, select, duplicate, rename, reset, delete, validate JSON imports and export locally                      |
@@ -45,7 +45,7 @@ To try a sequence in that lab, reset its counters. Open **Profiles → Import JS
 
 **Use only where authorized.** Browser events are synthetic. Pages may ignore them or perform real actions in response. A point can hit different content after reflow. Saved elements needing a new binding require visual confirmation and another Start. The extension cannot control browser chrome, the operating system, inaccessible frames or protected pages.
 
-The minimum interval is 1 ms. At 1,000 requested CPS, delivery depends on the browser and page. Read the [measured rates, distributions and resource costs](docs/PERFORMANCE.md). The [Linux installation tests](docs/TEST_REPORT.md) cover Chrome for Testing 120.0.6099.109 and 160.0.8195.19, and Firefox 142.0 and 162.0.1. The performance study uses the newer pair. Native Windows and macOS verification is pending.
+The minimum interval is 1 ms. At 1,000 requested CPS, delivery depends on the browser and page. Read the [measured rates, distributions and resource costs](docs/PERFORMANCE.md). The [Linux installation tests](docs/TEST_REPORT.md) of this version cover Chrome for Testing 120 and 160 and Firefox 142 and 162. The performance study belongs to version 1.0.0. Native Windows and macOS verification is pending.
 
 ## Build from source
 
@@ -59,6 +59,10 @@ pnpm package
 ```
 
 The two loadable directories are `.output/chrome-mv3/` and `.output/firefox-mv3/`. Archives, inventory and hashes are in `dist/`. The extension uses only activeTab, scripting and storage. Commands are handled by the browser. The document owns playback, including while the background is suspended.
+
+## Questions, bugs and contributions
+
+Open an [issue](https://github.com/SirOtter0/OpenClick/issues) for a bug or an idea. Leave out personal data and private pages. Report a security problem [privately](SECURITY.md). Pull requests are welcome after a look at the [contribution guide](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Documentation
 

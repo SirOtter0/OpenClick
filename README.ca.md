@@ -8,14 +8,14 @@
 
 OpenClick és una extensió gratuïta per automatitzar clics al Chromium i al Firefox d’escriptori. Pots triar un punt, seguir el cursor, seleccionar un element HTML o combinar clics i esperes. També pots gravar accions del ratolí, editar-les i desar-les en perfils locals. Totes les funcions estan disponibles sense comptes, anuncis, analítica ni subscripcions.
 
-**1.1.0 · Llicència MIT · Distribució privada.** El repositori continua sent privat. Els paquets permeten la instal·lació local i la revisió. Per instal·lar l’extensió de manera permanent a les versions habituals del Firefox cal la signatura de Mozilla.
+**1.2.0 · Llicència MIT.** L’OpenClick no és a cap botiga d’extensions. Pots [compilar els paquets](#compilació) amb unes poques ordres o baixar-los de les [versions publicades](https://github.com/SirOtter0/OpenClick/releases) si n’hi ha cap. Per instal·lar l’extensió de manera permanent a les versions habituals del Firefox cal la signatura de Mozilla.
 
 ![OpenClick en català amb el tema clar a la pàgina de proves](docs/images/firefox-light-ca.png)
 
 ## Instal·la l’extensió i prova set clics
 
-1. **Chromium** — descomprimeix `OpenClick-1.1.0-chromium.zip`. Obre `chrome://extensions/`, activa el mode de desenvolupador, tria l’opció per carregar una extensió descomprimida i selecciona la carpeta que conté manifest.json.
-2. **Firefox** — obre `about:debugging#/runtime/this-firefox`, tria l’opció per carregar un complement temporal i selecciona `OpenClick-1.1.0-firefox-unsigned.xpi`. La instal·lació temporal acaba quan reinicies el navegador.
+1. **Chromium** — descomprimeix `OpenClick-1.2.0-chromium.zip`. Obre `chrome://extensions/`, activa el mode de desenvolupador, tria l’opció per carregar una extensió descomprimida i selecciona la carpeta que conté manifest.json.
+2. **Firefox** — obre `about:debugging#/runtime/this-firefox`, tria l’opció per carregar un complement temporal i selecciona `OpenClick-1.2.0-firefox-unsigned.xpi`. La instal·lació temporal acaba quan reinicies el navegador.
 3. En una pàgina que controlis, obre la icona blava i selecciona **Tria → Punt fix**. Fes clic al punt que vulguis. Torna a obrir l’extensió, selecciona **10 CPS → Nombre de clics → 7** i prem **Inicia**.
 4. Si vols aturar l’execució abans, prem **Esc** amb el focus a la pàgina o fes servir **Atura** a la barra flotant o al tauler. Tancar el tauler manté l’execució. Amb l’inici habitual, amagar la pestanya posa l’execució en pausa fins que la reprenguis.
 
@@ -36,7 +36,7 @@ Per provar una seqüència en aquest laboratori, posa els comptadors a zero. Obr
 | Àrea          | Què pots fer                                                                                                                           |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | Clics         | Configurar CPS o mil·lisegons, retard inicial, quantitat, durada o execució indefinida. Triar el clic esquerre, dret, central o doble. |
-| Objectius     | Fixar coordenades del document, seguir l’última posició del cursor o triar un element. Canviar l’ordre i els intervals per objectiu.   |
+| Objectius     | Fixar coordenades del document, seguir el cursor o triar un element. Canviar l’ordre i els intervals per objectiu.                     |
 | Seqüència     | Afegir clics i esperes, editar passos, canviar-ne l’ordre i configurar repeticions o cicles indefinits.                                |
 | Macros        | Gravar amb l’indicador visible, desar o cancel·lar i editar accions i intervals.                                                       |
 | Perfils       | Crear, activar, duplicar, canviar el nom, restablir, eliminar, importar i exportar en JSON.                                            |
@@ -54,9 +54,9 @@ Per provar una seqüència en aquest laboratori, posa els comptadors a zero. Obr
 
 Consulta les assignacions reals a **Ajustos → Dreceres de teclat**. El navegador, el sistema operatiu o una altra extensió poden reservar alguna combinació. Les dreceres funcionen dins del navegador.
 
-**Fes-ho servir només on tinguis autorització.** Els esdeveniments són sintètics. Una pàgina pot ignorar-los o executar accions reals quan els rep. Si canvia la disposició de la pàgina, un punt fix pot coincidir amb un altre control. Si es perd la referència a un element desat, revisa els marcadors, confirma’ls i torna a prémer Inicia. Hi ha restriccions a les pàgines internes, als marcs i al Shadow DOM.
+**Fes-ho servir només on tinguis autorització.** Els esdeveniments són sintètics. Una pàgina pot ignorar-los o executar accions reals quan els rep. Si canvia la disposició de la pàgina, un punt fix pot coincidir amb un altre control. Si es perd la referència a un element desat, revisa els marcadors, confirma’ls i torna a prémer Inicia. Hi ha restriccions a les pàgines internes i als marcs.
 
-L’interval mínim és d’1 ms. Demanar 1.000 CPS no garanteix que la pàgina els rebi. Consulta els [resultats mesurats](docs/PERFORMANCE.md). Les [proves d’instal·lació al Linux](docs/TEST_REPORT.md) cobreixen Chrome for Testing 120.0.6099.109 i 160.0.8195.19, i Firefox 142.0 i 162.0.1. Les mesures de rendiment corresponen a les dues versions més recents d’aquest grup. Queda pendent la comprovació nativa al Windows i al macOS.
+L’interval mínim és d’1 ms. Demanar 1.000 CPS no garanteix que la pàgina els rebi. Consulta els [resultats mesurats](docs/PERFORMANCE.md). Les [proves d’instal·lació al Linux](docs/TEST_REPORT.md) d’aquesta versió cobreixen Chrome for Testing 120 i 160 i Firefox 142 i 162. Les mesures de rendiment corresponen a la versió 1.0.0. Queda pendent la comprovació nativa al Windows i al macOS.
 
 ## Compilació
 
@@ -70,6 +70,10 @@ pnpm package
 ```
 
 Les carpetes per carregar l’extensió són `.output/chrome-mv3/` i `.output/firefox-mv3/`. Els paquets, l’inventari i les sumes de verificació es generen a `dist/`. Els únics permisos són activeTab, scripting i storage. OpenClick desa els perfils al dispositiu i no envia dades al desenvolupador.
+
+## Dubtes, errors i contribucions
+
+Obre una [incidència](https://github.com/SirOtter0/OpenClick/issues) si trobes un error o tens una idea. No hi incloguis dades personals ni pàgines privades. Els problemes de seguretat es comuniquen [en privat](SECURITY.md). Abans d’enviar canvis, consulta la [guia per contribuir](CONTRIBUTING.md) i el [codi de conducta](CODE_OF_CONDUCT.md), tots dos en anglès.
 
 [Guia d’ús](docs/USER_GUIDE.md) · [Privadesa](PRIVACY.md) · [Limitacions](docs/KNOWN_ISSUES.md) · [Proves](docs/TEST_REPORT.md) · [Matriu de verificació en castellà](docs/MATRIZ.es.md) · [Seguretat](SECURITY.md) · [Contribucions](CONTRIBUTING.md) · [Llicència MIT](LICENSE)
 

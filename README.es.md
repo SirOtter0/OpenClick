@@ -8,14 +8,14 @@
 
 OpenClick es una extensión gratuita para automatizar clics en Chromium y Firefox de escritorio. Puedes elegir un punto, seguir el cursor, seleccionar un elemento HTML o combinar clics y esperas. También puedes grabar acciones del ratón, editarlas y guardarlas en perfiles locales. Todas las funciones están disponibles sin cuentas, publicidad, analítica ni suscripciones.
 
-**1.1.0 · Licencia MIT · Distribución privada.** El repositorio sigue siendo privado. Los paquetes permiten instalación local y revisión. Para la instalación permanente en las versiones normales de Firefox hace falta la firma de Mozilla.
+**1.2.0 · Licencia MIT.** OpenClick no está en ninguna tienda de extensiones. Puedes [compilar los paquetes](#compilar) con unas pocas órdenes o descargarlos de las [versiones publicadas](https://github.com/SirOtter0/OpenClick/releases) si hay alguna. Para la instalación permanente en las versiones normales de Firefox hace falta la firma de Mozilla.
 
 ![OpenClick en español con el tema oscuro sobre la página de pruebas](docs/images/firefox-dark-es.png)
 
 ## Instalar y probar siete clics
 
-1. **Chromium** — descomprime `OpenClick-1.1.0-chromium.zip`. Abre `chrome://extensions/`, activa el modo de desarrollador, pulsa **Cargar descomprimida** y elige la carpeta que contiene manifest.json.
-2. **Firefox** — abre `about:debugging#/runtime/this-firefox`, pulsa **Cargar complemento temporal…** y selecciona `OpenClick-1.1.0-firefox-unsigned.xpi`. La instalación temporal termina al reiniciar el navegador.
+1. **Chromium** — descomprime `OpenClick-1.2.0-chromium.zip`. Abre `chrome://extensions/`, activa el modo de desarrollador, pulsa **Cargar descomprimida** y elige la carpeta que contiene manifest.json.
+2. **Firefox** — abre `about:debugging#/runtime/this-firefox`, pulsa **Cargar complemento temporal…** y selecciona `OpenClick-1.2.0-firefox-unsigned.xpi`. La instalación temporal termina al reiniciar el navegador.
 3. En una página que controles, abre el icono azul y elige **Elegir → Punto fijo**. Pulsa sobre el punto deseado. Vuelve a abrir la extensión, selecciona **10 CPS → N.º de clics → 7** y pulsa **Iniciar**.
 4. Para detener antes, pulsa **Esc** con el foco en la página o usa **Detener** en la barra flotante o en el panel. Al cerrar el panel, la ejecución continúa. Con el inicio normal, al ocultar la pestaña se pausa hasta que la reanudes.
 
@@ -40,7 +40,7 @@ Para probar una secuencia en ese laboratorio, pon los contadores a cero. Abre **
 | Área         | Qué puedes hacer                                                                                                                          |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | Clics        | Configurar CPS o milisegundos, retraso inicial, cantidad, duración o ejecución indefinida. Usar clic izquierdo, derecho, central o doble. |
-| Objetivos    | Fijar coordenadas del documento, seguir la última posición del cursor o elegir un elemento. Reordenar y ajustar tiempos por objetivo.     |
+| Objetivos    | Fijar coordenadas del documento, seguir el cursor o elegir un elemento. Reordenar y ajustar tiempos por objetivo.                         |
 | Secuencia    | Añadir clics y esperas, editar pasos, cambiar el orden y elegir repeticiones o ciclos indefinidos.                                        |
 | Macros       | Grabar con el indicador visible, guardar o cancelar y modificar acciones e intervalos.                                                    |
 | Perfiles     | Crear, activar, duplicar, renombrar, restablecer, eliminar, importar y exportar JSON.                                                     |
@@ -58,9 +58,9 @@ Para probar una secuencia en ese laboratorio, pon los contadores a cero. Abre **
 
 Consulta las asignaciones reales en **Ajustes → Atajos de teclado**. El navegador, el sistema operativo u otra extensión pueden reservar una combinación. Los atajos funcionan dentro del navegador.
 
-**Úsalo solo donde tengas autorización.** Los eventos son sintéticos. Una página puede ignorarlos o ejecutar acciones reales al recibirlos. Si cambia el diseño, un punto fijo puede coincidir con otro control. Cuando se pierde la referencia a un elemento guardado, revisa los marcadores, confirma y pulsa Iniciar de nuevo. Hay restricciones en páginas internas, marcos y Shadow DOM.
+**Úsalo solo donde tengas autorización.** Los eventos son sintéticos. Una página puede ignorarlos o ejecutar acciones reales al recibirlos. Si cambia el diseño, un punto fijo puede coincidir con otro control. Cuando se pierde la referencia a un elemento guardado, revisa los marcadores, confirma y pulsa Iniciar de nuevo. Hay restricciones en páginas internas y marcos.
 
-El intervalo mínimo es de 1 ms. Solicitar 1.000 CPS no garantiza recibirlos. Consulta los [resultados medidos](docs/PERFORMANCE.md). Las [pruebas de instalación en Linux](docs/TEST_REPORT.md) cubren Chrome for Testing 120.0.6099.109 y 160.0.8195.19, y Firefox 142.0 y 162.0.1. Las mediciones de rendimiento corresponden a las dos versiones más recientes de este grupo. Queda pendiente la comprobación nativa en Windows y macOS.
+El intervalo mínimo es de 1 ms. Solicitar 1.000 CPS no garantiza recibirlos. Consulta los [resultados medidos](docs/PERFORMANCE.md). Las [pruebas de instalación en Linux](docs/TEST_REPORT.md) de esta versión cubren Chrome for Testing 120 y 160 y Firefox 142 y 162. Las mediciones de rendimiento corresponden a la versión 1.0.0. Queda pendiente la comprobación nativa en Windows y macOS.
 
 ## Compilar
 
@@ -74,6 +74,10 @@ pnpm package
 ```
 
 Las carpetas de carga son `.output/chrome-mv3/` y `.output/firefox-mv3/`. Los paquetes, el inventario y los hashes se generan en `dist/`. Los únicos permisos son activeTab, scripting y storage. OpenClick guarda los perfiles en el dispositivo y no envía datos al desarrollador.
+
+## Dudas, fallos y contribuciones
+
+Abre una [incidencia](https://github.com/SirOtter0/OpenClick/issues) si encuentras un fallo o tienes una idea. No incluyas datos personales ni páginas privadas. Los problemas de seguridad se comunican [en privado](SECURITY.md). Antes de enviar cambios, consulta la [guía para contribuir](CONTRIBUTING.md) y el [código de conducta](CODE_OF_CONDUCT.md), ambos en inglés.
 
 [Guía de uso](docs/USER_GUIDE.md) · [Privacidad](PRIVACY.md) · [Limitaciones](docs/KNOWN_ISSUES.md) · [Pruebas](docs/TEST_REPORT.md) · [Matriz de verificación](docs/MATRIZ.es.md) · [Seguridad](SECURITY.md) · [Contribuir](CONTRIBUTING.md) · [Licencia MIT](LICENSE)
 
