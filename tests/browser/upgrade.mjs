@@ -1,4 +1,5 @@
-// Real Firefox backup and restore, using the original private build as input.
+// Real Firefox backup and restore, using the original 1.0.0 build as input.
+// CONTRIBUTING.md explains how to rebuild it from the history.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -18,7 +19,7 @@ import {
 import { openProfiles, closeExtras, upload } from './transfers.mjs';
 
 assert.equal(process.argv[2], 'firefox');
-assert(process.argv[3], 'Supply the private 1.0.0 XPI as the last argument.');
+assert(process.argv[3], 'Supply the 1.0.0 XPI as the last argument.');
 const old = resolve(process.argv[3]);
 assert.equal(
   createHash('sha256').update(readFileSync(old)).digest('hex'),

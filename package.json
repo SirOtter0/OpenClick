@@ -3,7 +3,13 @@
   "description": "Fast. Free. Open Source.",
   "private": true,
   "license": "MIT",
-  "version": "1.1.0",
+  "homepage": "https://github.com/SirOtter0/OpenClick#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SirOtter0/OpenClick.git"
+  },
+  "bugs": "https://github.com/SirOtter0/OpenClick/issues",
+  "version": "1.2.0",
   "type": "module",
   "engines": {
     "node": ">=24.15 <25"
