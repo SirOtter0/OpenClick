@@ -7,6 +7,8 @@ import { problem, requireThat } from '../src/core/model';
 
 export default defineUnlistedScript(() => {
   if (window !== window.top || !['http:', 'https:', 'file:'].includes(location.protocol)) return;
+  // A picture or a data file that is open on its own cannot hold the controls.
+  if (!(document.createElement('div') instanceof HTMLElement)) return;
   const scope = globalThis as typeof globalThis & { __openClickSession?: PageSession };
   if (scope.__openClickSession) return;
   const valid = () => {
