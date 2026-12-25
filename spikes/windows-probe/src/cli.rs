@@ -7,6 +7,7 @@ use std::time::Duration;
 use windows::Win32::Foundation::POINT;
 
 pub fn run(args: &[String]) -> i32 {
+    crate::words::listen();
     let after = |name: &str, skip: usize| {
         args.iter()
             .position(|arg| arg == name)

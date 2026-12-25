@@ -204,7 +204,7 @@ function crashed(code) {
   const query =
     "Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='Application Error'} " +
     '-MaxEvents 1 | Format-List Message';
-  let words = '';
+  let words;
   try {
     words = execSync(`powershell.exe -NoProfile -Command "${query}"`, { encoding: 'utf8' });
   } catch (error) {
