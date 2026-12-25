@@ -75,7 +75,7 @@ const PARTS: [(i32, i32, i32, i32, &str); 11] = [
         202,
         428,
         64,
-        "Son de 2 a 6 pruebas de 10 clics. Después de cada una te pregunto si tu programa los ha \
+        "Son de 2 a 7 pruebas de 10 clics. Después de cada una te pregunto si tu programa los ha \
          contado.",
     ),
     (16, 360, 428, 116, ""),
@@ -485,13 +485,15 @@ impl Panel {
         if let Some(found) = &self.found {
             let _ = write!(
                 text,
-                "Programa: {}\r\nVentana: {}\r\nEscala: {}\r\nControl: {}, {}, {}\r\n",
+                "Programa: {}\r\nVentana: {}\r\nEscala: {}\r\nControl: {}\r\n",
                 found.program,
                 found.classes,
                 found.scaling,
-                found.accessible,
-                found.identity,
-                found.size
+                if found.accessible == "none" {
+                    "ninguno".into()
+                } else {
+                    format!("{}, {}, {}", found.accessible, found.identity, found.size)
+                }
             );
         }
         for trial in &self.trials {
