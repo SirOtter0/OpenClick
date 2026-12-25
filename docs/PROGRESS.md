@@ -231,3 +231,11 @@ The first build, made on Linux, ended at once on real Windows although it ran un
 Pressing the control through accessibility was counted in every program and situation of the test. Mouse messages failed in covered Chromium windows. The README of the probe has the table and what was not measured.
 
 Waiting for the owner: the result of the probe with the real game on their computer. The written design comes after that and needs their approval.
+
+## December 25 · Desktop version: written design
+
+The owner chose the panel of OpenClick with its own click engine and asked for the design. It is [written](superpowers/specs/2026-12-25-desktop-app-design.md), with a [Spanish version](superpowers/specs/2026-12-25-desktop-app-design.es.md) for the owner, and waits for their approval. No part of the program has been built.
+
+Longer measurements came first, because the design promises that the program can be left alone. In seven runs of twenty minutes every one of the 12,000 clicks arrived. The same measurements found a fault of the probe: Firefox answers the first question with its whole window, and the clicks on that were lost. A second version corrects it and also tries the normal speed of ten clicks a second. They also showed that Edge puts a page to sleep that nobody can see, and that nothing tells OpenClick so. The design therefore makes it wait there instead of counting clicks that pile up.
+
+Waiting for the owner: their approval of the design, and the result of the second probe with the real game.
