@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, afterEach, describe, it, expect, vi } from 'vitest';
 import { newProfile, newTarget, uid } from '../src/core/model';
+import type { Macro } from '../src/core/model';
 import type { Action, Command } from '../src/platform/protocol';
 import {
   checkStatus,
@@ -13,6 +14,7 @@ import {
 } from '../src/platform/protocol';
 import { PageSession } from '../src/page/session';
 import { FakeClock } from './fake-clock';
+import { mouse, press, trusted } from './trusted';
 Reflect.deleteProperty(document, 'defaultView');
 let page: PageSession;
 let clock: FakeClock;
@@ -349,6 +351,318 @@ describe('per-document lifecycle', () => {
     expect(page.status().tool).toBe('pick');
     hidden(true);
     expect(page.status().tool).toBe('none');
+  });
+});
+
+describe('trusted input inside the page', () => {
+  const roots: ShadowRoot[] = [];
+  beforeEach(() => {
+    // The controls live in a closed tree. Keep each root as it is created.
+    const attach = Element.prototype.attachShadow;
+    vi.spyOn(Element.prototype, 'attachShadow').mockImplementation(function (this: Element, init) {
+      const created = attach.call(this, init);
+      roots.push(created);
+      return created;
+    });
+  });
+  const host = () => document.documentElement.lastElementChild as HTMLElement;
+  const root = () => {
+    const last = roots.at(-1);
+    if (!last) throw Error('No controls yet');
+    return last;
+  };
+  const label = () => root().querySelector('span')?.textContent;
+  const button = (name: string) => {
+    const item = Array.from(root().querySelectorAll('button')).find((b) => b.textContent === name);
+    if (!item) throw Error('Control missing ' + name);
+    return item;
+  };
+  const pick = (kind: 'point' | 'element' = 'point') =>
+    run({ op: 'pick', kind, replace: null, markers: true, locale: 'en', stamp });
+  const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+  const received = vi.fn();
+  const listen = () => {
+    received.mockClear();
+    for (const { type } of press(document.createElement('i'), 0, 2))
+      target.addEventListener(type, (e) => received(e.type));
+  };
+
+  it('leaves out a click that it cannot replay and keeps the recording', () => {
+    target.getBoundingClientRect = () => new DOMRect(0, 0, 100, 40);
+    run({ op: 'record', locale: 'en', stamp });
+    trusted(mouse('click'), target);
+    expect(label()).toBe('Recording · 1');
+    const field = document.createElement('input');
+    const component = document.createElement('div');
+    component.attachShadow({ mode: 'open' });
+    document.body.append(field, component);
+    const button = target;
+    button.setAttribute('aria-disabled', 'true');
+    for (const refused of [button, field, component]) {
+      target = refused as HTMLButtonElement;
+      trusted(mouse('click'), target);
+      expect(page.status()).toMatchObject({ tool: 'record', recorded: 1, issue: null });
+    }
+    target = button;
+    target.removeAttribute('aria-disabled');
+    trusted(mouse('click'), target);
+    expect(page.status().recorded).toBe(2);
+  });
+  it('records a click whose default action the page has already prevented', () => {
+    target.getBoundingClientRect = () => new DOMRect(0, 0, 100, 40);
+    run({ op: 'record', locale: 'en', stamp });
+    const handled = mouse('click');
+    handled.preventDefault();
+    trusted(handled, target);
+    expect(page.status().recorded).toBe(1);
+  });
+  it('says when it leaves out a click, until the next one', () => {
+    target.getBoundingClientRect = () => new DOMRect(0, 0, 100, 40);
+    run({ op: 'record', locale: 'en', stamp });
+    target.disabled = true;
+    trusted(mouse('click'), target);
+    expect(label()).toBe('Recording · 0 · Click skipped');
+    target.disabled = false;
+    trusted(mouse('click'), target);
+    expect(label()).toBe('Recording · 1');
+  });
+  it('still ends a recording that has lost its extension', () => {
+    run({ op: 'record', locale: 'en', stamp });
+    valid = false;
+    trusted(mouse('click'), target);
+    expect(page.status().tool).toBe('none');
+  });
+  it('keeps both presses of a double click that picks a point away from the page', async () => {
+    listen();
+    pick();
+    press(target, 1000);
+    await settle();
+    expect(notify).toHaveBeenCalledWith(expect.objectContaining({ type: 'picked' }));
+    expect(page.status().tool).toBe('none');
+    for (const event of press(target, 1200, 2)) expect(event.defaultPrevented).toBe(true);
+    expect(received).not.toHaveBeenCalled();
+    // A third press can arrive long after the first one.
+    press(target, 1600, 3);
+    expect(received).not.toHaveBeenCalled();
+    press(target, 2600);
+    expect(received).toHaveBeenCalledTimes(5);
+  });
+  it('gives the page every press elsewhere, even right after a pick', () => {
+    listen();
+    pick();
+    press(target, 1000);
+    press(target, 1200, 1, { clientX: 60 });
+    expect(received).toHaveBeenCalledTimes(5);
+    press(target, 1300, 2, { clientX: 60 });
+    expect(received).toHaveBeenCalledTimes(11);
+  });
+  it('keeps a double click on its own controls away from the page below them', () => {
+    listen();
+    run(start());
+    press(button('Detener'), 1000);
+    expect(page.status().stats.state).toBe('IDLE');
+    press(target, 1180, 2);
+    expect(received).not.toHaveBeenCalled();
+  });
+  it('picks the focused element when the choice comes from the keyboard', () => {
+    target.getBoundingClientRect = () => new DOMRect(40, 60, 100, 20);
+    pick();
+    const enter = trusted(mouse('click', { detail: 0, clientX: 0, clientY: 0 }), target);
+    expect(enter.defaultPrevented).toBe(true);
+    expect(notify).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'picked', spec: { kind: 'point', x: 90, y: 70 } }),
+    );
+  });
+  it('does not pick whatever covers the focused element', () => {
+    const focused = target;
+    focused.getBoundingClientRect = () => new DOMRect(40, 60, 100, 20);
+    target = document.createElement('button');
+    document.body.append(target);
+    pick();
+    trusted(mouse('click', { detail: 0, clientX: 0, clientY: 0 }), focused);
+    expect(page.status()).toMatchObject({ tool: 'none', issue: 'blocked' });
+    expect(notify).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'picked' }));
+  });
+  it('leaves no marker behind when a click makes the page navigate', () => {
+    target.addEventListener('click', () => {
+      if (clock.time > 150) window.dispatchEvent(new Event('popstate'));
+    });
+    run(start());
+    clock.advance(400);
+    expect(page.status().stats).toMatchObject({ state: 'IDLE', actions: 2 });
+    expect(document.documentElement.lastElementChild?.localName).toBe('body');
+  });
+  it('moves its controls away from a target instead of stopping', () => {
+    const node = target;
+    Object.defineProperty(document, 'elementFromPoint', {
+      configurable: true,
+      value: () => (host() !== document.body && host().style.top === 'auto' ? host() : node),
+    });
+    run(start());
+    clock.advance(250);
+    expect(page.status()).toMatchObject({ issue: null, stats: { state: 'RUNNING', actions: 3 } });
+    expect(host().style.top).toBe('14px');
+    // The user can still put them back. The next click moves them again.
+    press(button('↕'), 1000);
+    expect(host().style.top).toBe('auto');
+    clock.advance(100);
+    expect(page.status().stats.actions).toBe(4);
+    expect(host().style.top).toBe('14px');
+  });
+  describe('below a modal dialog of the page', () => {
+    // The browser makes everything outside the dialog inert and reports a
+    // press on the controls as one on the dialog.
+    let dialog: HTMLDialogElement;
+    const layout = () => {
+      const bar = root().querySelector('section');
+      if (!bar) throw Error('No controls');
+      bar.getBoundingClientRect = () => new DOMRect(0, 0, 300, 50);
+      bar.querySelectorAll('button').forEach((b, i) => {
+        b.getBoundingClientRect = () => new DOMRect(100 + i * 60, 5, 50, 40);
+      });
+    };
+    const at = (x: number) => ({ clientX: x, clientY: 20 });
+    beforeEach(() => {
+      dialog = document.createElement('dialog');
+      vi.spyOn(dialog, 'matches').mockImplementation((selector: string) => selector === ':modal');
+      document.body.append(dialog);
+      received.mockClear();
+      dialog.addEventListener('click', () => received('click'));
+      dialog.addEventListener('pointerdown', () => received('pointerdown'));
+    });
+
+    it('still obeys its own Stop and hides that press from the page', () => {
+      run(start());
+      layout();
+      press(dialog, 1000, 1, at(20));
+      expect(page.status().stats.state).toBe('RUNNING');
+      press(dialog, 2000, 1, at(170));
+      expect(page.status().stats.state).toBe('IDLE');
+      expect(received).not.toHaveBeenCalled();
+      press(dialog, 4000, 1, at(170));
+      expect(received).toHaveBeenCalledTimes(2);
+    });
+    it('saves a recording instead of recording that press', () => {
+      target.getBoundingClientRect = () => new DOMRect(0, 0, 100, 40);
+      run({ op: 'record', locale: 'en', stamp });
+      layout();
+      press(dialog, 500, 1, at(110));
+      expect(page.status()).toMatchObject({ tool: 'record', recorded: 0, issue: null });
+      trusted(mouse('click', { clientY: 80 }), target);
+      press(dialog, 1000, 1, at(110));
+      expect(page.status().tool).toBe('saving');
+      const sent = notify.mock.calls.flat() as unknown as { type: string; macro?: Macro }[];
+      expect(sent.find(({ type }) => type === 'recorded')?.macro?.steps).toHaveLength(1);
+    });
+    it('leaves a press alone if a page element is merely above the controls', () => {
+      vi.spyOn(dialog, 'matches').mockReturnValue(false);
+      run(start());
+      layout();
+      press(dialog, 1000, 1, at(170));
+      expect(page.status().stats.state).toBe('RUNNING');
+      expect(received).toHaveBeenCalledTimes(2);
+    });
+  });
+  it('keeps the keyboard position when Pause becomes Resume and ignores a held key', () => {
+    run(start());
+    const pause = button('Pausar');
+    pause.focus();
+    trusted(mouse('click', { detail: 0 }), pause);
+    expect(page.status().stats.state).toBe('PAUSED');
+    expect(root().activeElement).toBe(button('Reanudar'));
+    const held = (repeat: boolean) =>
+      trusted(
+        new KeyboardEvent('keydown', { key: 'Enter', repeat, bubbles: true, cancelable: true }),
+        button('Reanudar'),
+      ).defaultPrevented;
+    expect(held(true)).toBe(true);
+    expect(held(false)).toBe(false);
+  });
+});
+
+describe('full screen', () => {
+  const proto = HTMLElement.prototype as unknown as Record<string, unknown>;
+  const calls: string[] = [];
+  const screen = (element: Element | null) => {
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: element });
+    trusted(new Event('fullscreenchange', { bubbles: true }), document);
+  };
+  beforeEach(() => {
+    calls.length = 0;
+    proto.showPopover = () => calls.push('show');
+    proto.hidePopover = () => calls.push('hide');
+  });
+  afterEach(() => {
+    screen(null);
+    delete proto.showPopover;
+    delete proto.hidePopover;
+  });
+
+  it('keeps the controls in the top layer above an element that enters it later', () => {
+    run(start());
+    expect(document.documentElement.lastElementChild?.getAttribute('popover')).toBe('manual');
+    expect(calls).toEqual(['show']);
+    screen(target);
+    expect(calls).toEqual(['show', 'hide', 'show']);
+    expect(page.status().stats.state).toBe('RUNNING');
+  });
+  it('returns above a dialog that the page opens later, and only then', async () => {
+    const dialog = document.createElement('dialog');
+    const details = document.createElement('details');
+    document.body.append(dialog, details);
+    run(start());
+    details.open = true;
+    await Promise.resolve();
+    expect(calls).toEqual(['show']);
+    dialog.setAttribute('open', '');
+    await Promise.resolve();
+    expect(calls).toEqual(['show', 'hide', 'show']);
+    run({ op: 'stop' });
+    dialog.removeAttribute('open');
+    await Promise.resolve();
+    expect(calls).toHaveLength(3);
+  });
+  it('still shows the controls when the page or an old browser refuses the top layer', () => {
+    proto.showPopover = () => {
+      throw Error('refused');
+    };
+    proto.hidePopover = proto.showPopover;
+    run(start());
+    screen(target);
+    expect(page.status()).toMatchObject({ issue: null, stats: { state: 'RUNNING' } });
+    expect(document.documentElement.lastElementChild?.localName).toBe('div');
+  });
+  it('stops when the browser spends Escape on leaving full screen', () => {
+    run(start());
+    screen(target);
+    document.dispatchEvent(new Event('fullscreenchange'));
+    expect(page.status().stats.state).toBe('RUNNING');
+    screen(null);
+    expect(page.status()).toMatchObject({ issue: null, stats: { state: 'IDLE' } });
+    expect(clock.pending.size).toBe(0);
+  });
+  it('does not end a paused run, a recording or an authorized Across tabs run', () => {
+    run(start());
+    run({ op: 'pause' });
+    screen(target);
+    screen(null);
+    expect(page.status().stats.state).toBe('PAUSED');
+    run({ op: 'stop' });
+    run({ op: 'record', locale: 'en', stamp });
+    screen(target);
+    screen(null);
+    expect(page.status().tool).toBe('record');
+    run({ op: 'stop' });
+    run(acrossTabs());
+    screen(target);
+    screen(null);
+    expect(page.status().stats.state).toBe('RUNNING');
+  });
+  it('stops if the page takes the controls out of the top layer', async () => {
+    run(start());
+    document.documentElement.lastElementChild?.removeAttribute('popover');
+    await Promise.resolve();
+    expect(page.status().issue).toBe('indicator');
   });
 });
 

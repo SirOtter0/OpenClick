@@ -42,6 +42,17 @@ describe('precise target selection', () => {
     expect(page.hasPointer).toBe(false);
     expect(() => new Resolver(() => true).hit(coords)).toThrow('blocked');
   });
+  it('moves its own UI once and puts it back if that did not help', () => {
+    const own = document.createElement('div');
+    const flip = vi.fn<() => void>();
+    const resolver = new Resolver((element) => element === own, flip);
+    at.mockReturnValueOnce(own);
+    expect(resolver.hit(coords).node).toBe(node);
+    expect(flip).toHaveBeenCalledTimes(1);
+    at.mockReturnValue(own);
+    expect(() => resolver.hit(coords)).toThrow('blocked');
+    expect(flip).toHaveBeenCalledTimes(3);
+  });
   it('follows layout, refuses occlusion and refuses silent replacements at the same address', () => {
     const spec = page.identify({ ...coords, node });
     node.getBoundingClientRect = () => rectangle(100, 50);

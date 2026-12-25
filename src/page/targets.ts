@@ -108,7 +108,10 @@ function position(node: Element, spec: ElementSpec): Position {
 export class Resolver {
   private bindings = new Map<string, WeakRef<Element>>();
   private pointer: Position | undefined;
-  constructor(private readonly owns: (node: Element) => boolean = () => false) {}
+  constructor(
+    private readonly owns: (node: Element) => boolean = () => false,
+    private readonly flip: () => void = () => {},
+  ) {}
 
   get hasPointer() {
     return this.pointer !== undefined;
@@ -123,7 +126,13 @@ export class Resolver {
   hit(point: Position): Hit {
     const { x, y } = point;
     requireThat(x >= 0 && y >= 0 && x < window.innerWidth && y < window.innerHeight, 'hidden');
-    const node = document.elementFromPoint(x, y);
+    let node = document.elementFromPoint(x, y);
+    if (node && this.owns(node)) {
+      // Our controls are no reason to stop. Try them at the other edge.
+      this.flip();
+      node = document.elementFromPoint(x, y);
+      if (node && this.owns(node)) this.flip();
+    }
     requireThat(node && !this.owns(node), 'blocked');
     visible(node);
     return { node, x, y };

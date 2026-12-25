@@ -39,14 +39,22 @@ function button({ label, run, kind }: Button) {
       run();
     }
   });
+  // Pause and Resume share a place. A held key must not switch between them.
+  b.addEventListener('keydown', (e) => {
+    if (e.repeat && e.key === 'Enter') e.preventDefault();
+  });
   return b;
 }
 
+const isModal = (node: unknown) => node instanceof HTMLDialogElement && node.matches(':modal');
+
 export class Overlay {
   private host: HTMLElement | undefined;
+  private root: ShadowRoot | undefined;
   private bar: HTMLElement | undefined;
   private layer: HTMLElement | undefined;
   private text: HTMLElement | undefined;
+  private controls: { node: HTMLButtonElement; run: () => void }[] = [];
   private top = false;
   private frame: number | undefined;
   private layout: (() => void) | undefined;
@@ -89,7 +97,9 @@ export class Overlay {
     for (const [key, value] of Object.entries(rules))
       host.style.setProperty(key, value, 'important');
     this.position();
+    host.setAttribute('popover', 'manual');
     const root = host.attachShadow({ mode: 'closed' });
+    this.root = root;
     const style = document.createElement('style');
     style.textContent = css;
     this.layer = document.createElement('div');
@@ -100,26 +110,51 @@ export class Overlay {
     wrapper.append(this.layer, this.bar);
     root.append(style, wrapper);
     document.documentElement.append(host);
+    this.layerStep('showPopover');
     this.expiry = wrapper.animate?.([{ visibility: 'visible' }, { visibility: 'hidden' }], {
       delay: 2800,
       duration: 1,
       fill: 'forwards',
     });
-    this.observer = new MutationObserver(() => {
+    this.observer = new MutationObserver((records) => {
       if (
         !host.isConnected ||
         host.parentNode !== document.documentElement ||
         host.hidden ||
         host.inert ||
+        host.getAttribute('popover') !== 'manual' ||
         host.style.cssText !== this.appliedStyle
       ) {
         this.clear();
         this.lost();
-      }
+      } else if (records.some(({ target }) => target instanceof HTMLDialogElement)) this.raise();
     });
     this.observer.observe(document.documentElement, { childList: true });
     this.observer.observe(host, { attributes: true });
+    this.observer.observe(document, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['open'],
+    });
   }
+  // Only the top layer is drawn over a page element in full screen, and the
+  // latest arrival wins. The page can refuse either step. The fixed position
+  // is still enough outside full screen.
+  private layerStep(step: 'showPopover' | 'hidePopover') {
+    try {
+      this.host?.[step]?.();
+    } catch {
+      return;
+    }
+  }
+  raise() {
+    this.layerStep('hidePopover');
+    this.layerStep('showPopover');
+  }
+  flip = () => {
+    this.top = !this.top;
+    this.position();
+  };
   private position() {
     this.host?.style.setProperty('top', this.top ? '14px' : 'auto', 'important');
     this.host?.style.setProperty('bottom', this.top ? 'auto' : '14px', 'important');
@@ -135,17 +170,36 @@ export class Overlay {
     this.text = document.createElement('span');
     this.text.setAttribute('role', 'status');
     this.text.textContent = label;
-    const move = button({
-      label: '↕',
-      run: () => {
-        this.top = !this.top;
-        this.position();
-      },
-    });
-    move.setAttribute('aria-label', moveLabel);
-    move.title = moveLabel;
-    this.bar.replaceChildren(brand, this.text, ...buttons.map(button), move);
+    this.controls = [...buttons, { label: '↕', run: this.flip }].map((item) => ({
+      node: button(item),
+      run: item.run,
+    }));
+    const nodes = this.controls.map(({ node }) => node);
+    nodes.at(-1)?.setAttribute('aria-label', moveLabel);
+    nodes.at(-1)?.setAttribute('title', moveLabel);
+    const focused = this.root?.activeElement;
+    const place = focused ? Array.from(this.bar.children).indexOf(focused) : -1;
+    this.bar.replaceChildren(brand, this.text, ...nodes);
+    const next = this.bar.children[place];
+    if (next instanceof HTMLElement) next.focus({ preventScroll: true });
     if (recording) this.enableSave(false);
+  }
+  // A modal dialog of the page makes everything outside it inert. The browser
+  // then reports a press on these controls as one on that dialog.
+  inertPress(e: MouseEvent): (() => void) | undefined {
+    const within = (node: Element | undefined) => {
+      if (!node) return false;
+      const { left, right, top, bottom } = node.getBoundingClientRect();
+      return e.clientX >= left && e.clientX < right && e.clientY >= top && e.clientY < bottom;
+    };
+    if (!within(this.bar)) return undefined;
+    const path = e.composedPath();
+    // A popover that the page has opened since then is drawn above them.
+    if (path.some((node) => node instanceof Element && node.hasAttribute('popover')))
+      return undefined;
+    if (![...path, ...document.querySelectorAll('dialog[open]')].some(isModal)) return undefined;
+    const control = this.controls.find(({ node }) => !node.disabled && within(node));
+    return control?.run ?? (() => {});
   }
   enableSave(ready: boolean) {
     const save = this.bar?.querySelector<HTMLButtonElement>('.main');
@@ -209,6 +263,7 @@ export class Overlay {
     window.removeEventListener('scroll', this.redraw, true);
     window.removeEventListener('resize', this.redraw);
     this.host?.remove();
-    this.host = this.bar = this.text = this.layer = undefined;
+    this.host = this.root = this.bar = this.text = this.layer = undefined;
+    this.controls = [];
   }
 }

@@ -29,7 +29,7 @@ function programTargets(profile: Extract<Action, { op: 'start' }>['profile']): T
 
 export class PageSession {
   private readonly overlay = new Overlay(() => this.lostIndicator());
-  private readonly resolver = new Resolver(this.overlay.owns);
+  private readonly resolver = new Resolver(this.overlay.owns, this.overlay.flip);
   private readonly engine: ClickEngine;
   private readonly seen = new Set<string>();
   private readonly listeners = new AbortController();
@@ -39,6 +39,7 @@ export class PageSession {
   private locale: Locale = 'en';
   private pick: Pick | undefined;
   private recording: { recorder: Recorder; action: RecordAction } | undefined;
+  private taken: { x: number; y: number; at: number } | undefined;
   private issue: ErrorCode | null = null;
   private lastMark = 0;
   private marks = false;
@@ -65,7 +66,13 @@ export class PageSession {
             location.href === this.href &&
             (!document.hidden || !!this.background),
         );
-        if (this.marks && !document.hidden && this.clock.now() - this.lastMark >= 100) {
+        // The page can end the session from its own listener.
+        if (
+          this.marks &&
+          this.engine.active &&
+          !document.hidden &&
+          this.clock.now() - this.lastMark >= 100
+        ) {
           this.lastMark = this.clock.now();
           this.overlay.mark([hit]);
         }
@@ -105,6 +112,7 @@ export class PageSession {
       'pointerup',
       'click',
       'auxclick',
+      'dblclick',
       'contextmenu',
     ]) {
       window.addEventListener(name, this.mouse, options);
@@ -118,6 +126,18 @@ export class PageSession {
         }
         if (this.tool !== 'none') this.halt();
         else if (!this.background) this.engine.pause();
+      },
+      options,
+    );
+    document.addEventListener(
+      'fullscreenchange',
+      (e) => {
+        if (!e.isTrusted) return;
+        this.overlay.raise();
+        // The browser keeps the Escape that leaves full screen for itself.
+        // Honor it as the stop that it means everywhere else.
+        const running = this.engine.snapshot().state === 'RUNNING';
+        if (running && !this.background && !document.fullscreenElement) this.halt();
       },
       options,
     );
@@ -285,43 +305,89 @@ export class PageSession {
     }
   };
 
+  // A click taken by the picker or by our controls may be half of a double
+  // click. By its second press they can be gone, and the browser would hand
+  // that press to whatever lies below.
+  private take(e: MouseEvent) {
+    if (e.detail) this.taken = { x: e.clientX, y: e.clientY, at: e.timeStamp };
+  }
+  private rest(e: MouseEvent): boolean {
+    const { taken } = this;
+    if (!taken) return false;
+    const same = Math.hypot(e.clientX - taken.x, e.clientY - taken.y) <= 5;
+    if (same && (e.detail > 1 || e.timeStamp - taken.at < 500)) {
+      taken.at = e.timeStamp;
+      return true;
+    }
+    this.taken = undefined;
+    return false;
+  }
+
+  // Enter or Space on a focused control carries no position. Use its middle.
+  private middle(node: EventTarget | null) {
+    requireThat(node instanceof Element, 'missing');
+    const box = node.getClientRects()[0] ?? node.getBoundingClientRect();
+    const hit = this.resolver.hit({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
+    requireThat(node.contains(hit.node), 'blocked');
+    return hit;
+  }
+
+  private choose(e: MouseEvent, config: Pick) {
+    this.take(e);
+    this.guard();
+    const hit = e.detail
+      ? this.resolver.hit({ x: e.clientX, y: e.clientY })
+      : this.middle(e.target);
+    const spec = config.kind === 'point' ? pointAt(hit) : this.resolver.identify(hit);
+    this.pick = undefined;
+    this.commit(
+      { type: 'picked', stamp: config.stamp, spec, replace: config.replace },
+      config.markers ? spec : undefined,
+    );
+  }
+  private capture(e: MouseEvent, recorder: Recorder) {
+    this.guard();
+    let note = '';
+    try {
+      recorder.capture(e, this.clock.now());
+    } catch (error) {
+      // The page has this click anyway. Do not lose the others with it.
+      if (!(error instanceof Fault)) throw error;
+      note = ' · ' + this.text.skipped;
+    }
+    if (recorder.count === 1) this.overlay.enableSave(true);
+    this.overlay.label(
+      recorder.full ? this.text.full : this.text.record + ' · ' + recorder.count + note,
+    );
+  }
   private mouse = (e: Event) => {
-    if (
-      !e.isTrusted ||
-      !(e instanceof MouseEvent) ||
-      (e.target instanceof Element && this.overlay.owns(e.target))
-    )
+    if (!e.isTrusted || !(e instanceof MouseEvent)) return;
+    if (e.target instanceof Element && this.overlay.owns(e.target)) {
+      if (e.type === 'click') this.take(e);
       return;
-    if (this.tool !== 'none' && !this.live()) return;
-    if (this.pick) {
+    }
+    const press = this.overlay.inertPress(e);
+    if (press) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      const config = this.pick;
-      if (e.type === 'click' && e.button === 0)
-        this.safe(() => {
-          this.guard();
-          const hit = this.resolver.hit({ x: e.clientX, y: e.clientY });
-          const spec = config.kind === 'point' ? pointAt(hit) : this.resolver.identify(hit);
-          this.pick = undefined;
-          this.commit(
-            { type: 'picked', stamp: config.stamp, spec, replace: config.replace },
-            config.markers ? spec : undefined,
-          );
-        });
+      if (e.type === 'click' && e.button === 0) {
+        this.take(e);
+        press();
+      }
+      return;
+    }
+    if (this.tool !== 'none' && !this.live()) return;
+    const { pick, recording } = this;
+    if (pick || this.rest(e)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (pick && e.type === 'click' && e.button === 0) this.safe(() => this.choose(e, pick));
     } else if (
-      this.recording &&
+      recording &&
       this.tool === 'record' &&
       (e.type === 'click' || e.type === 'auxclick')
     ) {
-      const { recorder } = this.recording;
-      this.safe(() => {
-        this.guard();
-        recorder.capture(e, this.clock.now());
-        if (recorder.count === 1) this.overlay.enableSave(true);
-        this.overlay.label(
-          recorder.full ? this.text.full : this.text.record + ' · ' + recorder.count,
-        );
-      });
+      this.safe(() => this.capture(e, recording.recorder));
     }
   };
 

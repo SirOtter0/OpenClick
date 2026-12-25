@@ -63,6 +63,15 @@ describe('mouse timeline', () => {
     expect(r.count).toBe(0);
     expect(() => r.save('A')).toThrow('empty');
   });
+  it('adds nothing when a gap is too long to replay', () => {
+    timeline.append(start, 'left', 0, false);
+    expect(() =>
+      timeline.append({ ...start, node: second }, 'left', LIMITS.interval + 1, false),
+    ).toThrow('range');
+    const macro = timeline.save('Gap');
+    expect(macro.targets).toHaveLength(1);
+    expect(macro.steps).toHaveLength(1);
+  });
   it('releases pending bindings on discard', () => {
     timeline.append(start, 'left', 0, false);
     const t = timeline.save('Discard').targets[0];

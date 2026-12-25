@@ -48,17 +48,15 @@ export class Timeline {
       this.sealed = true;
       return;
     }
+    const gap = this.previous === undefined ? 0 : Math.max(1, Math.round(now - this.previous));
+    requireThat(gap <= LIMITS.interval, 'range');
     const target = known ?? newTarget(this.resolver.identify(hit));
     if (!known) {
       this.targets.push(target);
       matches.push(target);
       this.positions.set(node, matches);
     }
-    if (this.previous !== undefined) {
-      const ms = Math.round(now - this.previous);
-      requireThat(ms <= LIMITS.interval, 'range');
-      this.steps.push({ kind: 'wait', ms: Math.max(1, ms) });
-    }
+    if (gap) this.steps.push({ kind: 'wait', ms: gap });
     this.steps.push({ kind: 'click', targetId: target.id, button, intervalMs: null, repeat: 1 });
     this.previous = now;
     this.total++;
@@ -72,7 +70,8 @@ export class Timeline {
   }
 }
 
-// The only entry point wired to page events.
+// The only entry point wired to page events. A fault names a click that is
+// left out. It does not end the recording.
 export class Recorder extends Timeline {
   capture(event: MouseEvent, now: number) {
     if (
@@ -84,14 +83,12 @@ export class Recorder extends Timeline {
       event.button > 2
     )
       return;
-    const node = event.target;
-    if (
-      !(node instanceof Element) ||
-      event.composedPath().some((el) => el instanceof Element && sensitive(el))
-    )
-      return;
+    requireThat(
+      !event.composedPath().some((el) => el instanceof Element && sensitive(el)),
+      'sensitive',
+    );
     const hit = this.resolver.hit({ x: event.clientX, y: event.clientY });
-    if (hit.node !== node) return;
+    requireThat(hit.node === event.target, 'blocked');
     const button: Button = event.button === 2 ? 'right' : event.button === 1 ? 'middle' : 'left';
     this.append(hit, button, now, event.detail === 2);
   }
