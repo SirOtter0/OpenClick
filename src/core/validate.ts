@@ -18,12 +18,12 @@ export function range(
 }
 
 export function interval(ms: unknown): number {
-  range(ms, 1, LIMITS.interval);
+  range(ms, 1000 / __FASTEST__, LIMITS.interval);
   return ms;
 }
 
 export function fromCps(cps: unknown): number {
-  range(cps, 1000 / LIMITS.interval, 1000);
+  range(cps, 1000 / LIMITS.interval, __FASTEST__);
   return interval(Math.min(LIMITS.interval, 1000 / cps));
 }
 

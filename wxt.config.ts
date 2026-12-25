@@ -47,7 +47,7 @@ export default defineConfig({
       : { minimum_chrome_version: '120', version_name: version }),
   }),
   vite: () => ({
-    define: { __OPENCLICK_VERSION__: JSON.stringify(version) },
+    define: { __OPENCLICK_VERSION__: JSON.stringify(version), __FASTEST__: '1000' },
     build: {
       modulePreload: false,
       target: ['chrome120', 'firefox142'],

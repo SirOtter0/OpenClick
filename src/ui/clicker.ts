@@ -20,6 +20,7 @@ import {
 } from './dom';
 import { pickMenu, targetName } from './tracks';
 import type { Popup } from './popup';
+import type { Panel } from './panel';
 import type { Key } from '../i18n/strings';
 
 // One unit per press. Below 1 CPS a whole unit would fall to the slowest rate,
@@ -31,12 +32,12 @@ function nudge(value: number, direction: 1 | -1) {
   return Number(digit ? digit + 'e' + exponent : '9e' + (exponent - 1));
 }
 
-export function speed(app: Popup) {
+export function speed(app: Panel) {
   const { profile: p, t } = app;
   const cps = p.unit === 'cps';
   const current = cps ? toCps(p.intervalMs) : p.intervalMs;
-  const low = cps ? toCps(LIMITS.interval) : 1;
-  const high = cps ? 1000 : LIMITS.interval;
+  const low = cps ? toCps(LIMITS.interval) : 1000 / __FASTEST__;
+  const high = cps ? __FASTEST__ : LIMITS.interval;
   const value = numeric(
     'speed',
     t(cps ? 'speed' : 'interval'),
@@ -49,7 +50,7 @@ export function speed(app: Popup) {
   const slider = identify('rate-slider', label(el('input'), t('speed') + ' · CPS'));
   slider.type = 'range';
   slider.min = '0';
-  slider.max = '300';
+  slider.max = __FASTEST__ === 1000 ? '300' : '200';
   slider.step = '1';
   const setRate = (v: number) => {
     p.intervalMs = cps ? fromCps(v) : v;
@@ -60,7 +61,10 @@ export function speed(app: Popup) {
     value.className = v >= 100000 ? 'long' : String(rounded(v)).length > 5 ? 'medium' : '';
     other.textContent = '≈ ' + rounded(cps ? p.intervalMs : rate) + ' ' + (cps ? 'ms' : 'CPS');
     slider.value = String(Math.round(Math.log10(Math.max(1, rate)) * 100));
-    slider.style.setProperty('--pos', String(Number(slider.value) / 3) + '%');
+    slider.style.setProperty(
+      '--pos',
+      String(Number(slider.value) / (__FASTEST__ === 1000 ? 3 : 2)) + '%',
+    );
     slider.setAttribute('aria-valuetext', rounded(rate) + ' CPS');
     minus.disabled = v <= low;
     plus.disabled = v >= high;
@@ -272,7 +276,7 @@ const detailKeys = [
   'runningTotal',
   'progress',
 ] as const;
-export function statPanel(app: Popup) {
+export function statPanel(app: Panel) {
   const { t } = app;
   return el(
     'section',
@@ -286,7 +290,7 @@ export function statPanel(app: Popup) {
     hint(t('statHelp')),
   );
 }
-export function patchStats(app: Popup) {
+export function patchStats(app: Panel) {
   const { status, t, profile: p } = app;
   const s = status?.stats;
   const byId = (id: string) => document.getElementById(id);

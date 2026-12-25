@@ -1,5 +1,6 @@
 import { defineConfig } from 'vitest/config';
 export default defineConfig({
+  define: { __FASTEST__: '1000' },
   test: {
     include: ['tests/**/*.test.ts'],
     restoreMocks: true,

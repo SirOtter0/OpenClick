@@ -24,6 +24,8 @@ jobs:
       - run: pnpm verify
       - run: pnpm package
       - run: cd dist && sha256sum --check SHA256SUMS
+      - name: Compare with the packages of the released version
+        run: cd dist && sha256sum --check ../desktop/shared/extension.sha256
       - name: Check documentation and replay archived measurements
         run: |
           node docs/tools/check-docs.mjs
