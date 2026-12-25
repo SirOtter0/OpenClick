@@ -1,0 +1,45 @@
+name: Bug
+description: Something in OpenClick does not work as the guide says.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >
+        Issues are public. Leave out personal data, private pages, account details and exported
+        profiles. Use the private form for security problems. English, Spanish and Catalan are fine.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Use the local lab or a small page of your own if possible.
+      placeholder: |
+        1. Open the lab with `node tests/browser/server.mjs`
+        2. Pick Target A as a fixed point
+        3. …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: OpenClick version
+      description: Settings → Help & privacy, or the commit you have built.
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser, version and operating system
+      placeholder: Firefox 162.0 on Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: The message in the panel, the kind of target, the speed, other extensions that may interfere.

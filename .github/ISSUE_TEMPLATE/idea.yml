@@ -1,0 +1,22 @@
+name: Idea
+description: Suggest a change or a new function.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: >
+        OpenClick stays local and free, with three permissions and no network access. An idea that
+        needs an account, tracking, a remote service or real input outside the page does not fit.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The task and what makes it hard today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would help?
+    validations:
+      required: true

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security problem in private
+    url: https://github.com/SirOtter0/OpenClick/security/advisories/new
+    about: Unwanted clicks, a run that cannot be stopped, exposed data or unexpected permissions. Never use a public issue.
+  - name: Known limits
+    url: https://github.com/SirOtter0/OpenClick/blob/main/docs/KNOWN_ISSUES.md
+    about: Behavior that browsers or pages impose. Please read it before you report a bug.

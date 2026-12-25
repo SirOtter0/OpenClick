@@ -1,6 +1,6 @@
 # OpenClick engineering guide
 
-Keep this repository private. Never publish packages, change visibility, enroll in a store, or sign a release without the owner's explicit instruction. Check the remote identity and visibility before pushing. Preserve history and existing edits. Use small descriptive commits.
+Only the owner decides on visibility. Never publish packages, change visibility, enroll in a store, or sign a release without the owner's explicit instruction. Check the remote identity and visibility before pushing. Treat everything you commit as public: no credentials, personal data, private pages or local paths. Preserve history and existing edits. Use small descriptive commits.
 
 Start by reading docs/ROADMAP.md, docs/PROGRESS.md, docs/DECISIONS.md, docs/KNOWN_ISSUES.md and the latest Git log. Update the progress and verification records after each phase. Record blockers separately from implementation work.
 

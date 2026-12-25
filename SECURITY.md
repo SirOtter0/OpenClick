@@ -2,11 +2,16 @@
 
 ## Supported scope
 
-Report issues affecting the current OpenClick 1.0.x line and unreleased main. The owner evaluates reports against the latest private build. Store approval and permanent Firefox signing have separate processes.
+| Version               | Security fixes                 |
+| --------------------- | ------------------------------ |
+| 1.2.x and `main`      | Yes                            |
+| 1.1.x, 1.0.x or older | No. Update to the latest build |
+
+Reports are evaluated against the latest revision of `main`. OpenClick is not in a browser store. A copy from another source may be modified and is outside this policy.
 
 ## Report privately
 
-Use the repository's **Security → Report a vulnerability** option if GitHub makes it available to you. Otherwise contact **SirOtter0** privately through the channel used to arrange repository access. Do not post a public issue or share an unredacted export.
+Use [Security → Report a vulnerability](https://github.com/SirOtter0/OpenClick/security/advisories/new). Only you and the maintainer can read that report. If GitHub does not offer the form, open an issue that asks for a private channel and says nothing else. Never describe the problem in a public issue or share an unredacted export.
 
 Include the version or commit, operating system, browser build, expected behavior, actual impact and minimal steps using an isolated local page. A redacted test profile or a small self-contained fixture can help. Do not send passwords, account tokens, personal browsing data or production screenshots. No automated testing against other people's sites is authorized.
 
@@ -15,8 +20,10 @@ An inability to stop, unrequested playback, execution on the wrong page, exposur
 ## Maintainer response
 
 1. Reproduce in a disposable profile on loopback and assess scope and severity.
-2. Keep the report and fixes private while the issue is open. Do not publish a security advisory or ship an update without owner authorization.
+2. Keep the report and the fix private while the issue is open. Only the owner publishes an advisory or an update.
 3. Add a regression test, review adjacent trust boundaries, rebuild both packages and verify the resulting hashes. Repeat the affected native-browser checks.
-4. Inform the reporter privately through an authorized channel. Record the resolution and remaining limitations without identifying the reporter.
+4. Answer in the private report. Publish the resolution and the remaining limits with the fixed version. Credit the reporter only with their consent.
+
+OpenClick is maintained in free time. There is no fixed response time and no reward program.
 
 See the [technical review](docs/SECURITY.md), [privacy policy](PRIVACY.md) and [release gates](docs/RELEASE_CHECKLIST.md).
