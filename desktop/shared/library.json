@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "active": "00000000000000000000000a",
+  "profiles": [
+    {
+      "id": "00000000000000000000000a",
+      "name": "Galletas",
+      "mode": "click",
+      "intervalMs": 100,
+      "unit": "cps",
+      "button": "left",
+      "limit": { "kind": "infinite" },
+      "delayMs": 0,
+      "targets": [
+        {
+          "id": "0000000000000000000000a1",
+          "place": {
+            "program": "chrome.exe",
+            "window": {
+              "kind": "Chrome_WidgetWin_1",
+              "inner": "Chrome_RenderWidgetHostHWND",
+              "width": 1280,
+              "height": 800,
+              "dpi": 96
+            },
+            "point": { "x": 212, "y": 431 },
+            "control": {
+              "type": 50000,
+              "id": "bigCookie",
+              "area": { "x": 84, "y": 303, "width": 256, "height": 256 }
+            }
+          },
+          "way": "auto",
+          "button": null,
+          "intervalMs": null
+        }
+      ],
+      "sequence": { "steps": [], "loops": 1 }
+    },
+    {
+      "id": "00000000000000000000000b",
+      "name": "Dos programas",
+      "mode": "sequence",
+      "intervalMs": 142.85714285714286,
+      "unit": "ms",
+      "button": "double",
+      "limit": { "kind": "duration", "value": 60000 },
+      "delayMs": 3000,
+      "targets": [
+        {
+          "id": "0000000000000000000000b1",
+          "place": {
+            "program": "Juego de Ñandú.exe",
+            "window": { "kind": "Window", "inner": "", "width": 800, "height": 600, "dpi": 144 },
+            "point": { "x": 10, "y": 20 },
+            "control": null
+          },
+          "way": "point",
+          "button": "right",
+          "intervalMs": 12.5
+        }
+      ],
+      "sequence": {
+        "steps": [
+          {
+            "kind": "click",
+            "targetId": "0000000000000000000000b1",
+            "button": "middle",
+            "intervalMs": 250,
+            "repeat": 3
+          },
+          { "kind": "wait", "ms": 1500 },
+          {
+            "kind": "click",
+            "targetId": "0000000000000000000000b1",
+            "button": null,
+            "intervalMs": null,
+            "repeat": 1
+          }
+        ],
+        "loops": 0
+      }
+    }
+  ],
+  "theme": "dark",
+  "language": "es",
+  "keys": { "stop": "Control+Shift+F8", "toggle": "Control+Alt+F7" },
+  "told": true
+}

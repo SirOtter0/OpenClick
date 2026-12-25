@@ -1,0 +1,6 @@
+//! When OpenClick clicks, what it does when it cannot, and what it remembers.
+//! Nothing here knows Windows, so all of it runs in tests on any computer.
+#![forbid(unsafe_code)]
+
+pub mod model;
+pub mod store;

@@ -3,7 +3,15 @@ import ts from 'typescript-eslint';
 import { defineConfig, globalIgnores } from 'eslint/config';
 
 export default defineConfig(
-  globalIgnores(['.output/**', '.wxt/**', 'dist/**', 'coverage/**', 'artifacts/**']),
+  globalIgnores([
+    '.output/**',
+    '.wxt/**',
+    '**/dist/**',
+    'coverage/**',
+    'artifacts/**',
+    'desktop/target/**',
+    'desktop/app/gen/**',
+  ]),
   {
     files: ['**/*.{mjs,js,ts}'],
     extends: [js.configs.recommended],
