@@ -110,6 +110,18 @@ describe('precise target selection', () => {
     at.mockReturnValue(null);
     expect(() => page.hit(coords)).toThrow('blocked');
   });
+  // Icon libraries hide the drawing inside a button from screen readers only.
+  it('accepts an icon that everyone else can see', () => {
+    const icon = document.createElement('i');
+    icon.setAttribute('aria-hidden', 'true');
+    icon.getBoundingClientRect = () => rectangle();
+    node.append(icon);
+    at.mockReturnValue(icon);
+    expect(page.hit(coords).node).toBe(icon);
+    expect(page.resolve(page.identify({ ...coords, node: icon })).node).toBe(icon);
+    node.disabled = true;
+    expect(() => page.hit(coords)).toThrow('blocked');
+  });
   it('excludes detached form controls and custom widgets from recording', () => {
     node.setAttribute('form', 'outside');
     expect(sensitive(node)).toBe(true);

@@ -50,9 +50,7 @@ function visible(node: Element) {
   );
   requireThat(!node.closest('input[type=password], input[type=file]'), 'sensitive');
   requireThat(
-    !node.closest(
-      '[inert], :disabled, [disabled], [aria-disabled=true], [hidden], [aria-hidden=true]',
-    ),
+    !node.closest('[inert], :disabled, [disabled], [aria-disabled=true], [hidden]'),
     'blocked',
   );
   if (node.checkVisibility)
