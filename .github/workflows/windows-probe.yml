@@ -1,0 +1,48 @@
+# Throwaway: measures spikes/windows-probe on real Windows desktops. See its README.
+name: Windows probe
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['spikes/windows-probe/**', '.github/workflows/windows-probe.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: windows-probe-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: spikes/windows-probe
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends mingw-w64
+      - run: sh build.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: probador
+          path: spikes/windows-probe/target/x86_64-pc-windows-gnu/release/probador.exe
+          if-no-files-found: error
+          retention-days: 1
+  desktop:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [chrome, edge, firefox, electron, classic]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: gh run download $env:GITHUB_RUN_ID --repo $env:GITHUB_REPOSITORY --name probador --dir probe
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: (Get-FileHash probe/probador.exe).Hash.ToLower()
+      - run: node spikes/windows-probe/check/run.mjs ${{ matrix.family }} probe/probador.exe
