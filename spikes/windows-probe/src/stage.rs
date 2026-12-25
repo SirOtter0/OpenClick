@@ -12,16 +12,19 @@ use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::Win32::UI::HiDpi::{GetDpiForWindow, SystemParametersInfoForDpi};
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetClientRect, GetMessageW,
-    GetWindowRect, IsIconic, IsZoomed, MSG, NONCLIENTMETRICSW, PostThreadMessageW,
-    RegisterClassExW, SPI_GETNONCLIENTMETRICS, SW_RESTORE, SW_SHOWMINNOACTIVE, SW_SHOWNOACTIVATE,
-    ShowWindow, ShowWindowAsync, WM_PAINT, WM_QUIT, WNDCLASSEXW, WS_CAPTION, WS_EX_TOPMOST,
+    CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetClientRect,
+    GetForegroundWindow, GetMessageW, GetWindowRect, IsIconic, IsZoomed, MSG, NONCLIENTMETRICSW,
+    PostThreadMessageW, RegisterClassExW, SPI_GETNONCLIENTMETRICS, SW_RESTORE, SW_SHOWMINNOACTIVE,
+    SW_SHOWNOACTIVATE, SetForegroundWindow, ShowWindow, ShowWindowAsync, WM_PAINT, WM_QUIT,
+    WNDCLASSEXW, WS_CAPTION, WS_EX_TOPMOST,
 };
 use windows::core::w;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Stage {
     Visible,
+    /// Covered at the point, with a strip of the window in sight.
+    Partly,
     Covered,
     Minimized,
 }
@@ -30,6 +33,7 @@ impl Stage {
     pub fn name(self) -> &'static str {
         match self {
             Stage::Visible => "a la vista",
+            Stage::Partly => "tapada en parte",
             Stage::Covered => "tapada",
             Stage::Minimized => "minimizada",
         }
@@ -39,15 +43,21 @@ impl Stage {
 /// Puts the program back as it was when it goes out of scope.
 pub enum Scene {
     Untouched,
-    Covered { _cover: Cover },
-    Minimized { root: HWND, zoomed: bool },
+    Covered {
+        _cover: Cover,
+    },
+    Minimized {
+        root: HWND,
+        zoomed: bool,
+        front: HWND,
+    },
 }
 
 pub fn prepare(root: HWND, stage: Stage) -> Result<Scene, String> {
     match stage {
         Stage::Visible => Ok(Scene::Untouched),
-        Stage::Covered => {
-            let cover = Cover::over(root)?;
+        Stage::Partly | Stage::Covered => {
+            let cover = Cover::over(root, if stage == Stage::Partly { 60 } else { 0 })?;
             // Browsers need a moment to notice that nobody can see them.
             sleep(Duration::from_millis(2000));
             Ok(Scene::Covered { _cover: cover })
@@ -56,6 +66,7 @@ pub fn prepare(root: HWND, stage: Stage) -> Result<Scene, String> {
             let scene = Scene::Minimized {
                 root,
                 zoomed: unsafe { IsZoomed(root) }.as_bool(),
+                front: unsafe { GetForegroundWindow() },
             };
             let _ = unsafe { ShowWindowAsync(root, SW_SHOWMINNOACTIVE) };
             if !until(|| unsafe { IsIconic(root) }.as_bool()) {
@@ -69,7 +80,12 @@ pub fn prepare(root: HWND, stage: Stage) -> Result<Scene, String> {
 
 impl Drop for Scene {
     fn drop(&mut self) {
-        if let Scene::Minimized { root, zoomed } = *self {
+        if let Scene::Minimized {
+            root,
+            zoomed,
+            front,
+        } = *self
+        {
             let command = if zoomed {
                 SW_RESTORE
             } else {
@@ -77,6 +93,11 @@ impl Drop for Scene {
             };
             let _ = unsafe { ShowWindowAsync(root, command) };
             until(|| !unsafe { IsIconic(root) }.as_bool());
+            sleep(Duration::from_millis(150));
+            // Some programs come to the front when they return.
+            if unsafe { GetForegroundWindow() } != front {
+                let _ = unsafe { SetForegroundWindow(front) };
+            }
         }
     }
 }
@@ -95,7 +116,8 @@ pub struct Cover {
 }
 
 impl Cover {
-    fn over(root: HWND) -> Result<Self, String> {
+    /// `strip` is the width that stays in sight at the right side.
+    fn over(root: HWND, strip: i32) -> Result<Self, String> {
         let mut area = RECT::default();
         if unsafe { GetWindowRect(root, &mut area) }.is_err() {
             return Err("La ventana ya no existe.".into());
@@ -119,7 +141,7 @@ impl Cover {
                 WS_CAPTION,
                 area.left,
                 area.top,
-                area.right - area.left,
+                area.right - area.left - strip,
                 area.bottom - area.top,
                 None,
                 None,

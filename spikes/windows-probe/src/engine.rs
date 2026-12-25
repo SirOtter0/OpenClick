@@ -1,5 +1,6 @@
 //! The two ways to click in a window that is not in front.
 use crate::stage::{Stage, prepare};
+use std::cell::Cell;
 use std::time::{Duration, Instant};
 use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Gdi::{
@@ -13,11 +14,13 @@ use windows::Win32::System::Threading::{
     GetCurrentProcessId, OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
     QueryFullProcessImageNameW,
 };
+use windows::Win32::System::Variant::{VARIANT, VT_I4};
 use windows::Win32::UI::Accessibility::{
-    CUIAutomation8, IUIAutomation, IUIAutomation2, IUIAutomationElement,
+    CUIAutomation8, IAccessible, IUIAutomation, IUIAutomation2, IUIAutomationElement,
     IUIAutomationInvokePattern, IUIAutomationLegacyIAccessiblePattern,
-    IUIAutomationSelectionItemPattern, IUIAutomationTogglePattern, UIA_InvokePatternId,
-    UIA_LegacyIAccessiblePatternId, UIA_SelectionItemPatternId, UIA_TogglePatternId,
+    IUIAutomationSelectionItemPattern, IUIAutomationTogglePattern, UIA_E_ELEMENTNOTAVAILABLE,
+    UIA_E_ELEMENTNOTENABLED, UIA_InvokePatternId, UIA_LegacyIAccessiblePatternId,
+    UIA_SelectionItemPatternId, UIA_TogglePatternId,
 };
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, GetDpiForWindow, MDT_EFFECTIVE_DPI};
 use windows::Win32::UI::WindowsAndMessaging::{
@@ -52,7 +55,11 @@ enum Action {
     Toggle(IUIAutomationTogglePattern),
     Select(IUIAutomationSelectionItemPattern),
     Default(IUIAutomationLegacyIAccessiblePattern),
+    /// The same default action, asked without Windows in between.
+    Direct(IAccessible, i32),
 }
+
+type Route = (Action, &'static str);
 
 pub struct Target {
     pub root: HWND,
@@ -61,7 +68,9 @@ pub struct Target {
     offset: POINT,
     /// The same offset in the units that the window itself works with.
     point: POINT,
-    action: Option<(Action, &'static str)>,
+    /// Ways to press the control. The first one that is not refused stays in use.
+    routes: Vec<Route>,
+    route: Cell<usize>,
     pub title: String,
     pub program: String,
     pub classes: String,
@@ -70,7 +79,14 @@ pub struct Target {
 
 impl Target {
     pub fn accessible(&self) -> &'static str {
-        self.action.as_ref().map_or("none", |(_, name)| name)
+        self.routes
+            .get(self.route.get())
+            .map_or("none", |(_, name)| name)
+    }
+
+    /// Leaves one route, to measure it alone.
+    pub fn only(&mut self, name: &str) {
+        self.routes.retain(|(_, other)| *other == name);
     }
 }
 
@@ -135,7 +151,8 @@ impl Engine {
                     x: units(offset.x),
                     y: units(offset.y),
                 },
-                action: self.action_at(screen),
+                routes: self.routes_at(screen),
+                route: Cell::new(0),
                 title: text(root),
                 program: program(process),
                 classes: if root == window {
@@ -148,8 +165,10 @@ impl Engine {
         }
     }
 
-    fn action_at(&self, screen: POINT) -> Option<(Action, &'static str)> {
-        let automation = self.automation.as_ref()?;
+    fn routes_at(&self, screen: POINT) -> Vec<Route> {
+        let Some(automation) = &self.automation else {
+            return Vec::new();
+        };
         // Browsers build their accessibility tree only after the first question.
         for attempt in 0..4 {
             if attempt > 0 {
@@ -158,10 +177,13 @@ impl Engine {
             let Ok(mut element) = (unsafe { automation.ElementFromPoint(screen) }) else {
                 continue;
             };
-            let walker = unsafe { automation.ControlViewWalker() }.ok()?;
+            let Ok(walker) = (unsafe { automation.ControlViewWalker() }) else {
+                continue;
+            };
             for _ in 0..4 {
-                if let Some(action) = action_of(&element) {
-                    return Some(action);
+                let routes = routes_of(&element);
+                if !routes.is_empty() {
+                    return routes;
                 }
                 match unsafe { walker.GetParentElement(&element) } {
                     Ok(parent) => element = parent,
@@ -169,29 +191,39 @@ impl Engine {
                 }
             }
         }
-        None
+        Vec::new()
     }
 }
 
-fn action_of(element: &IUIAutomationElement) -> Option<(Action, &'static str)> {
+fn routes_of(element: &IUIAutomationElement) -> Vec<Route> {
+    let mut routes: Vec<Route> = Vec::new();
     unsafe {
         if let Ok(found) = element.GetCurrentPatternAs(UIA_InvokePatternId) {
-            return Some((Action::Invoke(found), "invoke"));
+            routes.push((Action::Invoke(found), "invoke"));
         }
         if let Ok(found) = element.GetCurrentPatternAs(UIA_TogglePatternId) {
-            return Some((Action::Toggle(found), "toggle"));
+            routes.push((Action::Toggle(found), "toggle"));
         }
         if let Ok(found) = element.GetCurrentPatternAs(UIA_SelectionItemPatternId) {
-            return Some((Action::Select(found), "select"));
+            routes.push((Action::Select(found), "select"));
         }
-        let found: IUIAutomationLegacyIAccessiblePattern = element
-            .GetCurrentPatternAs(UIA_LegacyIAccessiblePatternId)
-            .ok()?;
-        let named = found
+        let Ok(found) = element.GetCurrentPatternAs::<IUIAutomationLegacyIAccessiblePattern>(
+            UIA_LegacyIAccessiblePatternId,
+        ) else {
+            return routes;
+        };
+        if found
             .CurrentDefaultAction()
-            .is_ok_and(|name| !name.is_empty());
-        named.then_some((Action::Default(found), "default action"))
+            .is_ok_and(|name| !name.is_empty())
+        {
+            let direct = found.GetIAccessible().ok().zip(found.CurrentChildId().ok());
+            routes.push((Action::Default(found), "default"));
+            if let Some((control, child)) = direct {
+                routes.push((Action::Direct(control, child), "direct"));
+            }
+        }
     }
+    routes
 }
 
 pub struct Outcome {
@@ -203,6 +235,8 @@ pub struct Outcome {
     pub raised: bool,
     pub pointer_moved: bool,
     pub milliseconds: u128,
+    /// The route of the second way that was in use at the end.
+    pub route: &'static str,
 }
 
 /// Prepares the scene, sends the clicks at a steady pace and puts everything back.
@@ -224,6 +258,7 @@ pub fn run(
         raised: false,
         pointer_moved: false,
         milliseconds: 0,
+        route: "",
     };
     let scene = match prepare(target.root, stage) {
         Ok(scene) => scene,
@@ -254,6 +289,9 @@ pub fn run(
     std::thread::sleep(Duration::from_millis(300));
     outcome.raised |= !front && in_front(target.root);
     outcome.after = state(target);
+    if method == Method::Accessibility {
+        outcome.route = target.accessible();
+    }
     drop(scene);
     outcome
 }
@@ -306,26 +344,43 @@ fn by_messages(target: &Target, hold: Duration) -> Result<(), String> {
 }
 
 fn by_accessibility(target: &Target) -> Result<(), String> {
-    let Some((action, _)) = &target.action else {
-        return Err("En ese punto no hay ningún control que se pueda pulsar así.".into());
-    };
-    unsafe {
-        match action {
-            Action::Invoke(control) => control.Invoke(),
-            Action::Toggle(control) => control.Toggle(),
-            Action::Select(control) => control.Select(),
-            Action::Default(control) => control.DoDefaultAction(),
+    let mut refused = "En ese punto no hay ningún control que se pueda pulsar así.".into();
+    for (at, (action, _)) in target.routes.iter().enumerate().skip(target.route.get()) {
+        let done = unsafe {
+            match action {
+                Action::Invoke(control) => control.Invoke(),
+                Action::Toggle(control) => control.Toggle(),
+                Action::Select(control) => control.Select(),
+                Action::Default(control) => control.DoDefaultAction(),
+                Action::Direct(control, child) => {
+                    let mut which = VARIANT::default();
+                    (*which.Anonymous.Anonymous).vt = VT_I4;
+                    (*which.Anonymous.Anonymous).Anonymous.lVal = *child;
+                    control.accDoDefaultAction(&which)
+                }
+            }
+        };
+        match done {
+            Ok(()) => {
+                target.route.set(at);
+                return Ok(());
+            }
+            // Refused before pressing, so another route cannot press twice.
+            Err(error) if error.code().0 as u32 == UIA_E_ELEMENTNOTENABLED => {
+                refused = reason(error);
+            }
+            Err(error) => return Err(reason(error)),
         }
     }
-    .map_err(reason)
+    Err(refused)
 }
 
 fn reason(error: windows::core::Error) -> String {
-    const DENIED: i32 = 0x8007_0005_u32 as i32;
-    if error.code().0 == DENIED {
-        "El programa se ejecuta como administrador y no acepta los clics.".into()
-    } else {
-        format!("El programa no contesta ({:08X}).", error.code().0)
+    match error.code().0 as u32 {
+        0x8007_0005 => "El programa se ejecuta como administrador y no acepta los clics.".into(),
+        UIA_E_ELEMENTNOTENABLED => "El control está desactivado.".into(),
+        UIA_E_ELEMENTNOTAVAILABLE => "El control ya no existe. Elige otra vez el punto.".into(),
+        code => format!("El programa no contesta ({code:08X})."),
     }
 }
 

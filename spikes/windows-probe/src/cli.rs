@@ -1,6 +1,6 @@
 //! Measurements without a panel, for the automatic checks.
-//! --at X Y --method a|b [--stage visible|covered|minimized] [--count N] [--every MS]
-//! [--hold MS] --out FILE. Without a method it only describes what is at that point.
+//! --at X Y --method a|b [--route NAME] [--stage visible|partly|covered|minimized]
+//! [--count N] [--every MS] [--hold MS] --out FILE. Without a method it only describes what is at that point.
 use crate::engine::{Engine, Method, run as clicks, system};
 use crate::stage::Stage;
 use std::time::Duration;
@@ -27,6 +27,7 @@ pub fn run(args: &[String]) -> i32 {
         _ => None,
     };
     let stage = match after("--stage", 1).map(String::as_str) {
+        Some("partly") => Stage::Partly,
         Some("covered") => Stage::Covered,
         Some("minimized") => Stage::Minimized,
         _ => Stage::Visible,
@@ -41,11 +42,13 @@ pub fn run(args: &[String]) -> i32 {
     };
     match Engine::new().pick(at) {
         Err(error) => fail(&mut lines, &error),
-        Ok(target) => {
+        Ok(mut target) => {
+            if let Some(route) = after("--route", 1) {
+                target.only(route);
+            }
             lines.push(("program", quoted(&target.program)));
             lines.push(("classes", quoted(&target.classes)));
             lines.push(("scaling", quoted(&target.scaling)));
-            lines.push(("accessible", quoted(target.accessible())));
             if let Some(method) = method {
                 let count = number("--count", 1, 10);
                 let outcome = clicks(&target, method, stage, count, every, hold, || {});
@@ -59,6 +62,7 @@ pub fn run(args: &[String]) -> i32 {
                 lines.push(("pointerMoved", outcome.pointer_moved.to_string()));
                 lines.push(("raised", outcome.raised.to_string()));
             }
+            lines.push(("accessible", quoted(target.accessible())));
         }
     }
     let body: Vec<String> = lines

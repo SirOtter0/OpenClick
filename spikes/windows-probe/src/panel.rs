@@ -468,7 +468,7 @@ impl Panel {
             };
             let _ = write!(
                 text,
-                "{}, {}: {} ({} enviados, {}{})\r\n",
+                "{}, {}: {} ({} enviados, {}{}{}{})\r\n",
                 trial.method.letter(),
                 trial.stage.name(),
                 outcome.error.as_deref().unwrap_or(answer),
@@ -479,6 +479,8 @@ impl Panel {
                 } else {
                     ""
                 },
+                if outcome.route.is_empty() { "" } else { ", " },
+                outcome.route,
             );
         }
         text

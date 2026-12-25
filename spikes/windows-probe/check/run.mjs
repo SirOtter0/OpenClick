@@ -1,5 +1,5 @@
 // Measures the probe on a real Windows desktop: node run.mjs <family> <probador.exe>
-// Families: chrome, edge, firefox, electron, older, classic. Pages come from this computer only.
+// Families: chrome, edge, firefox, electron-<version>, classic. Pages come from this computer only.
 import { execSync, spawn } from 'node:child_process';
 import {
   appendFileSync,
@@ -173,13 +173,11 @@ const families = {
     ),
   },
   firefox: { firefox },
-  electron: { 'electron-new': electron('electron-new', 'latest') },
-  older: {
-    'electron-13': electron('electron-13', '13'),
-    'electron-22': electron('electron-22', '22'),
-  },
   classic: { winforms: windows('winforms', 'winforms', BOX), wpf: windows('wpf', 'wpf', BOX) },
 };
+
+if (family.startsWith('electron-'))
+  families[family] = { [family]: electron(family, family.slice('electron-'.length)) };
 
 const saved = (name) =>
   existsSync(join(room, name)) ? readFileSync(join(room, name), 'utf8') : null;
@@ -202,7 +200,7 @@ async function open(name, launch) {
 }
 
 let serial = 0;
-async function trial(target, { method, stage, count = 10, every, hold = 30, busy = false }) {
+async function trial(target, { method, route, stage, count = 10, every, hold = 30, busy }) {
   await desk({ do: 'place', window: target.window, ...BOX });
   // The user is somewhere else.
   await desk({ do: 'press', x: NOTES.x + 60, y: NOTES.y + 100 });
@@ -215,6 +213,7 @@ async function trial(target, { method, stage, count = 10, every, hold = 30, busy
     [
       ...['--cli', '--at', AT.x, AT.y, '--method', method, '--stage', stage],
       ...['--count', count, '--every', every, '--hold', hold, '--out', out],
+      ...(route ? ['--route', route] : []),
     ],
     { stdio: 'inherit' },
   );
@@ -245,13 +244,14 @@ async function trial(target, { method, stage, count = 10, every, hold = 30, busy
     error: says.error ?? '',
     code,
     milliseconds: says.milliseconds,
+    asked: route ?? '',
     control: says.accessible,
     classes: says.classes,
     scaling: says.scaling,
   };
   rows.push(row);
   console.log(JSON.stringify(row));
-  const what = `${target.name} ${method} ${stage}`;
+  const what = `${target.name} ${method} ${stage} ${route ?? ''}`.trim();
   if (busy)
     expect(saved('notes') === written + text, `${what}: typed text changed: ${saved('notes')}`);
   else expect(says.pointerMoved !== true, `${what}: the pointer moved`);
@@ -354,7 +354,7 @@ try {
     await real(target);
     for (const method of ['a', 'b']) {
       const every = method === 'a' ? 100 : 400;
-      for (const stage of ['visible', 'covered', 'minimized'])
+      for (const stage of ['visible', 'partly', 'covered', 'minimized'])
         await trial(target, { method, stage, every, busy: stage === 'covered' });
     }
     if (pages.has(name))
@@ -366,7 +366,11 @@ try {
         ['b', 25, 120],
       ])
         await trial(target, { method, stage: 'covered', every, count, hold: 5 });
-    if (family !== 'older' && name !== 'wpf') await journey(target);
+    // Every route alone: older browsers refuse the first one when nobody sees the window.
+    for (const route of family.startsWith('electron-') ? ['invoke', 'default', 'direct'] : [])
+      for (const stage of ['covered', 'minimized'])
+        await trial(target, { method: 'b', route, stage, every: 200 });
+    if (name !== 'wpf') await journey(target);
     if (name === 'winforms') {
       await weaker();
       execSync('powershell.exe -NoProfile -Command "(Get-AppxPackage).Name -join \' \'"', {
