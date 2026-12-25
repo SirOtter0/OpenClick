@@ -1,6 +1,63 @@
 # Verification record
 
-## Private 1.1.0 update · 20 December 2026
+## 1.2.0 · 25 December 2026
+
+This round checks the audit that the [changelog](../CHANGELOG.md) and the [security review](SECURITY.md#120-update-review) describe. The packages come from [b286654](https://github.com/SirOtter0/OpenClick/commit/b2866545db288bb860dd455e18a4105518dba7b4). Later commits hold documents, evidence and two test tools. Everything ran on Ubuntu 24.04 x86-64 with Node 24.22.3 and pnpm 11.25.0, in disposable profiles on a virtual display, against loopback pages, with the normal timer policies. The tests ran as root in a disposable container. Chromium refuses its own sandbox there, so it ran without one. The rounds below used it.
+
+All [237 Vitest cases in 12 files](evidence/1.2.0/vitest.json) passed, 81 more than in 1.1.0. [V8 coverage](evidence/1.2.0/coverage.json) measured 2,362/2,488 lines (94.93%), 2,618/2,811 statements (93.13%), 572/629 functions (90.93%) and 1,468/1,666 branches (88.11%).
+
+The locked installation, registry audit, formatting, ESLint, TypeScript, coverage, both builds, manifest inspection and strict Mozilla lint passed. The audit found no known vulnerability. Mozilla lint reported zero errors, notices and warnings. Each extension archive holds 24 files. An offline rebuild of the source archive reproduced all four files.
+
+| 1.2.0 file                           | SHA-256                                                            |
+| ------------------------------------ | ------------------------------------------------------------------ |
+| OpenClick-1.2.0-firefox-unsigned.xpi | `7be1c7d8be5d275baaf5b33c2c6d67c4a6e319a66a1912249a482cc081fb158e` |
+| OpenClick-1.2.0-chromium.zip         | `ce8d05be7bb00c96d18c0afc4167dec26a38c0be09806b289ec359aafc736ca6` |
+| OpenClick-1.2.0-source.zip           | `0a992beb0382df072e5e2bb27411577b519b1a1a1e46b4d806aa65b92848f898` |
+| dependencies.json                    | `b381deda685358e3757f73ca86b1d8503d829ca165506299a726180ad83f850d` |
+
+### Installed groups
+
+All 24 groups passed on the [recent](evidence/1.2.0/native.txt) and the [minimum](evidence/1.2.0/native-minimum.txt) versions. They contain four new results. Nothing is clicked on the way from the panel to the target. A run goes on while a frame navigates. A slow link is followed once. An element inside a component can be selected, played and recorded. The tab checks ran on all four versions too. The second page never received an action.
+
+| Browser                           | 10 CPS | 100 CPS | 1,000 CPS | Hidden for 42 seconds | Tab changes                                           |
+| --------------------------------- | -----: | ------: | --------: | --------------------: | ----------------------------------------------------- |
+| Chrome for Testing 160.0.8195.19  |  10.02 |   99.92 |     561.0 |                    42 | [Unpacked](evidence/1.2.0/primary-chrome.txt)         |
+| Firefox 162.0                     |  10.02 |  100.23 |     654.9 |                    42 | [Unsigned XPI](evidence/1.2.0/primary-firefox.txt)    |
+| Chrome for Testing 120.0.6099.109 |   9.97 |  100.10 |     539.5 |                    42 | [Minimum Chromium](evidence/1.2.0/minimum-chrome.txt) |
+| Firefox 142.0.1                   |  10.01 |  100.08 |     509.8 |                    42 | [Minimum Firefox](evidence/1.2.0/minimum-firefox.txt) |
+
+The rates are single short samples on an idle machine. The numbers in the heading are the requests. The [timing study](PERFORMANCE.md) belongs to 1.0.0 and was not repeated.
+
+### Before and after
+
+These cases were measured with 1.1.0 or with the build before the fix, and again with the final packages. The four versions are those of the table above. The scripts for them were temporary. The regression tests in the repository cover the same behavior.
+
+| Case                                               | Before                                            | 1.2.0                                     |
+| -------------------------------------------------- | ------------------------------------------------- | ----------------------------------------- |
+| **Follow cursor**, started in the panel            | 7 to 12 clicks on other buttons                   | None, also after a pause                  |
+| Link to a page that answers late, in Chromium      | 34 requests in 3.3 seconds, the page never opened | One request, the page opens               |
+| Page that navigates a frame or replaces its state  | The run ended in Chromium                         | 15 of 15 cases go on in all four versions |
+| Page that blocks its thread for 6 seconds          | The run ended                                     | The run goes on                           |
+| Double click on the picker, four different speeds  | The second press reached the page                 | No event reaches the page                 |
+| Page dialog with an opaque background during a run | The controls were covered and did not react       | **Stop** and **Save** work                |
+
+### Other native checks
+
+- [Interface](evidence/1.2.0/interface.txt): 186 and 30 views in three languages and two themes, with 3,382 passing rule results in the first group, no violation, no missing label and no overflow. The 60 views with an unresolved contrast item are those of 1.0.0. A new step looks at the panel with forced colors.
+- [Targets](evidence/1.2.0/targets.txt), [mixed buttons and waits](evidence/1.2.0/sequence.txt), [reassigned shortcut](evidence/1.2.0/shortcuts.txt), [two-tab conflict](evidence/1.2.0/conflict.txt) and [disable and enable](evidence/1.2.0/disable.txt) on both recent browsers.
+- [Invalid files and a sequence of 2,000 steps](evidence/1.2.0/files.txt), also with the [minimum versions](evidence/1.2.0/files-minimum.txt).
+- [Suspended background](evidence/1.2.0/background.txt) in Firefox, also in the [minimum version](evidence/1.2.0/background-minimum.txt), [two visible windows](evidence/1.2.0/window-firefox.txt) and [browser restart](evidence/1.2.0/restart.txt) in Chromium.
+- [Update from 1.0.0](evidence/1.2.0/upgrade-firefox.txt): a real export, the new XPI and an import that restored the point and 23 CPS.
+
+Two tools needed a correction, and their checks passed afterwards. The disable check pressed below the notice of a managed browser and now looks for the switch. The text recognition read an extra letter in the shortcut label at 700% and reads it correctly at 400%.
+
+The twelve browser captures and the three panels are new. The Chromium captures hide the warning about the missing sandbox, which only concerns this container.
+
+### Not covered
+
+Windows, macOS, other keyboard layouts, screen readers, permanent signed installation and a session of several hours were not tested. The six-minute run in a hidden tab belongs to 1.1.0.
+
+## 1.1.0 update · 20 December 2026
 
 The [runtime change](https://github.com/SirOtter0/OpenClick/commit/bdd2ef1) adds explicitly approved single-point playback across tab changes. The test scripts and review materials are versioned separately from the original timing study. All installed tests used disposable profiles, a virtual Linux display, loopback documents and normal browser timer policies.
 
@@ -36,13 +93,13 @@ For a visible alternative, [two Firefox windows](evidence/1.1.0/window-firefox.t
 
 ### Updating and controlling the extension
 
-The [Firefox upgrade test](evidence/1.1.0/upgrade-firefox.txt) exported a 23 CPS fixed point from the original private 1.0.0 XPI. It removed the temporary extension, installed the 1.1.0 XPI, refreshed the lab and imported the file through the native picker. Import sent no actions. After Spanish confirmation the original point received 22.49 CPS in the foreground. Switching tabs delivered further actions to the original page. Stop from the other popup ended the run. The other lab stayed at zero. This verifies backup and restore, without relying on data surviving removal.
+The [Firefox upgrade test](evidence/1.1.0/upgrade-firefox.txt) exported a 23 CPS fixed point from the original 1.0.0 XPI. It removed the temporary extension, installed the 1.1.0 XPI, refreshed the lab and imported the file through the native picker. Import sent no actions. After Spanish confirmation the original point received 22.49 CPS in the foreground. Switching tabs delivered further actions to the original page. Stop from the other popup ended the run. The other lab stayed at zero. This verifies backup and restore, without relying on data surviving removal.
 
 The [interface checks](evidence/1.1.0/interface.txt) covered the existing 186 views and [30 new combinations](evidence/1.1.0/across-audit.json) in English, Spanish and Catalan with light and dark themes. Axe reported zero violations. The layout checks found no unlabeled controls, clipped panels or unintended horizontal overflow. Six new fixed-point views needed [separate contrast calculations](evidence/1.1.0/contrast.json) because of the speed panel's decorative background. These checks do not certify every assistive technology or display.
 
 The first Chromium 120 test included part of a blue heading in its logo search. Ending the search at the gap below the logo fixed the locator. The initial Chromium 160 sequence panel lacked the wait step after simulated input. The unchanged standalone test then passed. One Firefox upgrade run while other jobs were active measured 19.37 CPS, below the 23 ± 3 CPS check. The repeat kept the same tolerance and passed. Browser load can affect timing.
 
-## Private 1.0.0 build · 20 December 2026
+## 1.0.0 build · 20 December 2026
 
 The acceptance run uses [5ab4be5](https://github.com/SirOtter0/OpenClick/commit/5ab4be5d887476851020dfaa34a8cce44077d8be). The later handoff revision records the evidence. Both browser packages and the review archive have the same build inputs. The phase notes at the end of this file are historical checkpoints, including earlier failures.
 

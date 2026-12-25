@@ -1,5 +1,21 @@
 # OpenClick · Matriz de verificación
 
+## Actualización 1.2.0
+
+Una auditoría de todo el código, probada en Linux con Chrome for Testing 120, 159 y 160 y Firefox 142 y 162. No cambian los permisos ni el formato de los perfiles. Los [resultados y las huellas de los archivos](TEST_REPORT.md#120--25-december-2026) están en el informe. Quedan pendientes Windows, macOS y un nuevo estudio de velocidad.
+
+| Función                                            | Implementada | Automatizada    | Manual | Chromium  | Firefox   | Alcance                                                                                |
+| -------------------------------------------------- | ------------ | --------------- | ------ | --------- | --------- | -------------------------------------------------------------------------------------- |
+| Empezar en el panel y llevar el cursor al objetivo | Sí           | Lógica y nativa | Visual | 120 y 160 | 142 y 162 | Cero clics por el camino. Empieza cuando el cursor se detiene                          |
+| Fin al salir de la página                          | Sí           | Lógica y nativa | No     | 120 y 160 | 142 y 162 | Una sola petición a un enlace lento                                                    |
+| Marcos y entradas del historial                    | Sí           | Lógica y nativa | No     | 120 y 160 | 142 y 162 | La ejecución sigue. Termina solo si cambia la dirección de la página                   |
+| Componentes con árbol abierto                      | Sí           | Lógica y nativa | No     | 120 y 160 | 142 y 162 | Selección, reproducción y grabación. Un componente cerrado recibe el clic como un todo |
+| Página que no responde                             | Sí           | Lógica          | Visual | 120 y 159 | 142 y 162 | El panel se abre, avisa y ofrece una parada que queda en cola                          |
+| Barra sobre pantalla completa y diálogos           | Sí           | Lógica          | Visual | 120 y 160 | 142 y 162 | Salir de la pantalla completa detiene la ejecución normal                              |
+| Doble pulsación en el selector o la barra          | Sí           | Lógica          | Visual | 120 y 160 | 142 y 162 | La segunda pulsación no llega a la página                                              |
+| Copia de datos ilegibles antes de restablecer      | Sí           | Lógica          | No     | Lógica    | Lógica    | Un fallo del almacenamiento ya no propone borrar los perfiles                          |
+| Contraste alto en Chromium                         | Sí           | Visual          | Visual | 160       | Pendiente | Botones, bordes y estados con los colores del sistema                                  |
+
 ## Actualización 1.1.0
 
 Las [pruebas de cambio de pestaña](TEST_REPORT.md#switching-tabs) usaron dos páginas locales. Con 10 CPS solicitados, las versiones principales de Firefox y Chromium recibieron 42 acciones en la pestaña original durante 42 segundos y ninguna en la segunda. El navegador puede reducir la velocidad o suspender la página. Las comprobaciones visuales corresponden a capturas del asistente. Quedan pendientes las pruebas de una persona en Windows y macOS.

@@ -1,6 +1,27 @@
 # OpenClick release gates
 
-This checklist covers the private desktop packages. The [verification record](TEST_REPORT.md) identifies the builds and separates installed checks, simulated environments and pending platforms. The [feature matrix](MATRIZ.es.md) records the level of verification for each feature. Earlier candidate results are historical.
+This checklist covers the desktop packages. The [verification record](TEST_REPORT.md) identifies the builds and separates installed checks, simulated environments and pending platforms. The [feature matrix](MATRIZ.es.md) records the level of verification for each feature. Earlier candidate results are historical.
+
+## 1.2.0 audit and public repository
+
+- [x] Every finding with an installed effect has a reproduction, a fix and a regression test. See the [security review](SECURITY.md#120-update-review) and the [changelog](../CHANGELOG.md).
+- [x] All [tests](evidence/1.2.0/vitest.json) and [coverage](evidence/1.2.0/coverage.json). Same permissions, content security policy and profile schema as 1.1.0.
+- [x] Installed groups on the [recent](evidence/1.2.0/native.txt) and the [minimum](evidence/1.2.0/native-minimum.txt) browser versions, tab changes on all four, [186 and 30 interface scans](evidence/1.2.0/interface.txt) and the [remaining native checks](TEST_REPORT.md#other-native-checks).
+- [x] [Profile transfer](evidence/1.2.0/upgrade-firefox.txt) from the original 1.0.0 build to this version.
+- [x] Locked installation, audit, format, lint, type check, two builds, package inspection, strict Mozilla lint and byte-identical offline rebuild. The [verification record](TEST_REPORT.md) lists the SHA-256 values.
+- [x] Search for credentials, personal data and local paths in every revision, image and workflow log.
+- [x] Reporting, contribution and conduct documents, issue forms and grouped dependency updates.
+
+### Owner steps for a public repository
+
+These are settings of the account and the repository. None of them is part of this revision.
+
+- [ ] Merge the reviewed branch into `main` and check that the Verify workflow passes there.
+- [ ] Change the visibility under **Settings → General → Danger Zone**. The whole history, the issues and the old workflow logs become visible with it.
+- [ ] Turn on **Private vulnerability reporting**, **Dependabot alerts**, **Secret scanning** and **Push protection** in the security section of **Settings**. The [security policy](../SECURITY.md) points to the first one.
+- [ ] Protect `main` with a ruleset: no force pushes, no deletion, and Verify must pass. Allow other contributors to run workflows only after approval.
+- [ ] Add a description and topics. Turn off the wiki and the projects if they stay empty.
+- [ ] Create a release with the five files of `dist/` if you want to offer packages. Mark the Firefox package as unsigned.
 
 ## 1.1.0 fixed-point update
 
@@ -11,7 +32,7 @@ This checklist covers the private desktop packages. The [verification record](TE
 - [x] [Six minutes in Firefox](evidence/1.1.0/soak-firefox.txt) and a [profile transfer between the two temporary XPIs](evidence/1.1.0/upgrade-firefox.txt).
 - [x] Locked installation, audit, format, lint, type check, two builds, package inspection, strict Mozilla lint and byte-identical offline rebuild. The [verification record](TEST_REPORT.md) lists the four SHA-256 values.
 
-Use the 1.1.0 handoff report for the final revision, private workflow and downloaded artifact comparison. The following entries describe the 1.0.0 release and its own measurements.
+The following entries describe the 1.0.0 release and its own measurements.
 
 ## 1.0.0 engineering and usability
 
@@ -24,21 +45,21 @@ Use the 1.1.0 handoff report for the final revision, private workflow and downlo
 - [x] [Performance study](PERFORMANCE.md) and [independent readback](evidence/tables.md) of 120 installed trials and 72 timer trials, including timing distributions, resource use and shutdown observations.
 - [x] [Security review](SECURITY.md), second pass and dependency audit. No open critical, high or blocking regression identified. Minimum permission set documented.
 
-## Files and private verification
+## 1.0.0 files and verification
 
 - [x] [Installation](INSTALLATION.md), [privacy](../PRIVACY.md), [contribution](../CONTRIBUTING.md), [store preparation](STORES.md), original assets and [browser captures](images/).
 - [x] Chromium ZIP, temporary Firefox XPI, separate [rebuildable sources](../SOURCE.md), local dependency inventory and SHA256SUMS. Compared extracted files and repeated an offline rebuild byte for byte.
 - [x] [Verify 50564820205](https://github.com/SirOtter0/OpenClick/actions/runs/50564820205) succeeded on [the tested revision](https://github.com/SirOtter0/OpenClick/commit/5ab4be5d887476851020dfaa34a8cce44077d8be). The remote artifact digest and all five members matched local output.
-- [x] Confirmed private destination, main branch synchronization and a clean checkout for the tested revision. Kept build inputs fixed while recording the final evidence.
+- [x] Confirmed the destination, main branch synchronization and a clean checkout for the tested revision. Kept build inputs fixed while recording the final evidence.
 
-The final handoff repeats the private-origin, exact HEAD, clean tree, workflow and remote artifact checks **after** committing these records. The owner's Spanish report contains the resulting revision, workflow link, installation steps, exact digests and GO/NO-GO decision. Do not infer the final workflow status from an earlier commit. A failed gate keeps the delivery at NO-GO.
+The workflow runs of 2026 before the publication are linked for the record. GitHub deletes their logs and artifacts after a while. Do not infer the status of a revision from an earlier commit.
 
-## Separate work before public distribution
+## Separate work before a store listing
 
-These actions are outside the private handoff. No public release, subscription, registration, signing or visibility change has been authorized.
+These actions need the owner. No subscription, registration, signing or submission has been authorized.
 
 - [ ] Obtain explicit owner authorization for the intended distribution path and any fees.
 - [ ] Run [desktop checks](DESKTOP_CHECKS.md) on Windows and macOS before presenting those systems as verified. Review keyboard layouts, scaling and assistive technology coverage.
 - [ ] Finalize owner-controlled contacts, policy URL, rights, listing languages, screenshots and review instructions. Recheck the [official requirements](STORES.md).
 - [ ] Have the owner complete developer verification. Submit packages only through the authorized channels. Obtain Mozilla signing and verify a signed installation and update.
-- [ ] Record decisions from store reviewers and recheck installed production behavior. A later GitHub publication or visibility change requires its own owner authorization.
+- [ ] Record decisions from store reviewers and recheck installed production behavior.

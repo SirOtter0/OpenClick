@@ -201,3 +201,11 @@ The last finding came from watching a start in the panel with **Follow cursor**.
 ## December 25 · Preparation for the public
 
 Searched every revision, image and workflow log for credentials, personal data and local paths. Nothing had to be removed. Rewrote the introduction, installation, privacy, security and contribution texts for readers without access to the owner. Added a code of conduct, issue forms, a pull request template and grouped dependency updates. The version is 1.2.0. Permissions, content security policy and profile schema did not change. The visibility of the repository is unchanged and belongs to its owner.
+
+## December 25 · 1.2.0 verification
+
+Kept the packages of `b286654` fixed for the whole round. All 24 installed groups passed on Chrome for Testing 160.0.8195.19 and 120.0.6099.109 and on Firefox 162.0 and 142.0.1, with the tab changes on all four. The rates were measured alone on an idle machine. The interface audit covered 186 and 30 views without a violation. The export from the original 1.0.0 package was restored in this version.
+
+Two of the nine companion checks failed at first, both because of the test. A notice about a managed browser moved the switch in the Chromium extension manager, and the click missed it. The text recognition read `Ctrl+Shnift+9` from a correct picture. Both tools were corrected and passed on both browsers. The full-screen experiment in Firefox counted no action, because the saved point fell on another part of the enlarged page. The controls were visible and Escape ended the run.
+
+The offline rebuild reproduced all four files. The [verification record](TEST_REPORT.md) has the digests, the measured cases before and after, and the list of what was not covered. Windows, macOS, a new timing study, signing and the visibility of the repository remain open.
