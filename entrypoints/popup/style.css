@@ -1043,3 +1043,27 @@ body:has(dialog[open]) .shell {
   padding-block: 7px;
   margin-top: 1px;
 }
+/* High contrast removes fills and gradients. Show what only those have said. */
+@media (forced-colors: active) {
+  .primary,
+  .solid-danger {
+    border: 1px solid;
+  }
+  .segmented button[aria-pressed='true'],
+  .speed .segmented button[aria-pressed='true'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  #rate-slider,
+  #rate-slider::-webkit-slider-thumb {
+    appearance: auto;
+  }
+  progress {
+    border: 1px solid;
+  }
+  progress::-webkit-progress-value {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+}

@@ -27,6 +27,7 @@ const css = `
   i:empty{background:#3167ff33;width:20px;height:20px}
   i:empty:after{content:'';width:5px;height:5px;background:#fff;border-radius:50%;box-shadow:0 0 0 1px #1648cb}
   .box{pointer-events:none;position:fixed;border-radius:4px;box-shadow:inset 0 0 0 2px #1a5bfc,0 0 0 1px #fff;background:#2666ff19;}
+  @media (forced-colors:active){section,button{border:1px solid}.box{outline:2px solid Highlight}}
 `;
 function button({ label, run, kind }: Button) {
   const b = document.createElement('button');

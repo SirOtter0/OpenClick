@@ -27,6 +27,27 @@ try {
     ),
     'visible keyboard focus',
   );
+  // Forced colors removes every fill. The selected choice, the slider and the
+  // outline of a main button must not depend on one.
+  const media = await d.context.newCDPSession(page);
+  const forcedColors = (value) =>
+    media.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value }] });
+  await forcedColors('active');
+  const shown = await page.evaluate(async () => {
+    await Promise.all(document.getAnimations().map(({ finished }) => finished));
+    const css = (selector) => getComputedStyle(document.querySelector(selector));
+    const stands = (group) =>
+      css(group + ' [aria-pressed="true"]').backgroundColor !== css('body').backgroundColor;
+    return {
+      mode: stands('.tabs'),
+      unit: stands('.speed'),
+      slider: css('#rate-slider').appearance,
+      start: css('#primary').borderTopStyle,
+    };
+  });
+  assert.deepEqual(shown, { mode: true, unit: true, slider: 'auto', start: 'solid' });
+  await forcedColors('');
+  console.log('✓ selected mode, unit, slider and main button remain visible in forced colors');
   for (const lang of ['en', 'es', 'ca']) {
     for (const theme of ['light', 'dark']) {
       await press('#settings');
