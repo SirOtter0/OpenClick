@@ -1,12 +1,14 @@
 //! signs watch X Y SECONDS: prints twice a second what Windows tells about the page there.
 //! signs scale PERCENT: changes the scaling of the first screen. signs hotkey: takes Ctrl+Shift+F8.
+//! signs dark SECONDS: turns the screen off for that long and prints what Windows tells about it.
+use std::ffi::c_void;
 use std::time::{Duration, Instant};
 use windows::Win32::Devices::Display::{
     DISPLAYCONFIG_DEVICE_INFO_HEADER, DISPLAYCONFIG_DEVICE_INFO_TYPE, DisplayConfigGetDeviceInfo,
     DisplayConfigSetDeviceInfo, GetDisplayConfigBufferSizes, QDC_ONLY_ACTIVE_PATHS,
     QueryDisplayConfig,
 };
-use windows::Win32::Foundation::{HWND, LPARAM, POINT, RECT, TRUE, WPARAM};
+use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, POINT, RECT, TRUE, WPARAM};
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
 use windows::Win32::Graphics::Gdi::{
     CombineRgn, CreateRectRgn, DeleteObject, GetRgnBox, NULLREGION, RGN_DIFF, ScreenToClient,
@@ -14,10 +16,14 @@ use windows::Win32::Graphics::Gdi::{
 use windows::Win32::System::Com::{
     CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx,
 };
+use windows::Win32::System::Power::{
+    DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS, POWERBROADCAST_SETTING, PowerSettingRegisterNotification,
+};
 use windows::Win32::System::StationsAndDesktops::{
     CloseDesktop, DESKTOP_CONTROL_FLAGS, DESKTOP_READOBJECTS, GetUserObjectInformationW,
     OpenInputDesktop, UOI_NAME,
 };
+use windows::Win32::System::SystemServices::GUID_CONSOLE_DISPLAY_STATE;
 use windows::Win32::System::Variant::{VARIANT, VT_I4};
 use windows::Win32::UI::Accessibility::{
     CUIAutomation8, IUIAutomation, IUIAutomationElement, IUIAutomationLegacyIAccessiblePattern,
@@ -32,10 +38,11 @@ use windows::Win32::UI::HiDpi::{
 };
 use windows::Win32::UI::Input::KeyboardAndMouse::{MOD_CONTROL, MOD_SHIFT, RegisterHotKey, VK_F8};
 use windows::Win32::UI::WindowsAndMessaging::{
-    CWP_SKIPDISABLED, CWP_SKIPINVISIBLE, CWP_SKIPTRANSPARENT, ChildWindowFromPointEx, EnumWindows,
-    GA_PARENT, GA_ROOT, GWL_EXSTYLE, GWL_STYLE, GetAncestor, GetClassNameW, GetWindowLongPtrW,
-    GetWindowRect, IsIconic, IsWindowVisible, PostMessageW, WM_LBUTTONDOWN, WM_LBUTTONUP,
-    WM_MOUSEMOVE, WS_EX_LAYERED, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT, WS_POPUP, WindowFromPoint,
+    CWP_SKIPDISABLED, CWP_SKIPINVISIBLE, CWP_SKIPTRANSPARENT, ChildWindowFromPointEx,
+    DEVICE_NOTIFY_CALLBACK, EnumWindows, GA_PARENT, GA_ROOT, GWL_EXSTYLE, GWL_STYLE, GetAncestor,
+    GetClassNameW, GetWindowLongPtrW, GetWindowRect, HWND_BROADCAST, IsIconic, IsWindowVisible,
+    PostMessageW, SC_MONITORPOWER, SendNotifyMessageW, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE,
+    WM_SYSCOMMAND, WS_EX_LAYERED, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT, WS_POPUP, WindowFromPoint,
 };
 use windows::core::{BOOL, PWSTR};
 
@@ -62,8 +69,44 @@ fn main() {
             println!("hotkey {}", taken.is_ok());
             std::thread::sleep(Duration::from_secs(60));
         }
-        _ => println!("watch, scale or hotkey"),
+        Some("dark") => dark(number(1)),
+        _ => println!("watch, scale, hotkey or dark"),
     }
+}
+
+/// 0 is off, 1 on and 2 dimmed.
+unsafe extern "system" fn screen_changed(_: *const c_void, _: u32, setting: *const c_void) -> u32 {
+    let state = unsafe { (*setting.cast::<POWERBROADCAST_SETTING>()).Data[0] };
+    println!("screen state {state}");
+    0
+}
+
+fn dark(seconds: i32) {
+    let told = DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS {
+        Callback: Some(screen_changed),
+        Context: std::ptr::null_mut(),
+    };
+    let mut handle = std::ptr::null_mut();
+    let screen = |state: isize| {
+        let order = WPARAM(SC_MONITORPOWER as usize);
+        let _ = unsafe { SendNotifyMessageW(HWND_BROADCAST, WM_SYSCOMMAND, order, LPARAM(state)) };
+    };
+    let registered = unsafe {
+        PowerSettingRegisterNotification(
+            &GUID_CONSOLE_DISPLAY_STATE,
+            DEVICE_NOTIFY_CALLBACK,
+            HANDLE((&raw const told) as *mut c_void),
+            &mut handle,
+        )
+    };
+    println!("registered {}", registered.0);
+    std::thread::sleep(Duration::from_secs(1));
+    println!("turning the screen off");
+    screen(2);
+    std::thread::sleep(Duration::from_secs(seconds as u64));
+    println!("turning it on");
+    screen(-1);
+    std::thread::sleep(Duration::from_secs(2));
 }
 
 fn input_desktop() -> String {

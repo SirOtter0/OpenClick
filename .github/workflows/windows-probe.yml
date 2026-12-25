@@ -37,40 +37,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        family:
-          - chrome
-          - edge
-          - firefox
-          - electron-13
-          - electron-22
-          - electron-30
-          - electron-latest
-          - classic
-          - chrome first
-          - edge first
-          - firefox first
-          - electron-22 first
-          - electron-30 first
-          - electron-latest first
-          - chrome again
-          - edge again
-          - firefox again
-          - electron-22 again
-          - electron-30 again
-          - electron-latest again
-          - firefox more
-          - edge asleep tab
-          - edge asleep covered
-          - edge asleep minimized
-          - edge asleep desktop
-          - edge asleep locked
-          - edge asleep normal
-          - edge asleep normal-tab
-          - chrome asleep normal-tab
-          - firefox asleep normal-tab
-          - chrome asleep locked
-          - firefox asleep locked
-          - electron-latest asleep locked
+        # All the other families ran in the runs that the README names.
+        family: [edge asleep dark, edge asleep covered]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

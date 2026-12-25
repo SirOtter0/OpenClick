@@ -107,6 +107,8 @@ public static class Desk {
     DwmGetWindowAttribute((IntPtr)window, 14, out value, 4);
     return value;
   }
+  // The screen turns off, as after some minutes without a person.
+  public static void Dark() { PostMessageW((IntPtr)0xffff, 0x0112, (IntPtr)0xF170, (IntPtr)2); }
   public static void Close(long window) { PostMessageW((IntPtr)window, 0x0010, IntPtr.Zero, IntPtr.Zero); }
   public static void Shot(int x, int y, int w, int h, string file) {
     using (Bitmap picture = new Bitmap(w, h, PixelFormat.Format24bppRgb))
@@ -136,6 +138,7 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
       'work' { [Desk]::Work($order.x, $order.y, $order.text, $order.ms) }
       'shot' { [Desk]::Shot($order.x, $order.y, $order.w, $order.h, $order.file) }
       'close' { [Desk]::Close($order.window) }
+      'dark' { [Desk]::Dark() }
       'keys' { [Desk]::Keys([int[]]$order.keys) }
       'cloaked' { [Desk]::Cloaked($order.window) }
       'load' {

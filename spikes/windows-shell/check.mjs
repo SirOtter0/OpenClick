@@ -188,6 +188,15 @@ user_pref("datareporting.policy.dataSubmissionEnabled", false);`,
       `(Add-Type -PassThru -Name W -Namespace N -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr w, int c);')::ShowWindow([IntPtr]${window}, 6)`,
     ]);
   const scenes = [
+    [
+      'screen off',
+      async () => {
+        const dark = spawn(resolve(program), ['dark', '6']);
+        createInterface({ input: dark.stdout }).on('line', (line) => console.log(at(), line));
+        await new Promise((done) => dark.on('exit', done));
+        return async () => {};
+      },
+    ],
     cover('Sizable'),
     [
       'minimized',
