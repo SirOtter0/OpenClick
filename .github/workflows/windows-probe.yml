@@ -33,11 +33,29 @@ jobs:
   desktop:
     needs: build
     runs-on: windows-latest
-    timeout-minutes: 12
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
         family:
+          - chrome long covered
+          - chrome long minimized
+          - edge long covered
+          - firefox long minimized
+          - electron-22 long covered
+          - electron-30 long minimized
+          - electron-latest long covered
+          - chrome more
+          - edge more
+          - firefox more
+          - electron-22 more
+          - electron-30 more
+          - electron-latest more
+          - classic more
+          - chrome lock
+          - firefox lock
+          - electron-30 lock
+          - classic lock
           - chrome
           - edge
           - firefox
@@ -54,4 +72,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
       - run: (Get-FileHash probe/probador.exe).Hash.ToLower()
-      - run: node spikes/windows-probe/check/run.mjs ${{ matrix.family }} probe/probador.exe
+      - run: node spikes/windows-probe/check/run.mjs probe/probador.exe ${{ matrix.family }}

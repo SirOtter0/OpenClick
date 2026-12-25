@@ -31,6 +31,7 @@ public static class Desk {
   [DllImport("user32.dll")] static extern bool PostMessageW(IntPtr window, uint message, IntPtr w, IntPtr l);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageW(IntPtr window, uint message, IntPtr w, StringBuilder l);
   [DllImport("user32.dll")] static extern int GetSystemMetrics(int index);
+  [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr window, int name, out int value, int size);
 
   public static string Text(IntPtr window) {
     StringBuilder text = new StringBuilder(4096);
@@ -95,6 +96,17 @@ public static class Desk {
     }
     while (DateTime.UtcNow < end) Thread.Sleep(20);
   }
+  public static void Keys(int[] keys) {
+    foreach (int key in keys) { keybd_event((byte)key, 0, 0, UIntPtr.Zero); Thread.Sleep(30); }
+    Array.Reverse(keys);
+    foreach (int key in keys) { keybd_event((byte)key, 0, 2, UIntPtr.Zero); Thread.Sleep(30); }
+  }
+  // Not zero when Windows does not draw the window, as on another desktop.
+  public static int Cloaked(long window) {
+    int value;
+    DwmGetWindowAttribute((IntPtr)window, 14, out value, 4);
+    return value;
+  }
   public static void Close(long window) { PostMessageW((IntPtr)window, 0x0010, IntPtr.Zero, IntPtr.Zero); }
   public static void Shot(int x, int y, int w, int h, string file) {
     using (Bitmap picture = new Bitmap(w, h, PixelFormat.Format24bppRgb))
@@ -124,6 +136,12 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
       'work' { [Desk]::Work($order.x, $order.y, $order.text, $order.ms) }
       'shot' { [Desk]::Shot($order.x, $order.y, $order.w, $order.h, $order.file) }
       'close' { [Desk]::Close($order.window) }
+      'keys' { [Desk]::Keys([int[]]$order.keys) }
+      'cloaked' { [Desk]::Cloaked($order.window) }
+      'load' {
+        $all = Get-Process $order.name
+        , @(($all | Measure-Object CPU -Sum).Sum, (($all | Measure-Object WorkingSet64 -Sum).Sum / 1MB))
+      }
       'clear' { (New-Object -ComObject Shell.Application).MinimizeAll() }
       'clipboard' { Get-Clipboard -Raw }
       default { throw "unknown order $($order.do)" }

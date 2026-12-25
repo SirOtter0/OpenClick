@@ -1,4 +1,5 @@
-// Measures the probe on a real Windows desktop: node run.mjs <family> <probador.exe>
+// Measures the probe on a real Windows desktop:
+// node run.mjs <probador.exe> <family> [base|more|lock|long] [covered|minimized]
 // Families: chrome, edge, firefox, electron-<version>, classic. Pages come from this computer only.
 import { execSync, spawn } from 'node:child_process';
 import {
@@ -17,7 +18,7 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const [family, file] = process.argv.slice(2);
+const [file, family, plan = 'base', scene = 'covered'] = process.argv.slice(2);
 const probe = resolve(file);
 const room = mkdtempSync(join(tmpdir(), 'probe-'));
 const BOX = { x: 0, y: 0, w: 520, h: 560 };
@@ -73,11 +74,19 @@ function desk(order) {
 
 // Pages tell their counters to this server.
 const pages = new Map();
+const orders = new Map();
+const order = (name, what) => orders.get(name).write(`data: ${what}\n\n`);
 const server = createServer((request, response) => {
   const [, name, path] = request.url.split('/');
   if (request.method === 'GET') {
+    if (path === 'orders') {
+      response.writeHead(200, { 'content-type': 'text/event-stream' });
+      response.write(':\n\n');
+      return orders.set(name, response);
+    }
     response.setHeader('content-type', 'text/html');
-    return response.end(path === '' ? readFileSync(join(here, 'cookie.html')) : '');
+    if (name === 'other') return response.end('<title>OpenClick other tab</title>');
+    return response.end(/^(\?.*)?$/.test(path) ? readFileSync(join(here, 'cookie.html')) : '');
   }
   let body = '';
   request.on('data', (chunk) => (body += chunk));
@@ -88,7 +97,9 @@ const server = createServer((request, response) => {
   });
 });
 await new Promise((done) => server.listen(0, '127.0.0.1', done));
-const address = (name) => `http://127.0.0.1:${server.address().port}/${name}/`;
+const address = (name) =>
+  `http://127.0.0.1:${server.address().port}/${name}/${plan === 'long' ? '?heavy' : ''}`;
+const openTab = new Map();
 
 const first = (...paths) => paths.find(existsSync) ?? paths[0];
 const chromium = (name, program) => () => {
@@ -102,6 +113,7 @@ const chromium = (name, program) => () => {
     '--new-window',
     address(name),
   ]);
+  openTab.set(name, () => start(program, [`--user-data-dir=${profile}`, address('other')]));
 };
 const electron = (name, version) => () => {
   const folder = join(room, `${name}-app`);
@@ -144,7 +156,8 @@ const firefox = () => {
     'C:/Program Files/Mozilla Firefox/firefox.exe',
     'C:/Program Files (x86)/Mozilla Firefox/firefox.exe',
   );
-  start(program, ['-no-remote', '-profile', profile, '-new-window', address('firefox')]);
+  start(program, ['-profile', profile, '-new-window', address('firefox')]);
+  openTab.set('firefox', () => start(program, ['-profile', profile, '-new-tab', address('other')]));
 };
 const windows = (name, kind, box) => () =>
   start('powershell.exe', [
@@ -200,7 +213,10 @@ async function open(name, launch) {
 }
 
 let serial = 0;
-async function trial(target, { method, route, stage, count = 10, every, hold = 30, busy }) {
+async function trial(
+  target,
+  { method, route, stage, button, count = 10, every, hold = 30, busy, note = '', during },
+) {
   await desk({ do: 'place', window: target.window, ...BOX });
   // The user is somewhere else.
   await desk({ do: 'press', x: NOTES.x + 60, y: NOTES.y + 100 });
@@ -214,20 +230,27 @@ async function trial(target, { method, route, stage, count = 10, every, hold = 3
       ...['--cli', '--at', AT.x, AT.y, '--method', method, '--stage', stage],
       ...['--count', count, '--every', every, '--hold', hold, '--out', out],
       ...(route ? ['--route', route] : []),
+      ...(button ? ['--button', button] : []),
     ],
     { stdio: 'inherit' },
   );
   const text = busy ? 'mientras tanto escribo aqui sin parar' : '';
   if (busy) await desk({ do: 'work', x: NOTES.x, y: NOTES.y, text, ms: 2500 + count * every });
+  if (during) await during(child);
   const code = await child.ended;
-  await wait(500);
-  const to = target.count();
+  let to;
+  do {
+    to = target.count();
+    await wait(500);
+  } while (target.count().clicks !== to.clicks);
+  to = target.count();
   if (!existsSync(out)) throw new Error(`the probe ended with ${code} and no result`);
   const says = JSON.parse(readFileSync(out, 'utf8'));
-  const front = await desk({ do: 'front' });
+  const front = (await desk({ do: 'front' }).catch(() => '')) ?? '';
   const added = (key) => (to[key] === undefined ? undefined : to[key] - from[key]);
   const row = {
     target: target.name,
+    note,
     method,
     stage,
     every,
@@ -236,6 +259,9 @@ async function trial(target, { method, route, stage, count = 10, every, hold = 3
     accepted: added('accepted'),
     trusted: added('trusted'),
     withoutMouse: added('withoutMouse'),
+    right: added('right'),
+    middle: added('middle'),
+    double: added('double'),
     hidden: added('hidden'),
     seen: to.visibility,
     state: `${says.before ?? ''} / ${says.after ?? ''}`,
@@ -244,19 +270,27 @@ async function trial(target, { method, route, stage, count = 10, every, hold = 3
     error: says.error ?? '',
     code,
     milliseconds: says.milliseconds,
+    again: says.again,
+    againMs: says.againMs,
+    cpu: says.cpu,
     asked: route ?? '',
     control: says.accessible,
+    identity: says.identity,
     classes: says.classes,
     scaling: says.scaling,
   };
   rows.push(row);
   console.log(JSON.stringify(row));
-  const what = `${target.name} ${method} ${stage} ${route ?? ''}`.trim();
+  const what = `${target.name} ${note} ${method} ${stage} ${route ?? ''}`.trim();
   if (busy)
     expect(saved('notes') === written + text, `${what}: typed text changed: ${saved('notes')}`);
   else expect(says.pointerMoved !== true, `${what}: the pointer moved`);
-  expect(front.includes('notes'), `${what}: "${front}" is in front`);
-  expect(!(row.clicks > row.sent), `${what}: more clicks than sent`);
+  // A new tab or the lock screen comes to the front by itself.
+  if (!during) expect(front.includes('notes'), `${what}: "${front}" is in front`);
+  expect(
+    !(row.clicks > row.sent * (button === 'double' ? 2 : 1)),
+    `${what}: more clicks than sent`,
+  );
   return row;
 }
 
@@ -342,6 +376,107 @@ async function weaker() {
   expect(says.includes('como administrador'), 'fewer rights: no clear reason');
 }
 
+// What a longer session brings: high speed, a game that draws its button again, other tabs.
+async function more(target) {
+  const { name } = target;
+  const b = { method: 'b', stage: 'covered' };
+  for (const [every, count] of [
+    [10, 300],
+    [5, 600],
+    [2, 1000],
+    [0, 1000],
+  ])
+    await trial(target, { ...b, note: 'speed', every, count });
+  await trial(target, {
+    ...{ method: 'b', stage: 'visible', every: 250, count: 60, note: 'other desktop' },
+    during: async () => {
+      await wait(4000);
+      await desk({ do: 'keys', keys: [0x5b, 0x11, 0x44] }); // Win+Ctrl+D opens another desktop.
+      await wait(4000);
+      const cloaked = await desk({ do: 'cloaked', window: target.window });
+      console.log('other desktop: cloaked', cloaked, '· clicks so far', target.count().clicks);
+    },
+  });
+  await desk({ do: 'keys', keys: [0x5b, 0x11, 0x73] }); // Win+Ctrl+F4 closes it.
+  await wait(1500);
+  if (!orders.has(name)) return;
+  for (const button of ['right', 'middle', 'double'])
+    await trial(target, { method: 'a', stage: 'visible', every: 250, note: button, button });
+  for (const what of ['div', 'canvas']) {
+    order(name, what);
+    await wait(1000);
+    for (const stage of ['visible', 'covered', 'minimized'])
+      await trial(target, { method: 'b', stage, every: 250, note: what });
+  }
+  order(name, 'reload');
+  await wait(2000);
+  const change = (what) => async () => {
+    await wait(5000);
+    order(name, what);
+  };
+  for (const stage of ['covered', 'minimized'])
+    // Without a name, the control has to be found by its place.
+    for (const what of ['replace', 'reload', 'nameless', 'replace', 'reload'])
+      await trial(target, {
+        ...{ method: 'b', stage, every: 250, count: 40 },
+        ...{ note: what, during: change(what) },
+      });
+  if (openTab.has(name))
+    await trial(target, {
+      ...{ method: 'b', stage: 'visible', every: 250, count: 40, note: 'other tab' },
+      during: async () => {
+        await wait(4000);
+        openTab.get(name)();
+      },
+    });
+}
+
+// The person locks the computer and leaves.
+const lock = (target) =>
+  trial(target, {
+    ...{ method: 'b', stage: 'covered', every: 250, count: 80, note: 'locked' },
+    during: async () => {
+      await wait(5000);
+      execSync('rundll32.exe user32.dll,LockWorkStation');
+      await wait(5000);
+      const screen = execSync('tasklist /fi "imagename eq LogonUI.exe" /nh').toString().trim();
+      console.log('lock screen:', screen, '· clicks so far', target.count().clicks);
+    },
+  });
+
+// What the program itself uses while nobody clicks.
+async function load(target, what) {
+  const known = { chrome: 'chrome', edge: 'msedge', firefox: 'firefox' };
+  const order = { do: 'load', name: known[target.name] ?? 'electron' };
+  const [from] = await desk(order);
+  await wait(20000);
+  const [to, memory] = await desk(order);
+  const share = ((to - from) / 20) * 100;
+  console.log(`load ${what}: ${share.toFixed(1)} % of one processor, ${memory.toFixed(0)} MB`);
+}
+
+// Twenty minutes in one go, at the usual speed.
+async function long(target) {
+  await load(target, 'before the first question');
+  await trial(target, { method: 'b', stage: 'visible', every: 500, count: 4, note: 'first' });
+  await load(target, 'after it');
+  await trial(target, {
+    ...{ method: 'b', stage: scene, every: 100, count: 12000, note: 'long' },
+    during: async (child) => {
+      let done = false;
+      void child.ended.then(() => (done = true));
+      let before = target.count().clicks;
+      for (let minute = 1; !done; minute++) {
+        for (let second = 0; second < 60 && !done; second++) await wait(1000);
+        const now = target.count().clicks;
+        console.log(`minute ${minute}: ${now - before}`);
+        before = now;
+      }
+    },
+  });
+  await load(target, 'at the end');
+}
+
 let failure;
 try {
   console.log('screen', await desk({ do: 'screen' }), 'cursor', await desk({ do: 'cursor' }));
@@ -352,6 +487,10 @@ try {
     const target = await open(name, launch);
     console.log((await desk({ do: 'all' })).join('\n'));
     await real(target);
+    if (plan !== 'base') {
+      await { more, lock, long }[plan](target);
+      continue;
+    }
     for (const method of ['a', 'b']) {
       const every = method === 'a' ? 100 : 400;
       for (const stage of ['visible', 'partly', 'covered', 'minimized'])

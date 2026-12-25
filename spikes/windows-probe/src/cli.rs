@@ -1,7 +1,8 @@
 //! Measurements without a panel, for the automatic checks.
 //! --at X Y --method a|b [--route NAME] [--stage visible|partly|covered|minimized]
-//! [--count N] [--every MS] [--hold MS] --out FILE. Without a method it only describes what is at that point.
-use crate::engine::{Engine, Method, run as clicks, system};
+//! [--button right|middle|double] [--count N] [--every MS] [--hold MS] --out FILE.
+//! Without a method it only describes what is at that point.
+use crate::engine::{Button, Engine, Method, effort, run as clicks, system};
 use crate::stage::Stage;
 use std::time::Duration;
 use windows::Win32::Foundation::POINT;
@@ -46,7 +47,14 @@ pub fn run(args: &[String]) -> i32 {
             if let Some(route) = after("--route", 1) {
                 target.only(route);
             }
+            target.button = match after("--button", 1).map(String::as_str) {
+                Some("right") => Button::Right,
+                Some("middle") => Button::Middle,
+                Some("double") => Button::Double,
+                _ => Button::Left,
+            };
             lines.push(("program", quoted(&target.program)));
+            lines.push(("identity", quoted(&target.identity())));
             lines.push(("classes", quoted(&target.classes)));
             lines.push(("scaling", quoted(&target.scaling)));
             if let Some(method) = method {
@@ -61,6 +69,10 @@ pub fn run(args: &[String]) -> i32 {
                 lines.push(("milliseconds", outcome.milliseconds.to_string()));
                 lines.push(("pointerMoved", outcome.pointer_moved.to_string()));
                 lines.push(("raised", outcome.raised.to_string()));
+                let (again, longest) = target.again.get();
+                lines.push(("again", again.to_string()));
+                lines.push(("againMs", longest.to_string()));
+                lines.push(("cpu", effort().to_string()));
             }
             lines.push(("accessible", quoted(target.accessible())));
         }

@@ -4,7 +4,8 @@
     <meta charset="utf-8" />
     <title>OpenClick check page</title>
     <style>
-      button {
+      button,
+      .cookie {
         position: fixed;
         inset: 0;
         width: 100vw;
@@ -21,15 +22,16 @@
     <script>
       // Counts like a clicker game: it ignores clicks that come faster than a limit,
       // and the limit is stricter for clicks that do not come from a mouse.
-      const cookie = document.getElementById('cookie');
-      const count = {
+      const cookie = () => document.querySelector('button, .cookie');
+      const count = JSON.parse(sessionStorage.count ?? 'null') ?? {
         clicks: 0,
         accepted: 0,
         trusted: 0,
         withoutMouse: 0,
         hidden: 0,
-        downs: 0,
-        ups: 0,
+        right: 0,
+        middle: 0,
+        double: 0,
         x: 0,
         y: 0,
       };
@@ -37,15 +39,10 @@
       const tell = (path) =>
         fetch(path, {
           method: 'POST',
-          body: JSON.stringify({
-            ...count,
-            visibility: document.visibilityState,
-            ratio: devicePixelRatio,
-          }),
+          body: JSON.stringify({ ...count, visibility: document.visibilityState }),
         });
-      cookie.addEventListener('mousedown', () => count.downs++);
-      cookie.addEventListener('mouseup', () => count.ups++);
-      cookie.addEventListener('click', (event) => {
+      document.addEventListener('click', (event) => {
+        if (!event.target.closest('button, .cookie')) return;
         const now = performance.now();
         const limit = event.detail === 0 ? 3 : 50;
         count.clicks++;
@@ -56,11 +53,54 @@
         last = now;
         count.x = event.screenX;
         count.y = event.screenY;
-        cookie.textContent = String(count.accepted);
+        cookie().textContent = String(count.accepted);
+        save();
+      });
+      const save = () => {
+        sessionStorage.count = JSON.stringify(count);
         tell('count');
+      };
+      const add = (what) => {
+        count[what]++;
+        save();
+      };
+      document.addEventListener('dblclick', () => add('double'));
+      document.addEventListener('auxclick', (event) => event.button === 1 && add('middle'));
+      document.addEventListener('contextmenu', (event) => {
+        event.preventDefault();
+        add('right');
       });
       addEventListener('load', () => tell('ready'));
       document.addEventListener('visibilitychange', () => tell('ready'));
+      // The checks can ask for what games do: load again or draw the button again.
+      new EventSource('orders').onmessage = ({ data }) => {
+        if (data === 'reload') return location.reload();
+        const other = data === 'div' || data === 'canvas';
+        const next = other ? document.createElement(data) : cookie().cloneNode(true);
+        if (data === 'nameless') next.removeAttribute('id');
+        // Many games draw things that are no buttons and listen to them.
+        if (other) {
+          next.className = 'cookie';
+          next.id = 'cookie';
+          next.addEventListener('click', () => {});
+        }
+        cookie().replaceWith(next);
+      };
+      // A busy page: many nodes, and some of them change thirty times a second.
+      if (location.search === '?heavy') {
+        const rows = Array.from({ length: 3000 }, (_, n) => {
+          const row = document.createElement('div');
+          row.textContent = `row ${n}`;
+          return row;
+        });
+        document.body.append(...rows);
+        let beat = 0;
+        setInterval(() => {
+          beat++;
+          for (let n = 0; n < 40; n++)
+            rows[(beat * 40 + n) % 3000].textContent = `row ${beat} ${n}`;
+        }, 1000 / 30);
+      }
     </script>
   </body>
 </html>
