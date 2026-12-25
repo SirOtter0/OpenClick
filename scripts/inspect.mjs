@@ -9,6 +9,15 @@ export function filesUnder(dir) {
     .sort();
 }
 
+// No bundle may reach the network, run text as code, parse it as markup or use
+// the page's own storage. Match names alone, as a minifier can drop the call.
+const forbidden = [
+  /\b(?:eval|Function|importScripts)\b/,
+  /\b(?:fetch|XMLHttpRequest|WebSocket|WebTransport|EventSource|RTCPeerConnection|sendBeacon)\b/,
+  /\b(?:innerHTML|outerHTML|insertAdjacentHTML|createContextualFragment|DOMParser|srcdoc)\b/,
+  /\bdocument\.(?:write|writeln|cookie)\b|\b(?:localStorage|sessionStorage|indexedDB)\b/,
+];
+
 export function inspect(dir, family) {
   const files = filesUnder(dir);
   const read = (name) => readFileSync(join(dir, name), 'utf8');
@@ -86,11 +95,10 @@ export function inspect(dir, family) {
   for (const file of files) {
     assert(!/(?:^|\/)\.|\.map$|\.pem$|\.env$|\.ts$/.test(file), file);
     if (file.endsWith('.js'))
-      assert.doesNotMatch(
-        read(file),
-        /\beval\s*\(|\bnew Function\s*\(|\b(?:fetch|WebSocket|XMLHttpRequest|sendBeacon)\s*\(/,
-        file,
-      );
+      for (const pattern of forbidden) {
+        const found = pattern.exec(read(file));
+        assert(!found, file + ' uses ' + found?.[0]);
+      }
     if (file.endsWith('.css'))
       assert.doesNotMatch(read(file), /@import|url\(\s*['"]?(?:https?:|data:|\/\/)/i, file);
     if (file.endsWith('.html'))
