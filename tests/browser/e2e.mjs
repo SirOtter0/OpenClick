@@ -42,6 +42,22 @@ async function basic() {
   await stopped(d);
   assert((await order()).startsWith('aa'));
   console.log('✓ follow cursor, emergency Escape');
+  // Travel from the panel over B, the last place of the pointer, and rest on A.
+  await reset();
+  await popup(d);
+  await press(d, 142, 454, 0);
+  const [bx, by] = await center(d, 'b');
+  for (let step = -4; step < 5; step++) {
+    x('mousemove', bx + step * 8, by);
+    await delay(80);
+  }
+  x('mousemove', x0, y0);
+  await waitClicks(d, 2);
+  assert.equal(await d.page('lab.state.b'), 0);
+  await dismiss(d);
+  key('Escape');
+  await stopped(d);
+  console.log('✓ nothing clicked on the way from the panel to the target');
   await reset();
   await choose(d);
   await popup(d);

@@ -53,15 +53,15 @@ Other tabs can display the shared BG badge. A popup there reads the original doc
 
 ### State transitions
 
-| Source        | Trigger                                                | Destination and effects                                                               |
-| ------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------- |
-| IDLE or ERROR | Explicit start on a valid program                      | RUNNING, fresh statistics and cursor. Wait for any missing pointer and initial delay. |
-| RUNNING       | Pause or ordinary run hidden                           | PAUSED, remember active clock position and cancel the outstanding task.               |
-| RUNNING       | Confirmed single point hidden                          | RUNNING, dispatch only to the same node when the browser schedules a wakeup.          |
-| PAUSED        | Explicit resume in a visible, valid context            | RUNNING, shift the clock origin to preserve the remaining wait.                       |
-| Active        | Stop, limit, completed track or invalidated navigation | STOPPING, cancel and invalidate scheduled work, then IDLE.                            |
-| Active        | Resolve, dispatch or guard failure                     | STOPPING, then ERROR with a bounded error code.                                       |
-| ERROR         | Dismiss or stop                                        | IDLE with no pending click task.                                                      |
+| Source        | Trigger                                                | Destination and effects                                                                                 |
+| ------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| IDLE or ERROR | Explicit start on a valid program                      | RUNNING, fresh statistics and cursor. Wait for a missing pointer to rest, then for the initial delay.   |
+| RUNNING       | Pause or ordinary run hidden                           | PAUSED, remember active clock position and cancel the outstanding task.                                 |
+| RUNNING       | Confirmed single point hidden                          | RUNNING, dispatch only to the same node when the browser schedules a wakeup.                            |
+| PAUSED        | Explicit resume in a visible, valid context            | RUNNING, shift the clock origin to preserve the remaining wait. Wait again for a pointer that has left. |
+| Active        | Stop, limit, completed track or invalidated navigation | STOPPING, cancel and invalidate scheduled work, then IDLE.                                              |
+| Active        | Resolve, dispatch or guard failure                     | STOPPING, then ERROR with a bounded error code.                                                         |
+| ERROR         | Dismiss or stop                                        | IDLE with no pending click task.                                                                        |
 
 Picking, reviewing, recording and saving are mutually exclusive session tools. They can report their own issue while the engine is idle. Clearing or stopping is idempotent. A closed shadow root contains the visible controls. Removing or altering the host's protected placement stops playback. A browser-owned animation hides an abandoned layer if the extension context is abruptly destroyed. Visibility restoration alone never starts a run.
 

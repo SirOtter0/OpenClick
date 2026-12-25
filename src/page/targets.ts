@@ -134,16 +134,22 @@ function position(node: Element, spec: ElementSpec): Position {
 export class Resolver {
   private bindings = new Map<string, WeakRef<Element>>();
   private pointer: Position | undefined;
+  private outside = false;
   constructor(
     private readonly owns: (node: Element) => boolean = () => false,
     private readonly flip: () => void = () => {},
   ) {}
 
+  // A run keeps the last place on the page. It does not begin with a past one.
   get hasPointer() {
-    return this.pointer !== undefined;
+    return this.pointer !== undefined && !this.outside;
   }
   move(point: Position) {
     this.pointer = point;
+    this.outside = false;
+  }
+  leave() {
+    this.outside = true;
   }
   clearPointer() {
     this.pointer = undefined;

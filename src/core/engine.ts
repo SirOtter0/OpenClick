@@ -24,7 +24,7 @@ export class ClickEngine {
   private began = 0;
   private frozen = 0;
   private count = 0;
-  private awaiting = false;
+  private waiting = false;
   private epoch = 0;
 
   constructor(
@@ -37,12 +37,15 @@ export class ClickEngine {
   get active(): boolean {
     return this.state === 'RUNNING' || this.state === 'PAUSED';
   }
+  get awaiting(): boolean {
+    return this.waiting;
+  }
   private transition(state: State): void {
     this.state = state;
     this.change(state);
   }
   private position(): number {
-    return this.state === 'RUNNING' && !this.awaiting ? this.clock.now() - this.began : this.frozen;
+    return this.state === 'RUNNING' && !this.waiting ? this.clock.now() - this.began : this.frozen;
   }
 
   start(profile: Profile, waitForCursor = false): void {
@@ -55,7 +58,7 @@ export class ClickEngine {
     this.rate = toCps(profile.intervalMs);
     this.cursor = new ProgramCursor(plan);
     this.stats.reset(0);
-    this.awaiting = waitForCursor;
+    this.waiting = waitForCursor;
     this.frozen = -profile.delayMs;
     this.began = this.clock.now() - this.frozen;
     this.deadline = this.cursor.current.kind === 'wait' ? this.cursor.current.ms : 0;
@@ -64,8 +67,8 @@ export class ClickEngine {
   }
 
   cursorReady(): void {
-    if (!this.awaiting) return;
-    this.awaiting = false;
+    if (!this.waiting) return;
+    this.waiting = false;
     this.began = this.clock.now() - this.frozen;
     this.arm();
   }
@@ -77,8 +80,9 @@ export class ClickEngine {
     this.transition('PAUSED');
   }
 
-  resume(): void {
+  resume(waitForCursor = false): void {
     if (this.state !== 'PAUSED') return;
+    this.waiting ||= waitForCursor;
     this.began = this.clock.now() - this.frozen;
     this.transition('RUNNING');
     this.arm();
@@ -96,7 +100,7 @@ export class ClickEngine {
     this.epoch++;
     this.frozen = this.position();
     this.timer.clear();
-    this.awaiting = false;
+    this.waiting = false;
     this.error = code;
     this.transition('STOPPING');
     this.transition(code ? 'ERROR' : 'IDLE');
@@ -106,7 +110,7 @@ export class ClickEngine {
   }
 
   private arm(): void {
-    if (this.state !== 'RUNNING' || this.awaiting) return;
+    if (this.state !== 'RUNNING' || this.waiting) return;
     const limit = this.cursor?.program.limit;
     const wake = limit?.kind === 'duration' ? Math.min(this.deadline, limit.value) : this.deadline;
     this.timer.at(this.began + wake, () => {
@@ -161,7 +165,7 @@ export class ClickEngine {
       state: this.state,
       error: this.error,
       mode: this.mode,
-      awaiting: this.awaiting,
+      awaiting: this.waiting,
       requestedCps: current?.kind === 'click' ? toCps(current.intervalMs) : this.rate,
       ...this.stats.snapshot(Math.max(0, elapsed), !this.active),
       remainingDelayMs: this.active ? Math.max(0, -elapsed) : 0,

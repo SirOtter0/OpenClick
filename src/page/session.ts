@@ -1,6 +1,6 @@
 import { ClickEngine } from '../core/engine';
 import type { State } from '../core/engine';
-import { pageClock } from '../core/clock';
+import { pageClock, Scheduler } from '../core/clock';
 import type { Clock } from '../core/clock';
 import { compile } from '../core/program';
 import { Fault, fixedPoint, problem, requireThat, uid } from '../core/model';
@@ -9,6 +9,7 @@ import { pageText } from '../i18n/page';
 import type { Action, Command, Report, Status, Tool } from '../platform/protocol';
 import { Overlay } from './overlay';
 import { outermost, pointAt, Resolver } from './targets';
+import type { Position } from './targets';
 import { dispatchClick } from './dispatch';
 import { Recorder } from './recorder';
 
@@ -34,6 +35,7 @@ export class PageSession {
   private readonly overlay = new Overlay(() => this.lostIndicator());
   private readonly resolver = new Resolver(this.overlay.owns, this.overlay.flip);
   private readonly engine: ClickEngine;
+  private readonly arrival: Scheduler;
   private readonly seen = new Set<string>();
   private readonly listeners = new AbortController();
   private documentId = uid();
@@ -46,6 +48,8 @@ export class PageSession {
   private issue: ErrorCode | null = null;
   private lastMark = 0;
   private marks = false;
+  private follows = false;
+  private spot: Position | undefined;
   private background: { id: string; node: WeakRef<Element> } | undefined;
   private watch: ReturnType<typeof setInterval> | undefined;
   private epoch = 0;
@@ -55,6 +59,7 @@ export class PageSession {
     private readonly bridge: Bridge,
     private readonly clock: Clock = pageClock(),
   ) {
+    this.arrival = new Scheduler(clock);
     this.engine = new ClickEngine(
       clock,
       (action) => {
@@ -108,6 +113,7 @@ export class PageSession {
       options,
     );
     window.addEventListener('pointermove', this.move, { ...options, passive: true });
+    window.addEventListener('pointerout', this.out, { ...options, passive: true });
     for (const name of [
       'pointerdown',
       'mousedown',
@@ -296,6 +302,7 @@ export class PageSession {
   }
   private halt() {
     this.epoch++;
+    this.arrival.clear();
     this.engine.stop();
     this.endBackground();
     this.recording?.recorder.discard();
@@ -308,12 +315,39 @@ export class PageSession {
     this.watchdog();
   }
 
+  // With the pointer as the target, nothing is clicked on the way to it. The
+  // run waits until a hand comes to rest, which is never perfectly still.
+  private get away() {
+    return this.follows && !this.resolver.hasPointer;
+  }
+  private arrive(point: Position) {
+    if (!this.engine.awaiting) return;
+    const { spot } = this;
+    if (spot && Math.hypot(point.x - spot.x, point.y - spot.y) <= 4) return;
+    this.spot = point;
+    this.arrival.at(this.clock.now() + 300, () => {
+      this.engine.cursorReady();
+      this.label();
+    });
+  }
+  private leave() {
+    this.resolver.leave();
+    this.arrival.clear();
+    this.spot = undefined;
+  }
+  private out = (e: PointerEvent) => {
+    if (e.isTrusted && !e.relatedTarget && e.pointerType !== 'touch') this.leave();
+  };
   private move = (e: PointerEvent) => {
-    if (!e.isTrusted || (e.target instanceof Element && this.overlay.owns(e.target))) return;
+    if (!e.isTrusted) return;
+    if (e.target instanceof Element && this.overlay.owns(e.target)) {
+      this.leave();
+      return;
+    }
     const point = { x: e.clientX, y: e.clientY };
     if ((this.pick || this.engine.active) && !this.live()) return;
     this.resolver.move(point);
-    this.engine.cursorReady();
+    this.arrive(point);
     if (this.pick) {
       try {
         const hit = this.resolver.hit(point);
@@ -442,7 +476,7 @@ export class PageSession {
 
   private resume() {
     this.guard();
-    this.engine.resume();
+    this.engine.resume(this.away);
   }
 
   private review(targets: Target[]): boolean {
@@ -504,8 +538,9 @@ export class PageSession {
       const targets = programTargets(action.profile);
       if (this.review(targets)) return;
       this.marks = action.profile.markers;
-      const wait = !this.resolver.hasPointer && targets.some((t) => t.spec.kind === 'cursor');
-      this.engine.start(action.profile, wait);
+      this.follows = targets.some((t) => t.spec.kind === 'cursor');
+      this.spot = undefined;
+      this.engine.start(action.profile, this.away);
     } else if (action.op === 'pick') {
       this.tool = 'pick';
       this.pick = action;

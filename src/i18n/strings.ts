@@ -85,9 +85,9 @@ export const words = {
   stats: ['Statistics', 'Estadísticas', 'Estadístiques'],
   reset: ['Reset statistics', 'Reiniciar estadísticas', 'Reinicia les estadístiques'],
   needCursor: [
-    'Move the pointer onto the page to begin.',
-    'Mueve el cursor a la página para empezar.',
-    'Mou el cursor a la pàgina per començar.',
+    'Rest the pointer on a target to begin.',
+    'Deja el cursor sobre un objetivo para empezar.',
+    'Deixa el cursor sobre un objectiu per començar.',
   ],
   starting: ['Starting in', 'Inicio en', 'Inici d’aquí a'],
   progress: ['Progress', 'Progreso', 'Progrés'],

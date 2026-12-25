@@ -649,6 +649,114 @@ describe('trusted input inside the page', () => {
   });
 });
 
+describe('a run that follows the pointer', () => {
+  const places: number[] = [];
+  const follow = (delayMs = 0): Action => ({
+    op: 'start',
+    profile: { ...newProfile('A'), delayMs },
+    locale: 'en',
+  });
+  const move = (clientX: number, node: EventTarget = target) =>
+    trusted(mouse('pointermove', { clientX }), node);
+  const out = (relatedTarget: EventTarget | null, init: object = {}) =>
+    trusted(Object.assign(mouse('pointerout', { relatedTarget }), init), target);
+  const waiting = () => page.status().stats.awaiting;
+  beforeEach(() => {
+    places.length = 0;
+    target.addEventListener('click', (e) => places.push(e.clientX));
+  });
+
+  it('begins where the pointer comes to rest, not on the way there', () => {
+    run(follow());
+    for (let x = 100; x <= 500; x += 50) {
+      move(x);
+      clock.advance(100);
+    }
+    expect(waiting()).toBe(true);
+    // A hand is never perfectly still.
+    for (const x of [502, 499, 501]) {
+      move(x);
+      clock.advance(70);
+    }
+    expect(waiting()).toBe(false);
+    clock.advance(200);
+    expect(places.length).toBeGreaterThan(1);
+    expect(new Set(places)).toEqual(new Set([501]));
+    // From here on it follows.
+    move(300);
+    clock.advance(100);
+    expect(places.at(-1)).toBe(300);
+  });
+  it('counts a start delay from there', () => {
+    run(follow(1000));
+    clock.advance(5000);
+    move(100);
+    clock.advance(300);
+    expect(page.status().stats).toMatchObject({ awaiting: false, remainingDelayMs: 1000 });
+    clock.advance(1000);
+    expect(places).toEqual([100]);
+  });
+  it('does not return to the place where the pointer has left the page', () => {
+    move(100);
+    out(document.body);
+    // A finger always leaves the page after a touch.
+    out(null, { pointerType: 'touch' });
+    run(follow());
+    clock.advance(0);
+    expect(places).toEqual([100]);
+    // It keeps the last place while it runs, as the guide says.
+    out(null);
+    clock.advance(100);
+    expect(places).toEqual([100, 100]);
+    run({ op: 'stop' });
+    run(follow());
+    clock.advance(2000);
+    expect(waiting()).toBe(true);
+    move(300);
+    out(null);
+    clock.advance(2000);
+    expect(waiting()).toBe(true);
+    move(200);
+    clock.advance(300);
+    expect(places).toEqual([100, 100, 200]);
+  });
+  it('waits after a press on its own controls as well', () => {
+    move(100);
+    run(follow());
+    clock.advance(0);
+    const controls = document.documentElement.lastElementChild as HTMLElement;
+    move(900, controls);
+    run({ op: 'pause' });
+    run({ op: 'resume' });
+    clock.advance(1000);
+    expect(waiting()).toBe(true);
+    expect(places).toEqual([100]);
+    move(200);
+    clock.advance(300);
+    expect(waiting()).toBe(false);
+    // The rest of the interval that the pause has interrupted.
+    clock.advance(100);
+    expect(places).toEqual([100, 200]);
+    // The shortcut needs no travel, and other targets need no pointer.
+    run({ op: 'pause' });
+    run({ op: 'resume' });
+    expect(waiting()).toBe(false);
+    run({ op: 'stop' });
+    out(null);
+    run(start());
+    run({ op: 'pause' });
+    run({ op: 'resume' });
+    expect(waiting()).toBe(false);
+  });
+  it('leaves no timer behind', () => {
+    run(follow());
+    move(100);
+    expect(clock.pending.size).toBe(1);
+    run({ op: 'stop' });
+    expect(clock.pending.size).toBe(0);
+  });
+});
+
 describe('a page that is about to leave', () => {
   let navigation: EventTarget;
   beforeEach(() => {
