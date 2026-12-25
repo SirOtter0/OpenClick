@@ -1,6 +1,8 @@
 //! The two ways to click in a window that is not in front.
 use crate::stage::{Stage, prepare};
 use std::cell::{Cell, RefCell};
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use windows::Win32::Foundation::{
     CloseHandle, FILETIME, HWND, LPARAM, POINT, RECT, VARIANT_TRUE, WPARAM,
@@ -19,13 +21,14 @@ use windows::Win32::System::Threading::{
 use windows::Win32::System::Variant::{VARIANT, VT_BOOL, VT_I4};
 use windows::Win32::UI::Accessibility::{
     CUIAutomation8, IAccessible, IUIAutomation, IUIAutomation2, IUIAutomationElement,
-    IUIAutomationInvokePattern, IUIAutomationLegacyIAccessiblePattern,
-    IUIAutomationSelectionItemPattern, IUIAutomationTogglePattern, IUIAutomationValuePattern,
-    TreeScope_Descendants, UIA_AutomationIdPropertyId, UIA_BoundingRectanglePropertyId,
+    IUIAutomationEventHandler, IUIAutomationEventHandler_Impl, IUIAutomationInvokePattern,
+    IUIAutomationLegacyIAccessiblePattern, IUIAutomationSelectionItemPattern,
+    IUIAutomationTogglePattern, IUIAutomationValuePattern, TreeScope_Descendants,
+    TreeScope_Subtree, UIA_AutomationIdPropertyId, UIA_BoundingRectanglePropertyId,
     UIA_ControlTypePropertyId, UIA_DocumentControlTypeId, UIA_E_ELEMENTNOTAVAILABLE,
-    UIA_E_ELEMENTNOTENABLED, UIA_InvokePatternId, UIA_IsInvokePatternAvailablePropertyId,
-    UIA_LegacyIAccessiblePatternId, UIA_PaneControlTypeId, UIA_SelectionItemPatternId,
-    UIA_TogglePatternId, UIA_ValuePatternId, UIA_WindowControlTypeId,
+    UIA_E_ELEMENTNOTENABLED, UIA_EVENT_ID, UIA_Invoke_InvokedEventId, UIA_InvokePatternId,
+    UIA_IsInvokePatternAvailablePropertyId, UIA_LegacyIAccessiblePatternId, UIA_PaneControlTypeId,
+    UIA_SelectionItemPatternId, UIA_TogglePatternId, UIA_ValuePatternId, UIA_WindowControlTypeId,
 };
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, GetDpiForWindow, MDT_EFFECTIVE_DPI};
 use windows::Win32::UI::WindowsAndMessaging::{
@@ -35,7 +38,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     SendMessageTimeoutW, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN,
     WM_MBUTTONUP, WM_MOUSEMOVE, WM_NULL, WM_RBUTTONDOWN, WM_RBUTTONUP, WindowFromPoint,
 };
-use windows::core::{Interface, PWSTR};
+use windows::core::{Interface, PWSTR, Ref, implement};
 
 const MK_LBUTTON: usize = 1;
 const MK_RBUTTON: usize = 2;
@@ -267,6 +270,26 @@ impl Engine {
         }
     }
 
+    /// Some programs tell when they have carried out a press.
+    pub fn listen(&self, target: &Target) -> Option<Arc<Heard>> {
+        let automation = self.automation.as_ref()?;
+        let heard = Arc::new(Heard::default());
+        let listener: IUIAutomationEventHandler = Listener(heard.clone()).into();
+        unsafe {
+            let window = automation.ElementFromHandle(target.root).ok()?;
+            automation
+                .AddAutomationEventHandler(
+                    UIA_Invoke_InvokedEventId,
+                    &window,
+                    TreeScope_Subtree,
+                    None,
+                    &listener,
+                )
+                .ok()?;
+        }
+        Some(heard)
+    }
+
     /// The address of the page at that point, as its browser tells it to a screen reader.
     pub fn page_at(&self, screen: POINT) -> Option<String> {
         let automation = self.automation.as_ref()?;
@@ -330,6 +353,29 @@ impl Engine {
             }
         }
         nothing
+    }
+}
+
+#[derive(Default)]
+pub struct Heard {
+    pub times: AtomicU32,
+    pub last: Mutex<Option<Instant>>,
+}
+
+#[implement(IUIAutomationEventHandler)]
+struct Listener(Arc<Heard>);
+
+impl IUIAutomationEventHandler_Impl for Listener_Impl {
+    fn HandleAutomationEvent(
+        &self,
+        _: Ref<IUIAutomationElement>,
+        _: UIA_EVENT_ID,
+    ) -> windows::core::Result<()> {
+        self.0.times.fetch_add(1, Ordering::Relaxed);
+        if let Ok(mut last) = self.0.last.lock() {
+            *last = Some(Instant::now());
+        }
+        Ok(())
     }
 }
 

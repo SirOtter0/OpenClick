@@ -1,5 +1,5 @@
 // Measures the probe on a real Windows desktop:
-// node run.mjs <probador.exe> <family> [base|first|again|more|lock|long|asleep] [covered|minimized|tab]
+// node run.mjs <probador.exe> <family> [base|first|again|more|long|asleep] [covered|minimized|tab|locked|normal]
 // Families: chrome, edge, firefox, electron-<version>, classic. Pages come from this computer only.
 import { execSync, spawn } from 'node:child_process';
 import {
@@ -243,6 +243,7 @@ async function trial(
       ...['--count', count, '--every', every, '--hold', hold, '--out', out],
       ...(route ? ['--route', route] : []),
       ...(button ? ['--button', button] : []),
+      ...(so.listen ? ['--listen'] : []),
     ],
     { stdio: 'inherit' },
   );
@@ -267,6 +268,8 @@ async function trial(
     stage,
     every,
     sent: says.sent ?? 0,
+    confirmed: says.confirmed,
+    confirmedLast: says.confirmedLast,
     clicks: added('clicks'),
     accepted: added('accepted'),
     trusted: added('trusted'),
@@ -508,7 +511,8 @@ async function again(target) {
 }
 
 // Edge puts tabs to sleep that nobody looks at. Its own policy makes it do so after 30 seconds.
-if (plan === 'asleep')
+// The scene "normal" keeps the settings that everybody has and lasts longer.
+if (plan === 'asleep' && scene !== 'normal')
   for (const [key, value] of [
     ['SleepingTabsEnabled', 1],
     ['SleepingTabsTimeout', 30],
@@ -520,11 +524,13 @@ async function asleep(target) {
   const { name, window } = target;
   order(name, 'life');
   await trial(target, {
-    ...{ method: 'b', stage: scene === 'tab' ? 'visible' : scene, every: 250, count: 1200 },
-    ...{ note: `asleep, ${scene}`, moves: true },
+    ...{ method: 'b', every: 250, count: scene === 'normal' ? 4800 : 1200 },
+    ...{ note: `asleep, ${scene}`, moves: true, listen: true },
+    stage: { tab: 'visible', locked: 'covered', normal: 'minimized' }[scene] ?? scene,
     during: async (child) => {
       await wait(4000);
       if (scene === 'tab') openTab.get(name)('other');
+      if (scene === 'locked') execSync('rundll32.exe user32.dll,LockWorkStation');
       let done = false;
       void child.ended.then(() => (done = true));
       let before = target.count().clicks;
@@ -537,6 +543,7 @@ async function asleep(target) {
       }
     },
   });
+  if (scene === 'locked') return;
   // What arrives late, once somebody looks again.
   const before = target.count().clicks;
   if (scene === 'tab')
@@ -546,19 +553,6 @@ async function asleep(target) {
   await picture(`${name}-asleep-${scene}`, { x: 0, y: 0, w: 1024, h: 768 });
   console.log(`load after looking again: ${target.count().clicks - before} more clicks`);
 }
-
-// The person locks the computer and leaves.
-const lock = (target) =>
-  trial(target, {
-    ...{ method: 'b', stage: 'covered', every: 250, count: 80, note: 'locked', moves: true },
-    during: async () => {
-      await wait(5000);
-      execSync('rundll32.exe user32.dll,LockWorkStation');
-      await wait(5000);
-      const screen = execSync('tasklist /fi "imagename eq LogonUI.exe" /nh').toString().trim();
-      console.log('lock screen:', screen, '· clicks so far', target.count().clicks);
-    },
-  });
 
 // What the program itself uses while nobody clicks.
 async function load(target, what) {
@@ -604,7 +598,7 @@ try {
     console.log((await desk({ do: 'all' })).join('\n'));
     await real(target);
     if (plan !== 'base') {
-      await { first: journey, again, more, lock, long, asleep }[plan](target);
+      await { first: journey, again, more, long, asleep }[plan](target);
       continue;
     }
     for (const method of ['a', 'b']) {
@@ -612,6 +606,10 @@ try {
       for (const stage of ['visible', 'partly', 'covered', 'minimized'])
         await trial(target, { method, stage, every, busy: stage === 'covered' });
     }
+    for (const stage of ['visible', 'covered', 'minimized'])
+      await trial(target, {
+        ...{ method: 'b', stage, every: 100, count: 50, note: 'confirm', listen: true },
+      });
     if (pages.has(name))
       for (const [method, every, count] of [
         ['a', 40, 75],

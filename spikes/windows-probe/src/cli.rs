@@ -1,10 +1,11 @@
 //! Measurements without a panel, for the automatic checks.
 //! --at X Y --method a|b [--route NAME] [--stage visible|partly|covered|minimized]
-//! [--button right|middle|double] [--count N] [--every MS] [--hold MS] --out FILE.
+//! [--button right|middle|double] [--count N] [--every MS] [--hold MS] [--listen] --out FILE.
 //! Without a method it only describes what is at that point.
 use crate::engine::{Button, Engine, Method, effort, run as clicks, system};
 use crate::stage::Stage;
-use std::time::Duration;
+use std::sync::atomic::Ordering;
+use std::time::{Duration, Instant};
 use windows::Win32::Foundation::POINT;
 
 pub fn run(args: &[String]) -> i32 {
@@ -63,6 +64,8 @@ pub fn run(args: &[String]) -> i32 {
             lines.push(("page", quoted(&engine.page_at(at).unwrap_or_default())));
             if let Some(method) = method {
                 let count = number("--count", 1, 10);
+                let heard = after("--listen", 0).and_then(|_| engine.listen(&target));
+                let start = Instant::now();
                 let outcome = clicks(&target, method, stage, count, every, hold, || {});
                 if let Some(error) = &outcome.error {
                     fail(&mut lines, error);
@@ -73,6 +76,13 @@ pub fn run(args: &[String]) -> i32 {
                 lines.push(("milliseconds", outcome.milliseconds.to_string()));
                 lines.push(("pointerMoved", outcome.pointer_moved.to_string()));
                 lines.push(("raised", outcome.raised.to_string()));
+                if let Some(heard) = heard {
+                    let last = heard.last.lock().ok().and_then(|last| *last);
+                    let last = last.map_or(0, |last| (last - start).as_millis());
+                    let times = heard.times.load(Ordering::Relaxed);
+                    lines.push(("confirmed", times.to_string()));
+                    lines.push(("confirmedLast", last.to_string()));
+                }
                 let (again, longest) = target.again.get();
                 lines.push(("again", again.to_string()));
                 lines.push(("againMs", longest.to_string()));
