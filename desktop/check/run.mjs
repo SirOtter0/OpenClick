@@ -477,7 +477,9 @@ async function presses() {
     const run = await start(await button(), { count: 40 });
     await until('', () => run.since('clicks') >= 5);
     target.order('disable');
-    await run.ends();
+    // The browser hears a little later than the page that the button is disabled. A press in
+    // between counts as sent.
+    await run.ends({ clicks: [39, 40] });
   });
   await scene('a button among many with the same name', async () => {
     const bound = await button();
