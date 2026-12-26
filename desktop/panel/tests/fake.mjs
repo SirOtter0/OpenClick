@@ -13,7 +13,7 @@ export function fake(setup) {
       const advice =
         method === 'press'
           ? program === 'msedge.exe'
-            ? 'edge'
+            ? 'part'
             : 'free'
           : program === 'firefox.exe'
             ? 'free'

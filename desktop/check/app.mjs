@@ -105,7 +105,7 @@ await scene('choosing', async () => {
   const before = clicks();
   await choose();
   assert.match((await ready('target')).name, new RegExp(`${title} · Button`));
-  await says(say(family === 'edge' ? 'advice.edge' : 'advice.free'));
+  await says(say(family === 'edge' ? 'advice.part' : 'advice.free'));
   assert.equal(await person('front'), await panel(), 'the panel is not in front');
   assert.equal(clicks(), before, 'the program got the click');
 });

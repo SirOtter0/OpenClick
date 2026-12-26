@@ -66,12 +66,12 @@ test('the target has the name of its program and of what is pressed', () => {
 
 test('the strictest advice counts', () => {
   const fact = { id: 'a', method: 'press', other: false } as const;
-  const facts = (['free', 'point', 'edge'] as const).map((advice, i) => ({
+  const facts = (['free', 'point', 'part'] as const).map((advice, i) => ({
     ...fact,
     id: String(i),
     advice,
   }));
-  expect(strictest(facts, ['0', '2'])).toBe('edge');
+  expect(strictest(facts, ['0', '2'])).toBe('part');
   expect(strictest(facts, ['0', '1', '2'])).toBe('point');
   expect(strictest(facts, [])).toBeNull();
 });

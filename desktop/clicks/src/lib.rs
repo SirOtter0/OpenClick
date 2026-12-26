@@ -28,7 +28,7 @@ pub use seek::Whereabouts;
 use std::collections::{HashMap, HashSet};
 use std::thread;
 use std::time::{Duration, Instant};
-use window::{Screen, Window};
+use window::Window;
 use windows::Win32::Foundation::POINT;
 use windows::Win32::System::WindowsProgramming::{
     QueryInterruptTimePrecise, QueryUnbiasedInterruptTimePrecise,
@@ -59,8 +59,6 @@ pub struct Aim {
     page: Option<Page>,
     tab: Option<Tab>,
     control: Option<Control>,
-    /// When Edge was last asked whether its page is in sight.
-    asked: Option<Instant>,
 }
 
 /// Why the click cannot be made now.
@@ -98,8 +96,6 @@ impl From<Halt> for Found {
     }
 }
 
-/// How often Edge is asked whether another tab is in front.
-const EDGE: Duration = Duration::from_secs(1);
 /// Browsers build the list of their controls only after somebody asks for it.
 const WAKE: Duration = Duration::from_secs(4);
 const AGAIN: Duration = Duration::from_millis(500);
@@ -114,7 +110,6 @@ const ONCE_MORE: Duration = Duration::from_secs(1);
 pub struct Desk {
     eyes: Option<Eyes>,
     patience: Patience,
-    screen: Screen,
     elevated: bool,
     /// When each program was asked for the first time.
     met: HashMap<u32, Instant>,
@@ -131,7 +126,6 @@ impl Desk {
         Desk {
             eyes: Eyes::new(),
             patience: Patience::new(),
-            screen: Screen::new(),
             elevated: window::elevated(std::process::id()),
             met: HashMap::new(),
             aims: HashMap::new(),
@@ -222,7 +216,6 @@ impl Desk {
             page,
             tab: None,
             control,
-            asked: None,
         })
     }
 
@@ -244,7 +237,7 @@ impl Desk {
         let state = self.patience.answer(ANSWER, || {
             aim.window.answers()?;
             match method {
-                Method::Press => aim.ready_to_press(self.eyes.as_ref(), &self.screen),
+                Method::Press => aim.ready_to_press(self.eyes.as_ref()),
                 Method::Point => aim.ready_to_point(),
             }
         })?;
@@ -367,28 +360,29 @@ impl Aim {
         same
     }
 
-    fn ready_to_press(&mut self, eyes: Option<&Eyes>, screen: &Screen) -> Result<State, Halt> {
+    fn ready_to_press(&mut self, eyes: Option<&Eyes>) -> Result<State, Halt> {
         let Some((eyes, control)) = eyes.zip(self.control.as_ref()) else {
             return Err(Halt::Failed);
         };
         let edge = self.place.program.eq_ignore_ascii_case("msedge.exe");
-        if edge && self.inner.exists() && !self.inner.visible() {
-            let asleep = Err(Halt::Wait(Wait::Edge));
-            let hidden = self.window.minimized() || self.window.cloaked();
-            if hidden || screen.off() || window::locked() {
-                return asleep;
-            }
-            if self.asked.is_none_or(|last| last.elapsed() >= EDGE) {
-                self.asked = None;
-                if let Some(page) = &self.page
-                    && !page.belongs_to(eyes, self.window)?
-                {
-                    return asleep;
-                }
-                self.asked = Some(Instant::now());
-            }
+        if !edge || (self.inner.exists() && self.inner.visible()) {
+            return control.state();
         }
-        control.state()
+        // Edge hides the window of a page that nobody can see, and after a while it puts the
+        // page to sleep. A page that was loaded again has a new window.
+        let asleep = Halt::Wait(Wait::Edge);
+        let kind = &self.place.window.inner;
+        let part = self.window.part_in_sight(kind).ok_or(asleep)?;
+        let state = control.state()?;
+        if !matches!(state, State::Gone) {
+            if let Some(page) = &self.page
+                && !page.belongs_to(eyes, self.window)?
+            {
+                return Err(asleep);
+            }
+            self.inner = part;
+        }
+        Ok(state)
     }
 
     fn find_control(&mut self, eyes: &Eyes) -> Result<(), Halt> {

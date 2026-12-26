@@ -187,7 +187,7 @@ async function start({ place, way, button }, { count = 20, every = 50 } = {}) {
       const [least, most] = wanted;
       assert.ok(since(name) >= least && since(name) <= most, `${since(name)} of ${clicks} counted`);
       // Games can count fewer of the clicks that look like a key held down.
-      assert.equal(target.count().pressed ?? 0, 0, 'the page takes them for keys');
+      assert.equal(target.count().pressed, before.pressed, 'the page takes them for keys');
       if (stay) assert.deepEqual(await person('pointer'), pointer, 'the pointer moved');
       assert.equal((await person('state', { window: target.window })).front, false, 'in front');
       return stats;
@@ -410,9 +410,13 @@ async function presses() {
   await tidy();
   await scene('a button in a covered window', async () => {
     const bound = await button();
-    await cover(ALL);
-    await wait(500);
+    await away(async () => {
+      await cover(ALL);
+      await wait(500);
+    }, tidy);
+    if (sleepy) return out(bound);
     await ends(await start(bound));
+    await back();
   });
   await tidy();
   await scene('a button in a minimized window', async () => {

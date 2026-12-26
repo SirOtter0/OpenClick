@@ -148,8 +148,8 @@ fn says_what_the_person_may_do_with_the_window() {
     let other = window("Notepad", "Edit");
     for (program, window, method, expected) in [
         ("chrome.exe", &page, Method::Press, Advice::Free),
-        ("msedge.exe", &page, Method::Press, Advice::Edge),
-        ("MSEdge.exe", &page, Method::Press, Advice::Edge),
+        ("msedge.exe", &page, Method::Press, Advice::Part),
+        ("MSEdge.exe", &page, Method::Press, Advice::Part),
         ("firefox.exe", &firefox, Method::Press, Advice::Free),
         ("notepad.exe", &other, Method::Press, Advice::Free),
         ("chrome.exe", &page, Method::Point, Advice::Part),

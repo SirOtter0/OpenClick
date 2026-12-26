@@ -48,7 +48,7 @@ export interface Library {
 }
 
 /** What the person may do with the window, the strictest last. */
-const advices = ['free', 'edge', 'part', 'point'] as const;
+const advices = ['free', 'part', 'point'] as const;
 export type Advice = (typeof advices)[number];
 export interface Fact {
   id: string;

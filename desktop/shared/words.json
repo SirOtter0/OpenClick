@@ -10,11 +10,6 @@
     "Puedes tapar o minimizar la ventana.",
     "Pots tapar o minimitzar la finestra."
   ],
-  "advice.edge": [
-    "You can cover the window, but do not minimize it.",
-    "Puedes tapar la ventana, pero no la minimices.",
-    "Pots tapar la finestra, però no la minimitzis."
-  ],
   "advice.part": [
     "Keep part of the window in sight.",
     "Deja a la vista una parte de la ventana.",
@@ -62,9 +57,9 @@
     "En espera: la finestra o la pàgina no és a la vista."
   ],
   "wait.edge": [
-    "Waiting: Edge puts pages to sleep that nobody can see. Cover the window instead.",
-    "En espera: Edge duerme las páginas que nadie ve. Tapa la ventana en vez de minimizarla.",
-    "En espera: l’Edge adorm les pàgines que ningú no veu. Tapa la finestra en lloc de minimitzar-la."
+    "Waiting: Edge puts pages to sleep that nobody can see. Keep part of the window in sight.",
+    "En espera: Edge duerme las páginas que nadie ve. Deja a la vista una parte de la ventana.",
+    "En espera: l’Edge adorm les pàgines que ningú no veu. Deixa a la vista una part de la finestra."
   ],
   "wait.gone": [
     "Waiting: the target is gone. Show the window for a moment.",

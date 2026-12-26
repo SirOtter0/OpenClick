@@ -176,11 +176,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        family: [chrome, edge, firefox, electron-22, electron-30, electron-45, forms, wpf]
+        family: [chrome, firefox, electron-22, electron-30, electron-45, forms, wpf]
         how: [covered, minimized]
-        # Edge puts a page to sleep that nobody can see. That is checked by itself.
-        exclude:
-          - { family: edge, how: minimized }
+        # Edge puts a page to sleep that nobody can see, so a strip of it stays in sight.
+        include:
+          - { family: edge, how: partly covered }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -191,7 +191,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
       - run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
-      - run: node desktop/check/long.mjs program/OpenClick.exe ${{ matrix.family }} ${{ matrix.how }}
+      - run: node desktop/check/long.mjs program/OpenClick.exe ${{ matrix.family }} '${{ matrix.how }}'
         env:
           CHECK_TOOLS: tools
           CHECK_PICTURES: ${{ contains(github.event.head_commit.message, '[pictures]') }}

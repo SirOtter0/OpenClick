@@ -1,6 +1,8 @@
 // Twenty minutes with the panel closed. The person writes somewhere else, and nobody sees the
-// program that gets the clicks. It takes that long, so only a commit with [long] asks for it.
-// CHECK_TOOLS=<folder of the examples> node long.mjs <OpenClick.exe> <family> <covered|minimized>
+// program that gets the clicks, or only a strip of it. It takes that long, so only a commit with
+// [long] asks for it.
+// CHECK_TOOLS=<folder of the examples>
+//   node long.mjs <OpenClick.exe> <family> <covered|minimized|partly covered>
 import assert from 'node:assert/strict';
 import {
   BOX,
@@ -56,8 +58,9 @@ await scene(
     await counts(target, 5);
     assert.ok(saved().includes(`"value":${CLICKS}`), 'the limit is another one');
     await close();
+    const cover = (w) => person('place', { window: desk.cover, x: 20, y: 20, w, h: 760 });
     if (how === 'minimized') await person('minimize', { window: target.window });
-    else await person('place', { window: desk.cover, x: 20, y: 20, w: 860, h: 760 });
+    else await cover(how === 'covered' ? 860 : 760);
     await rest();
 
     const arrived = () => target.count().clicks - before;

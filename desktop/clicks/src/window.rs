@@ -2,7 +2,6 @@
 use crate::{Halt, Refusal};
 use engine::run::Wait;
 use std::ffi::c_void;
-use std::sync::atomic::{AtomicBool, Ordering};
 use windows::Win32::Foundation::{
     CloseHandle, ERROR_ACCESS_DENIED, ERROR_INVALID_WINDOW_HANDLE, HANDLE, HWND, LPARAM, POINT,
     RECT, WPARAM,
@@ -10,15 +9,10 @@ use windows::Win32::Foundation::{
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
 use windows::Win32::Graphics::Gdi::{ClientToScreen, ScreenToClient};
 use windows::Win32::Security::{GetTokenInformation, TOKEN_ELEVATION, TOKEN_QUERY, TokenElevation};
-use windows::Win32::System::Power::{
-    DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS, HPOWERNOTIFY, POWERBROADCAST_SETTING,
-    PowerSettingRegisterNotification, PowerSettingUnregisterNotification,
-};
 use windows::Win32::System::StationsAndDesktops::{
     CloseDesktop, DESKTOP_CONTROL_FLAGS, DESKTOP_READOBJECTS, GetUserObjectInformationW,
     OpenInputDesktop, UOI_NAME,
 };
-use windows::Win32::System::SystemServices::GUID_CONSOLE_DISPLAY_STATE;
 use windows::Win32::System::Threading::{
     OpenProcess, OpenProcessToken, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
     QueryFullProcessImageNameW,
@@ -27,14 +21,13 @@ use windows::Win32::UI::HiDpi::{
     DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, GetDpiForWindow, SetThreadDpiAwarenessContext,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    CWP_SKIPDISABLED, CWP_SKIPINVISIBLE, ChildWindowFromPointEx, DEVICE_NOTIFY_CALLBACK,
-    EnumWindows, FindWindowExW, GA_ROOT, GWL_EXSTYLE, GetAncestor, GetClassNameW, GetClientRect,
-    GetWindowLongW, GetWindowThreadProcessId, HWND_TOP, IsIconic, IsWindow, IsWindowVisible,
-    SMTO_ABORTIFHUNG, SW_SHOWNOACTIVATE, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOMOVE,
-    SWP_NOSIZE, SendMessageTimeoutW, SetWindowPos, ShowWindowAsync, WM_NULL, WS_EX_TOPMOST,
-    WindowFromPoint,
+    CWP_SKIPDISABLED, CWP_SKIPINVISIBLE, ChildWindowFromPointEx, EnumWindows, FindWindowExW,
+    GA_ROOT, GWL_EXSTYLE, GetAncestor, GetClassNameW, GetClientRect, GetWindowLongW,
+    GetWindowThreadProcessId, HWND_TOP, IsIconic, IsWindow, IsWindowVisible, SMTO_ABORTIFHUNG,
+    SW_SHOWNOACTIVATE, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+    SendMessageTimeoutW, SetWindowPos, ShowWindowAsync, WM_NULL, WS_EX_TOPMOST, WindowFromPoint,
 };
-use windows::core::{BOOL, Error, PWSTR, w};
+use windows::core::{BOOL, Error, HSTRING, PWSTR, w};
 
 /// Milliseconds until a program counts as not answering.
 const PATIENCE: u32 = 3000;
@@ -150,6 +143,22 @@ impl Window {
             window = Window(child);
         }
         window
+    }
+
+    /// The part of this kind that is not hidden, as the page of a browser. A bar at its side can
+    /// be a page as well, so it is the widest one.
+    pub fn part_in_sight(self, kind: &str) -> Option<Window> {
+        let kind = HSTRING::from(kind);
+        let mut last = None;
+        // More parts than any program has, in case their order changes meanwhile.
+        let parts = (0..64).map_while(|_| {
+            // SAFETY: see above.
+            last = unsafe { FindWindowExW(Some(self.0), last, &kind, None) }.ok();
+            last.map(Window)
+        });
+        parts
+            .filter(|part| part.visible())
+            .max_by_key(|part| part.size().map(|(width, _)| width))
     }
 
     /// Whether its program takes messages now, so that no clicks pile up in one that hangs.
@@ -346,51 +355,5 @@ pub fn locked() -> bool {
         let _ = CloseDesktop(desktop);
         let length = name.iter().position(|c| *c == 0).unwrap_or(0);
         asked.is_err() || String::from_utf16_lossy(&name[..length]) != "Default"
-    }
-}
-
-static OFF: AtomicBool = AtomicBool::new(false);
-
-unsafe extern "system" fn told(_: *const c_void, _: u32, setting: *const c_void) -> u32 {
-    if !setting.is_null() {
-        // SAFETY: Windows passes this kind of value for the setting that was asked for.
-        let state = unsafe { (*setting.cast::<POWERBROADCAST_SETTING>()).Data[0] };
-        // 0 is off, 1 on and 2 dimmed.
-        OFF.store(state == 0, Ordering::Relaxed);
-    }
-    0
-}
-
-/// Whether the screen is off, as after some minutes without a person.
-pub struct Screen(HPOWERNOTIFY);
-
-impl Screen {
-    pub fn new() -> Screen {
-        let subscription = DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS {
-            Callback: Some(told),
-            Context: std::ptr::null_mut(),
-        };
-        let mut handle = std::ptr::null_mut();
-        // SAFETY: Windows copies the subscription, and `told` lives as long as the program.
-        let _ = unsafe {
-            PowerSettingRegisterNotification(
-                &GUID_CONSOLE_DISPLAY_STATE,
-                DEVICE_NOTIFY_CALLBACK,
-                HANDLE((&raw const subscription).cast_mut().cast::<c_void>()),
-                &mut handle,
-            )
-        };
-        Screen(HPOWERNOTIFY(handle as isize))
-    }
-
-    pub fn off(&self) -> bool {
-        OFF.load(Ordering::Relaxed)
-    }
-}
-
-impl Drop for Screen {
-    fn drop(&mut self) {
-        // SAFETY: the handle comes from the registration, or is zero.
-        let _ = unsafe { PowerSettingUnregisterNotification(self.0) };
     }
 }

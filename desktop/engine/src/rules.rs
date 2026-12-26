@@ -29,8 +29,6 @@ pub enum Host {
 pub enum Advice {
     /// Cover or minimize it.
     Free,
-    /// Cover it, but do not minimize it.
-    Edge,
     /// Keep a part in sight.
     Part,
     /// Keep the point in sight.
@@ -110,7 +108,8 @@ pub fn other(place: &Place, button: Button) -> bool {
 
 pub fn advice(place: &Place, method: Method) -> Advice {
     match (method, host(&place.window)) {
-        (Method::Press, _) if place.program.eq_ignore_ascii_case("msedge.exe") => Advice::Edge,
+        // It puts pages to sleep that nobody can see, also behind other windows.
+        (Method::Press, _) if place.program.eq_ignore_ascii_case("msedge.exe") => Advice::Part,
         (Method::Press, _) | (Method::Point, Host::Firefox) => Advice::Free,
         (Method::Point, Host::Page) => Advice::Part,
         (Method::Point, Host::Other) => Advice::Point,

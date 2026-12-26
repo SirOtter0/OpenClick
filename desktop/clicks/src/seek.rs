@@ -252,7 +252,6 @@ impl Desk {
             page,
             tab,
             control,
-            asked: None,
         })
     }
 }
