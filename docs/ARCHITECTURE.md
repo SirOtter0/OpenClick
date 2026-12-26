@@ -1,5 +1,7 @@
 # Architecture
 
+This document is about the browser extension. The program for Windows has [a section of its own](#openclick-for-windows).
+
 The action popup edits configuration. A separate local extension tab lets the user review a profile before importing. An event-driven background coordinates access, and an isolated script in the authorized top document owns the running program. There is no remote service. Only a user command starts playback, target picking or recording.
 
 ```mermaid
@@ -98,3 +100,57 @@ Transfer uses an exact UTF-8 envelope with `format` equal to `OpenClick`, `schem
 ## Change and test boundaries
 
 Use the fake monotonic clock for engine changes, DOM tests for targeting and lifecycle, the simulated extension transport for UI transactions, and installed browser tests for focus, commands, actual clocks, native file dialogs and permissions. The loopback server and capture tooling are test-only. See [decisions](DECISIONS.md), [contribution instructions](../CONTRIBUTING.md) and [verification evidence](TEST_REPORT.md).
+
+## OpenClick for Windows
+
+The program in [`desktop/`](../desktop/README.md) shares the look, the words and the rules of a sequence with the extension, and nothing at run time. Rust decides and clicks. The panel is a page of the program that can be closed at any moment.
+
+```mermaid
+flowchart LR
+  P[Panel in WebView2] -->|Ten commands| A[App]
+  I[Icon and menu] --> A
+  K[Two shortcuts] --> A
+  O[Second start] --> A
+  A <-->|One file| S[(openclick.json)]
+  A -->|Start, pause, stop| R[Runner thread]
+  R --> E[Engine: when and what]
+  R --> D[Desk: where and how]
+  D -->|UI Automation or window messages| G[The chosen program]
+```
+
+| Part                                     | Responsibility                                                                                                       |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| [`engine`](../desktop/engine/src/lib.rs) | Pure Rust without Windows. Model and limits, saved file, program cursor, timing, state of a run, words and questions |
+| [`clicks`](../desktop/clicks/src/lib.rs) | Everything done to another program: find what the person points at, find it again, check it, press it or click on it |
+| [`app`](../desktop/app/src/main.rs)      | Tauri. Windows, icon, shortcuts, notices and the commands of the panel. It contains no `unsafe` code                 |
+| [`panel`](../desktop/panel/src/app.ts)   | TypeScript that draws what the app says. It holds no clock and decides nothing about a click                         |
+| [`shared`](../desktop/shared/)           | Cases that the extension and the engine both have to pass, and the digests of the extension's packages               |
+
+### How a click is made
+
+A target remembers the file name of its program, the kind and size of its window, the point, and the type, identifier and place of the control. The real window, page and control are held in memory for this session. Before each click the desk looks at the target again and gives one of these answers: click, leave this one out because the control is disabled, wait with a reason, end because the program is closed, or stop because the window has another size.
+
+1. **Press a control** through UI Automation: `Invoke`, or the default action of the control where a program offers only that. It needs neither the pointer nor the focus, and works while the window is covered or minimized. Only a left click on a control can use it.
+2. **Click on a point** with messages to the window that would get the click. It is for right, middle and double clicks, for programs without controls and for people who choose it. Chromium wants a part of its window in sight, other programs want the point itself in sight.
+
+An attempt is never repeated if it may have arrived. A question to a program that hangs is ended after three seconds, and the run waits. Edge hides the window of a page that nobody can see and puts the page to sleep later, so OpenClick presses nothing there until that window is back.
+
+### Timing
+
+One thread owns the targets and clicks. It sleeps until the deadline on the clock that Windows keeps, never waits busily and never catches up with clicks that were missed. The program asks Windows not to slow it down while its panel is closed. After the computer has slept, the run is paused.
+
+### What starts and stops a run
+
+Only the button in the panel, the optional second shortcut and **Resume** begin clicking. If a target is not where it was in this session, OpenClick marks it on the screen and asks first. Stop is a flag that every wait looks at, so it does not queue behind a program that hangs. The panel, the icon, the shortcut and **Exit** set it. A second start of OpenClick opens the panel of the first.
+
+### Trust
+
+- The panel has a policy without remote sources, cannot open other pages and may call only the ten commands in [`panel.json`](../desktop/app/capabilities/panel.json). Rust checks every value again.
+- The saved file is read with strict types, unknown fields are refused and sizes are bounded. A damaged file is kept under another name. A file from a newer version is not touched. A new file replaces the old one only once it is complete.
+- Controls are asked for type, identifier, place, state and the page that they belong to. The address of a page stays in memory. Names, texts and window titles are not asked for.
+- A window of a program with more rights than OpenClick is refused, and so are the taskbar, the Start menu, the desktop and OpenClick itself.
+- `unsafe` appears only in `clicks`, with the reason beside every block.
+
+### Checks
+
+The engine and the panel are tested on any system. Everything that touches Windows runs on real desktops in the [Desktop workflow](../.github/workflows/desktop.yml): a page like a cookie game in Chrome, Edge, Firefox and three versions of Electron, and two kinds of Windows programs. A second program plays the person who moves the pointer and writes in another window at the same time. See the [test report](desktop/TEST_REPORT.md).
