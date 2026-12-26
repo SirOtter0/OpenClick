@@ -59,8 +59,12 @@ impl Desk {
             let start = Instant::now();
             loop {
                 let there = alike.iter().filter(|window| self.has(target, **window));
-                let found: Vec<isize> = there.map(|window| window.0.0 as isize).collect();
+                let found: Vec<&Window> = there.collect();
                 let late = |window: &Window| {
+                    // Each program wakes up by itself. The one that has the target is awake.
+                    if found.iter().any(|one| one.process() == window.process()) {
+                        return false;
+                    }
                     let met = self.met.get(&window.process());
                     let asleep = met.is_some_and(|first| first.elapsed() < WAKE);
                     // Firefox tells the identifiers only when it is asked again.
@@ -68,9 +72,8 @@ impl Desk {
                         && start.elapsed() < NAMES.1 * NAMES.0;
                     rules::browser(&target.place.window) && (asleep || nameless)
                 };
-                let done = !found.is_empty() || !alike.iter().any(late);
-                if done || cancel.load(Ordering::Relaxed) {
-                    all.push(found);
+                if !alike.iter().any(late) || cancel.load(Ordering::Relaxed) {
+                    all.push(found.iter().map(|window| window.0.0 as isize).collect());
                     break;
                 }
                 thread::sleep(AGAIN);

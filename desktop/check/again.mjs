@@ -158,8 +158,16 @@ await scene('the game is minimized, and the panel is in the way', async () => {
   const window = await panel();
   const [left, top, right, bottom] = await areaOf(window);
   const size = { w: right - left, h: bottom - top };
-  await person('place', { window, x: AT.x - 150, y: AT.y - 250, ...size });
+  const cover = () => person('place', { window, x: AT.x - 150, y: AT.y - 250, ...size });
+  await cover();
   await press('primary');
+  if (family === 'electron-30') {
+    // Its Chromium tells a new OpenClick nothing about a window that nobody can see.
+    await reads(say('lost', { program: title }));
+    await show(target.window);
+    await cover();
+    await press('primary');
+  }
   await asks(target);
   assert.ok(!inside(await areaOf(window), AT), 'the panel covers the mark');
   assert.equal((await person('state', { window: target.window })).minimized, false);
