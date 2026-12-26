@@ -1,0 +1,195 @@
+{
+  "IDLE": ["Idle", "Inactivo", "Inactiu"],
+  "WAITING": ["Waiting", "En espera", "En espera"],
+  "ENDED": ["Finished", "Terminado", "Acabat"],
+
+  "advice.free": [
+    "You can cover or minimize the window.",
+    "Puedes tapar o minimizar la ventana.",
+    "Pots tapar o minimitzar la finestra."
+  ],
+  "advice.edge": [
+    "You can cover the window, but do not minimize it.",
+    "Puedes tapar la ventana, pero no la minimices.",
+    "Pots tapar la finestra, però no la minimitzis."
+  ],
+  "advice.part": [
+    "Keep part of the window in sight.",
+    "Deja a la vista una parte de la ventana.",
+    "Deixa a la vista una part de la finestra."
+  ],
+  "advice.point": [
+    "Keep the chosen point in sight.",
+    "Deja a la vista el punto elegido.",
+    "Deixa a la vista el punt triat."
+  ],
+
+  "try": ["Try", "Probar", "Prova"],
+  "try.sent": ["One click sent.", "Un clic enviado.", "Un clic enviat."],
+  "try.another": [
+    "Nothing happened? Try another way",
+    "¿No ha pasado nada? Probar de otra forma",
+    "No ha passat res? Prova-ho d’una altra manera"
+  ],
+  "try.none": [
+    "This program does not respond while another one is in use.",
+    "Este programa no responde mientras usas otro.",
+    "Aquest programa no respon mentre en fas servir un altre."
+  ],
+  "try.skipped": [
+    "The button is disabled right now.",
+    "El botón está desactivado ahora mismo.",
+    "El botó està desactivat ara mateix."
+  ],
+
+  "wait.sight": [
+    "Waiting: the window or the page is out of sight.",
+    "En espera: la ventana o la página no está a la vista.",
+    "En espera: la finestra o la pàgina no és a la vista."
+  ],
+  "wait.edge": [
+    "Waiting: Edge puts pages to sleep that nobody can see. Cover the window instead.",
+    "En espera: Edge duerme las páginas que nadie ve. Tapa la ventana en vez de minimizarla.",
+    "En espera: l’Edge adorm les pàgines que ningú no veu. Tapa la finestra en lloc de minimitzar-la."
+  ],
+  "wait.gone": [
+    "Waiting: the target is gone. Show the window for a moment.",
+    "En espera: el objetivo ha desaparecido. Muestra la ventana un momento.",
+    "En espera: l’objectiu ha desaparegut. Mostra la finestra un moment."
+  ],
+  "wait.silent": [
+    "Waiting: the program does not answer.",
+    "En espera: el programa no responde.",
+    "En espera: el programa no respon."
+  ],
+  "pause.resized": [
+    "Paused: the window has another size. Check the target and resume.",
+    "En pausa: la ventana tiene otro tamaño. Comprueba el objetivo y reanuda.",
+    "En pausa: la finestra té una altra mida. Comprova l’objectiu i reprèn."
+  ],
+  "pause.slept": [
+    "Paused: the computer was asleep.",
+    "En pausa: el ordenador se ha suspendido.",
+    "En pausa: l’ordinador s’ha suspès."
+  ],
+  "end.limit": [
+    "Finished: the limit is reached.",
+    "Terminado: se ha alcanzado el límite.",
+    "Acabat: s’ha arribat al límit."
+  ],
+  "end.done": [
+    "Finished: the sequence is complete.",
+    "Terminado: la secuencia está completa.",
+    "Acabat: la seqüència està completa."
+  ],
+  "end.closed": [
+    "Ended: the program was closed.",
+    "Terminado: el programa se ha cerrado.",
+    "Acabat: el programa s’ha tancat."
+  ],
+  "end.failed": [
+    "Ended: Windows refused the click.",
+    "Terminado: Windows ha rechazado el clic.",
+    "Acabat: el Windows ha rebutjat el clic."
+  ],
+  "fast": [
+    "Some games ignore clicks that come so fast.",
+    "Algunos juegos no cuentan clics tan rápidos.",
+    "Alguns jocs no compten clics tan ràpids."
+  ],
+
+  "closed": [
+    "OpenClick keeps clicking. Its icon is next to the clock. {keys} stops it.",
+    "OpenClick sigue haciendo clic. Su icono está junto al reloj. {keys} lo detiene.",
+    "L’OpenClick continua fent clic. La seva icona és al costat del rellotge. {keys} l’atura."
+  ],
+  "clicks.one": ["1 click", "1 clic", "1 clic"],
+  "clicks": ["{count} clicks", "{count} clics", "{count} clics"],
+  "open": ["Open the panel", "Abrir el panel", "Obre el tauler"],
+  "exit": ["Exit", "Salir", "Surt"],
+
+  "choose.hint": [
+    "Click or Enter: choose · Esc: cancel",
+    "Clic o Intro: elegir · Esc: cancelar",
+    "Clic o Retorn: tria · Esc: cancel·la"
+  ],
+  "choose.cancel": ["Esc: cancel", "Esc: cancelar", "Esc: cancel·la"],
+  "choose.own": [
+    "OpenClick cannot click on itself",
+    "OpenClick no puede hacer clic en sí mismo",
+    "L’OpenClick no pot fer clic sobre si mateix"
+  ],
+  "choose.shell": [
+    "The desktop and the taskbar cannot be chosen",
+    "El escritorio y la barra de tareas no se pueden elegir",
+    "L’escriptori i la barra de tasques no es poden triar"
+  ],
+  "choose.administrator": [
+    "This program runs as administrator, and OpenClick does not",
+    "Este programa se ejecuta como administrador y OpenClick no",
+    "Aquest programa s’executa com a administrador i l’OpenClick no"
+  ],
+  "choose.nothing": [
+    "There is nothing to click here",
+    "Aquí no hay nada en lo que hacer clic",
+    "Aquí no hi ha res on fer clic"
+  ],
+
+  "kind.point": ["Point", "Punto", "Punt"],
+  "kind.control": ["Control", "Control", "Control"],
+  "kind.50000": ["Button", "Botón", "Botó"],
+  "kind.50002": ["Check box", "Casilla", "Casella"],
+  "kind.50003": ["Drop-down list", "Lista desplegable", "Llista desplegable"],
+  "kind.50005": ["Link", "Enlace", "Enllaç"],
+  "kind.50006": ["Picture", "Imagen", "Imatge"],
+  "kind.50007": ["List item", "Elemento de lista", "Element de llista"],
+  "kind.50011": ["Menu item", "Opción de menú", "Opció de menú"],
+  "kind.50013": ["Option", "Opción", "Opció"],
+  "kind.50019": ["Tab", "Pestaña", "Pestanya"],
+  "kind.50020": ["Text", "Texto", "Text"],
+  "kind.50026": ["Area", "Zona", "Zona"],
+  "kind.50031": ["Button", "Botón", "Botó"],
+
+  "key.Control": ["Ctrl", "Ctrl", "Ctrl"],
+  "key.Alt": ["Alt", "Alt", "Alt"],
+  "key.Shift": ["Shift", "Mayús", "Maj"],
+  "key.Super": ["Win", "Win", "Win"],
+  "taken": [
+    "Another program uses {keys}, so it does not stop OpenClick. Choose another shortcut.",
+    "Otro programa usa {keys}, así que no detiene OpenClick. Elige otro atajo.",
+    "Un altre programa fa servir {keys} i no atura l’OpenClick. Tria una altra drecera."
+  ],
+
+  "damaged": [
+    "The profiles cannot be read",
+    "No se pueden leer los perfiles",
+    "No es poden llegir els perfils"
+  ],
+  "damagedHelp": [
+    "The file of OpenClick is damaged. You can start again with empty profiles. The damaged file is kept under another name.",
+    "El archivo de OpenClick está dañado. Puedes empezar de nuevo con perfiles vacíos. El archivo dañado se conserva con otro nombre.",
+    "El fitxer de l’OpenClick està malmès. Pots tornar a començar amb perfils buits. El fitxer malmès es conserva amb un altre nom."
+  ],
+  "newerHelp": [
+    "A newer version of OpenClick wrote the file. Install that version to use your profiles.",
+    "El archivo es de una versión más nueva de OpenClick. Instala esa versión para usar tus perfiles.",
+    "El fitxer és d’una versió més nova de l’OpenClick. Instal·la-la per fer servir els teus perfils."
+  ],
+  "unreadableHelp": [
+    "Windows did not give the file to OpenClick. Another program may be using it. Your profiles are still there.",
+    "Windows no ha dado el archivo a OpenClick. Puede que otro programa lo esté usando. Tus perfiles siguen ahí.",
+    "El Windows no ha donat el fitxer a l’OpenClick. Potser un altre programa l’està fent servir. Els teus perfils continuen allà."
+  ],
+  "again": ["Try again", "Volver a intentarlo", "Torna-ho a provar"],
+  "recover": ["Start again", "Empezar de nuevo", "Torna a començar"],
+  "storage": [
+    "The change was not saved. Check whether the disk is full or an antivirus blocks OpenClick.",
+    "El cambio no se ha guardado. Comprueba si el disco está lleno o un antivirus bloquea OpenClick.",
+    "El canvi no s’ha desat. Comprova si el disc és ple o un antivirus bloqueja l’OpenClick."
+  ],
+  "statHelp": [
+    "The counter shows clicks that the program accepted from Windows. A game can still ignore them. A double click counts as one action. Resetting statistics preserves run limits.",
+    "El contador muestra los clics que el programa ha aceptado de Windows. Un juego puede no contarlos. Un doble clic cuenta como una acción. Al reiniciar las estadísticas se conservan los límites.",
+    "El comptador mostra els clics que el programa ha acceptat del Windows. Un joc pot no comptar-los. Un doble clic compta com una acció. Reiniciar les estadístiques conserva els límits."
+  ]
+}
