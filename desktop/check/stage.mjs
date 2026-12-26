@@ -138,6 +138,10 @@ function electron(name, version) {
   const options = { cwd: folder, stdio: 'inherit' };
   execSync(`npm install --no-audit --no-fund --ignore-scripts electron@${version}`, options);
   execSync('node node_modules/electron/install.js', options);
+  const { version: exact } = JSON.parse(
+    readFileSync(join(folder, 'node_modules/electron/package.json'), 'utf8'),
+  );
+  console.log(`Electron ${exact}`);
   const show = (other) =>
     start(join(folder, 'node_modules/electron/dist/electron.exe'), [folder, address(other)]);
   show(name);
