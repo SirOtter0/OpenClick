@@ -180,8 +180,11 @@ export function picture(name, { x, y, w, h }) {
 
 export const windows = () => person('windows');
 const find = (title) =>
-  until(`the window ${title}`, async () =>
-    (await windows()).find((one) => one.title.startsWith(title)),
+  until(
+    `the window ${title}`,
+    async () => (await windows()).find((one) => one.title.startsWith(title)),
+    // The first start of a browser on a new machine can take twenty seconds.
+    45,
   );
 
 /** Waits until this page is open and counts. */

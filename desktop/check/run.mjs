@@ -467,19 +467,20 @@ async function presses() {
     }
     await run.ends({ clicks: [18, 20] });
   });
+  // The browser hears a little later than the page that the button cannot be pressed. A press in
+  // between counts as sent.
+  const late = { clicks: [19, 20] };
   await scene('a page that hides its button', async () => {
     const run = await start(await button());
     await until('', () => run.since('clicks') >= 5);
     target.order('hide');
     await run.reach('waiting', 'gone');
-    await run.ends();
+    await run.ends(late);
   });
   await scene('a page that disables its button', async () => {
     const run = await start(await button(), { count: 40 });
     await until('', () => run.since('clicks') >= 5);
     target.order('disable');
-    // The browser hears a little later than the page that the button is disabled. A press in
-    // between counts as sent.
     await run.ends({ clicks: [39, 40] });
   });
   await scene('a button among many with the same name', async () => {
