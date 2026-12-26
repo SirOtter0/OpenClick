@@ -34,12 +34,17 @@ fn main() {
             commands::attempt,
             commands::answer,
             commands::act,
+            commands::listen,
+            commands::shortcut,
             commands::recover,
         ])
         .on_window_event(|window, event| {
-            // Nobody is left to answer.
+            // Nobody is left to answer or to press new keys.
             if let WindowEvent::Destroyed = event {
                 window.state::<Shared>().forget();
+                let app = window.app_handle().clone();
+                // This is the thread of the windows, and somebody may be waiting for it.
+                thread::spawn(move || keys::listen(&app, false));
             }
         })
         .setup(setup)

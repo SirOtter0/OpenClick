@@ -10,6 +10,8 @@
     "allow-attempt",
     "allow-answer",
     "allow-act",
+    "allow-listen",
+    "allow-shortcut",
     "allow-recover"
   ]
 }

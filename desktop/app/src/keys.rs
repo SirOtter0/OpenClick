@@ -3,22 +3,73 @@
 use crate::ask::{self, Wish};
 use crate::panel;
 use crate::state::{Shared, lock};
-use serde::Serialize;
+use engine::model::{Fault, Keys};
+use serde::{Deserialize, Serialize};
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use tauri::{AppHandle, Manager};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Which {
     Stop,
     Toggle,
 }
 
+/// The person presses new keys in the panel.
+static LISTENING: AtomicBool = AtomicBool::new(false);
+/// One change after another, or two of them would leave a mixture.
+static ONE: Mutex<()> = Mutex::new(());
+
 /// Asks Windows for the saved shortcuts, and notes the ones that another program has.
 pub fn ask(app: &AppHandle) {
+    let _one = lock(&ONE);
+    register(app, app.state::<Shared>().keys());
+}
+
+/// Meanwhile the shortcuts do nothing, or the panel would not see their keys. It waits for the
+/// thread of the windows.
+pub fn listen(app: &AppHandle, on: bool) {
+    let _one = lock(&ONE);
+    if LISTENING.swap(on, Ordering::Relaxed) == on {
+        return;
+    }
+    if on {
+        let _ = app.global_shortcut().unregister_all();
+    } else {
+        register(app, app.state::<Shared>().keys());
+    }
+}
+
+/// New keys for one of them, or none. The old ones stay if another program has the new ones or if
+/// they cannot be saved.
+pub fn change(app: &AppHandle, which: Which, new: Option<String>) -> Result<(), Fault> {
     let shared = app.state::<Shared>();
-    let keys = shared.keys();
+    let _one = lock(&ONE);
+    let old = shared.keys();
+    let mut keys = old.clone();
+    match which {
+        Which::Stop => keys.stop = new.ok_or(Fault::Invalid)?,
+        Which::Toggle => keys.toggle = new,
+    }
+    keys.check()?;
+    LISTENING.store(false, Ordering::Relaxed);
+    register(app, keys.clone());
+    let changed = if lock(&shared.taken).contains(&which) {
+        Err(Fault::Taken)
+    } else {
+        shared.book().change(|library| library.keys = keys)
+    };
+    if changed.is_err() {
+        register(app, old);
+    }
+    changed
+}
+
+fn register(app: &AppHandle, keys: Keys) {
+    let shared = app.state::<Shared>();
     let shortcuts = app.global_shortcut();
     let _ = shortcuts.unregister_all();
     let wanted = [(Which::Stop, Some(keys.stop)), (Which::Toggle, keys.toggle)];

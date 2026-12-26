@@ -57,7 +57,8 @@ input {
 .line.warn {
   color: light-dark(#7d4c00, #ffd789);
 }
-.line button {
+.line button,
+.alert span button {
   display: inline;
   min-height: 0;
   padding: 0;
@@ -124,6 +125,7 @@ input {
 /* Three buttons fit in one line in every language. */
 #cancel,
 #next,
+#no-keys,
 #ok {
   flex: 1 1 auto;
   white-space: nowrap;

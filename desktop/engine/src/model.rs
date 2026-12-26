@@ -34,6 +34,8 @@ pub enum Fault {
     Empty,
     /// A step or a target that is not there.
     Missing,
+    /// Another program has that shortcut.
+    Taken,
     /// Something went wrong inside OpenClick.
     Failed,
 }
@@ -202,6 +204,17 @@ pub struct Profile {
 pub struct Keys {
     pub stop: String,
     pub toggle: Option<String>,
+}
+
+impl Keys {
+    pub fn check(&self) -> Result<(), Fault> {
+        check_keys(&self.stop)?;
+        if let Some(toggle) = &self.toggle {
+            check_keys(toggle)?;
+            require(*toggle != self.stop, Fault::Invalid)?;
+        }
+        Ok(())
+    }
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
@@ -405,12 +418,7 @@ impl Library {
             require(ids.insert(profile.id.as_str()), Fault::Invalid)?;
         }
         require(ids.contains(self.active.as_str()), Fault::Invalid)?;
-        check_keys(&self.keys.stop)?;
-        if let Some(toggle) = &self.keys.toggle {
-            check_keys(toggle)?;
-            require(*toggle != self.keys.stop, Fault::Invalid)?;
-        }
-        Ok(())
+        self.keys.check()
     }
 
     /// The profile in use. A checked library always has it.

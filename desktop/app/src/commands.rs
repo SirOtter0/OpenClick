@@ -5,7 +5,7 @@ use crate::panel;
 use crate::state::{Shared, lock};
 use clicks::Labels;
 use engine::book::{Fact, Issue};
-use engine::model::{Button, Fault, Library, Place, Way, check_id};
+use engine::model::{Button, Fault, Keys, Library, Place, Way, check_id};
 use engine::run::Status;
 use engine::words::Words;
 use serde::{Deserialize, Serialize};
@@ -168,6 +168,42 @@ pub async fn attempt(app: AppHandle, id: String) -> Reply<Answer> {
 #[tauri::command]
 pub async fn answer(app: AppHandle, said: Said) -> Reply<Answer> {
     aside(app, move |app, _| ask::answer(app, said)).await
+}
+
+/// While the person presses new keys, the shortcuts do nothing.
+#[tauri::command]
+pub async fn listen(app: AppHandle, on: bool) -> Reply<()> {
+    aside(app, move |app, shared| {
+        if on && shared.active() {
+            return Err(Fault::Busy);
+        }
+        keys::listen(app, on);
+        Ok(())
+    })
+    .await
+}
+
+/// The keys that count now, and the ones that another program has.
+#[derive(Serialize)]
+pub struct Shortcuts {
+    keys: Keys,
+    taken: Vec<Which>,
+}
+
+/// New keys for one of the shortcuts, or none.
+#[tauri::command]
+pub async fn shortcut(app: AppHandle, which: Which, keys: Option<String>) -> Reply<Shortcuts> {
+    aside(app, move |app, shared| {
+        // A run always keeps the keys that stop it.
+        if shared.active() {
+            return Err(Fault::Busy);
+        }
+        keys::change(app, which, keys)?;
+        let taken = lock(&shared.taken).clone();
+        let keys = shared.keys();
+        Ok(Shortcuts { keys, taken })
+    })
+    .await
 }
 
 #[tauri::command]

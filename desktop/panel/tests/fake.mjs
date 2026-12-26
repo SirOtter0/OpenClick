@@ -28,7 +28,7 @@ export function fake(setup) {
     facts: rust.library ? facts() : [],
     system,
     version: '0.1.0',
-    taken,
+    taken: rust.taken,
   });
   const stats = (more) => ({
     ...{ state: 'IDLE', error: null, mode: 'click', awaiting: false, requestedCps: 10 },
@@ -41,6 +41,7 @@ export function fake(setup) {
   const rust = {
     library,
     issue,
+    taken,
     report: null,
     /** What the panel has asked, in order. */
     asked: [],
@@ -71,7 +72,8 @@ export function fake(setup) {
   const commands = {
     load: opening,
     save({ library: next }) {
-      rust.library = structuredClone(next);
+      // The panel cannot change the shortcuts in this way.
+      rust.library = { ...structuredClone(next), keys: rust.library.keys };
       return facts();
     },
     status() {
@@ -103,6 +105,12 @@ export function fake(setup) {
       if (intent === 'stop') rust.now('ended', 'person', { ...old, state: 'IDLE' });
       if (intent === 'reset') rust.report = { ...rust.report, stats: stats({ state: old.state }) };
       return { kind: 'done', status: rust.report };
+    },
+    listen: () => null,
+    shortcut({ which, keys }) {
+      rust.library.keys = { ...rust.library.keys, [which]: keys };
+      rust.taken = rust.taken.filter((one) => one !== which);
+      return { keys: rust.library.keys, taken: rust.taken };
     },
     recover() {
       rust.issue = null;

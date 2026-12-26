@@ -5,6 +5,7 @@ import './scenes/targets.mjs';
 import './scenes/sequence.mjs';
 import './scenes/again.mjs';
 import './scenes/profiles.mjs';
+import './scenes/settings.mjs';
 import { play } from './stage.mjs';
 
 await play();

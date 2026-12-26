@@ -1,5 +1,6 @@
 //! What happens when the targets of a run are not where they were. The person sees each window
 //! with the targets marked and says whether they are right. Until then nothing is clicked.
+use crate::keys;
 use crate::panel;
 use crate::state::{Shared, lock};
 use clicks::Whereabouts;
@@ -238,6 +239,8 @@ fn go_on(app: &AppHandle, shared: &Shared, mut question: Question) -> Reply<Answ
 }
 
 fn fulfil(app: &AppHandle, shared: &Shared, wish: Wish, stopped: Flag) -> Reply<Answer> {
+    // No run without the keys that stop it.
+    keys::listen(app, false);
     match wish {
         Wish::Start => {
             let profile = shared.profile()?;

@@ -82,7 +82,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        family: [chrome, edge]
+        what: [app chrome, app edge, keys edge]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -93,7 +93,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
       - run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
-      - run: node desktop/check/app.mjs program/OpenClick.exe ${{ matrix.family }}
+      - run: |
+          $file, $family = '${{ matrix.what }}' -split ' '
+          node "desktop/check/$file.mjs" program/OpenClick.exe $family
         env:
           CHECK_TOOLS: tools
           CHECK_PICTURES: ${{ contains(github.event.head_commit.message, '[pictures]') }}

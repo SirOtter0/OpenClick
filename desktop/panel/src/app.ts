@@ -6,12 +6,15 @@ import { btn, el, group, hint, icon, identify, label, segmented, tool } from '..
 import type { Panel } from '../../../src/ui/panel';
 import { reveal } from '../../../src/ui/tracks';
 import { faultOf, rust } from './bridge';
-import type { Answer, Intent, Opening, Pulse, Question, Said } from './bridge';
+import type { Answer, Intent, Opening, Pulse, Question, Said, Which } from './bridge';
 import { clicks, controls } from './clicks';
+import { help } from './help';
+import { namesOf } from './keys';
 import { bare, lineOf, newTarget, stateOf, strictest, used, view } from './model';
 import type { Fact, Library, Line, Profile, Report, Target, Tried, Way } from './model';
 import { profiles } from './profiles';
 import { sequence } from './sequence';
+import { settings } from './settings';
 import { targetEditor, targetList } from './targets';
 import { say } from './words';
 import type { Word } from './words';
@@ -26,10 +29,20 @@ interface Box {
   danger?: boolean;
   /** Another button, before the one that submits. */
   more?: HTMLElement | false;
+  /** However it is closed. */
+  closed?: () => void;
+}
+interface Notice {
+  word: Word;
+  values?: Record<string, string>;
+  /** Where the person can do something about it. */
+  go?: 'settings';
 }
 
 export class App implements Panel {
   facts: Fact[];
+  /** The shortcuts that another program has. */
+  taken: Which[];
   status: ReturnType<typeof view> = null;
   readonly version: string;
   readonly t = (word: Word, values?: Record<string, string>) => say(this.locale, word, values);
@@ -45,7 +58,8 @@ export class App implements Panel {
   private saving: Promise<void> | null = null;
   /** How many changes could not be saved. */
   private losses = 0;
-  private notice: { word: Word; values?: Record<string, string> } | null = null;
+  private notice: Notice | null = null;
+  private listening: Promise<unknown> = Promise.resolve();
   private tried: (Tried & { id: string }) | null = null;
   /** The target of the last Try, and whether there is another way to click it. */
   private trying = { id: '', another: false };
@@ -75,6 +89,7 @@ export class App implements Panel {
     pulse: Pulse | null,
   ) {
     this.facts = opening.facts;
+    this.taken = opening.taken;
     this.system = opening.system;
     this.version = opening.version;
     this.kept = structuredClone(library);
@@ -87,6 +102,10 @@ export class App implements Panel {
       event.preventDefault();
       this.dismiss();
     });
+    if (this.taken.includes('stop')) {
+      const keys = namesOf(this.locale, library.keys.stop);
+      this.notice = { word: 'taken', values: { keys }, go: 'settings' };
+    }
     this.accept(pulse?.run ?? null);
     this.draw();
     if (pulse?.wanted) this.press();
@@ -373,6 +392,23 @@ export class App implements Panel {
     }
   }
 
+  /** The old keys stay if another program has the new ones. */
+  shortcut(which: Which, keys: string | null) {
+    void this.doing('moment', async (current) => {
+      const now = await rust.shortcut(which, keys);
+      this.library.keys = now.keys;
+      this.kept.keys = now.keys;
+      this.taken = now.taken;
+      if (current()) this.tried = null;
+    });
+  }
+  /** One after the other, or the last word could be the first one. */
+  listen(on: boolean) {
+    this.listening = this.listening
+      .then(() => rust.listen(on))
+      .catch(() => this.showError('failed'));
+  }
+
   number(input: HTMLInputElement, accept: (value: number) => void) {
     input.addEventListener('input', () => {
       input.setAttribute('aria-invalid', String(!input.validity.valid));
@@ -453,10 +489,17 @@ export class App implements Panel {
       this.notice = null;
       this.alert.hidden = true;
     };
-    if (notice) {
-      const text = t(notice.word, notice.values);
-      this.alert.replaceChildren(icon('alert'), text, tool(t('close'), close, 'close'));
-    }
+    if (!notice) return;
+    const { word, values, go } = notice;
+    const there = go && btn(t(go), () => this.go(go));
+    const text = el(
+      'span',
+      '',
+      t(word, values),
+      there && ' ',
+      there && identify('to-' + go, there),
+    );
+    this.alert.replaceChildren(icon('alert'), text, tool(t('close'), close, 'close'));
   }
 
   private get title() {
@@ -475,7 +518,11 @@ export class App implements Panel {
     return el(
       'header',
       '',
-      !main && tool(t('back'), () => this.back(), 'back'),
+      !main &&
+        identify(
+          'back',
+          tool(t('back'), () => this.back(), 'back'),
+        ),
       !main && el('h1', '', this.title),
       el('span', 'state ' + state, el('i'), t(state)),
       el('div', 'spacer'),
@@ -514,6 +561,8 @@ export class App implements Panel {
     if (target) return targetEditor(this, target, this.lines);
     if (screen === 'targets') return targetList(this);
     if (screen === 'profiles') return profiles(this);
+    if (screen === 'settings') return settings(this);
+    if (screen === 'help') return help(this);
     return screen === 'stats' ? statPanel(this) : this.main();
   }
   draw(keep = false) {
@@ -532,8 +581,9 @@ export class App implements Panel {
     const area = part();
     if (area) {
       area.scrollTop = scrolled ?? 0;
-      // During a run nothing inside can have the focus, and the keyboard has to scroll it.
-      if (this.busy && area.scrollHeight > area.clientHeight) {
+      // With nothing inside that can have the focus, the keyboard still has to scroll it.
+      const still = !area.querySelector(':is(button, input, select):enabled');
+      if (still && area.scrollHeight > area.clientHeight) {
         identify('scroll', label(area, this.title)).setAttribute('role', 'group');
         area.tabIndex = 0;
       }
@@ -591,7 +641,12 @@ export class App implements Panel {
     this.close();
     if (asking) void this.now(() => rust.answer('cancel'));
   }
-  modal({ title, body, submit, action, danger, more }: Box) {
+  /** Whether what the dialog has can be taken now. */
+  permit(allowed: boolean) {
+    const ok = this.box.querySelector<HTMLButtonElement>('#ok');
+    if (ok) ok.disabled = !allowed;
+  }
+  modal({ title, body, submit, action, danger, more, closed }: Box) {
     const { t } = this;
     const cancel = identify(
       'cancel',
@@ -607,6 +662,7 @@ export class App implements Panel {
     if (!this.box.contains(document.activeElement)) this.opener = this.focused;
     this.box.setAttribute('aria-label', title);
     this.box.replaceChildren(form);
+    if (closed) this.box.addEventListener('close', closed, { once: true });
     if (!this.box.open) this.box.showModal();
   }
   confirm(message: string, run: () => void, action = this.t('remove')) {

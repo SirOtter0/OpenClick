@@ -1,6 +1,6 @@
 /// All that the panel can ask for.
 const COMMANDS: &[&str] = &[
-    "load", "save", "status", "pick", "attempt", "answer", "act", "recover",
+    "load", "save", "status", "pick", "attempt", "answer", "act", "listen", "shortcut", "recover",
 ];
 
 fn main() {

@@ -207,6 +207,84 @@
     "Otro programa usa {keys}, así que no detiene OpenClick. Elige otro atajo.",
     "Un altre programa fa servir {keys} i no atura l’OpenClick. Tria una altra drecera."
   ],
+  "taken.toggle": [
+    "Another program uses {keys}. Choose another shortcut.",
+    "Otro programa usa {keys}. Elige otro atajo.",
+    "Un altre programa fa servir {keys}. Tria una altra drecera."
+  ],
+  "keys.help": [
+    "They work in every program while OpenClick is open.",
+    "Funcionan en cualquier programa mientras OpenClick está abierto.",
+    "Funcionen a qualsevol programa mentre l’OpenClick és obert."
+  ],
+  "keys.new": ["New shortcut", "Atajo nuevo", "Drecera nova"],
+  "keys.none": ["Remove", "Quitar", "Treu"],
+  "keys.press": [
+    "Press Ctrl, Alt or Win together with a letter, a number or a key from F1 to F24. If nothing appears, another program uses those keys.",
+    "Pulsa Ctrl, Alt o Win junto con una letra, un número o una tecla de F1 a F24. Si no aparece nada, otro programa usa esas teclas.",
+    "Prem Ctrl, Alt o Win amb una lletra, un número o una tecla d’F1 a F24. Si no apareix res, un altre programa fa servir aquestes tecles."
+  ],
+  "keys.good": [
+    "{keys}. Press Enter to save.",
+    "{keys}. Pulsa Intro para guardar.",
+    "{keys}. Prem Retorn per desar."
+  ],
+  "keys.common": [
+    "Many programs use those keys for something else. Add Shift.",
+    "Muchos programas usan esas teclas para otra cosa. Añade Mayús.",
+    "Molts programes fan servir aquestes tecles per a una altra cosa. Afegeix-hi Maj."
+  ],
+  "keys.same": [
+    "OpenClick already uses those keys for something else.",
+    "OpenClick ya usa esas teclas para otra cosa.",
+    "L’OpenClick ja fa servir aquestes tecles per a una altra cosa."
+  ],
+  "keys.taken": [
+    "Another program already uses those keys. The shortcut has not changed.",
+    "Otro programa ya usa esas teclas. El atajo no ha cambiado.",
+    "Un altre programa ja fa servir aquestes tecles. La drecera no ha canviat."
+  ],
+
+  "help.click": ["How it clicks", "Cómo hace clic", "Com fa clic"],
+  "help.click.text": [
+    "OpenClick asks Windows to press the button, as a screen reader does, or sends the click to a point of the window. Your mouse and your keyboard stay free. A page cannot tell these clicks from yours.",
+    "OpenClick le pide a Windows que pulse el botón, como hace un lector de pantalla, o envía el clic a un punto de la ventana. Tu ratón y tu teclado quedan libres. Una página no puede distinguir estos clics de los tuyos.",
+    "L’OpenClick demana al Windows que premi el botó, com fa un lector de pantalla, o envia el clic a un punt de la finestra. El ratolí i el teclat queden lliures. Una pàgina no pot distingir aquests clics dels teus."
+  ],
+  "help.window": ["The window of the game", "La ventana del juego", "La finestra del joc"],
+  "help.window.text": [
+    "Give the game a window of its own, because browsers can put pages to sleep that nobody can see. When the screen turns off, the targets that need the window in sight wait.",
+    "Dale al juego una ventana propia, porque los navegadores pueden dormir las páginas que nadie ve. Si la pantalla se apaga, los objetivos que necesitan la ventana a la vista esperan.",
+    "Dona al joc una finestra pròpia, perquè els navegadors poden adormir les pàgines que ningú no veu. Si la pantalla s’apaga, els objectius que necessiten la finestra a la vista esperen."
+  ],
+  "help.stop.text": [
+    "Press {keys}, use the icon next to the clock or the panel, or open OpenClick again.",
+    "Pulsa {keys}, usa el icono junto al reloj o el panel, o abre OpenClick otra vez.",
+    "Prem {keys}, fes servir la icona del costat del rellotge o el tauler, o torna a obrir l’OpenClick."
+  ],
+  "help.type": ["Typing in the game", "Escribir en el juego", "Escriure al joc"],
+  "help.type.text": [
+    "Pause before you type in the page of the game. Each click takes the cursor away from the text.",
+    "Haz una pausa antes de escribir en la página del juego. Cada clic saca el cursor del texto.",
+    "Fes una pausa abans d’escriure a la pàgina del joc. Cada clic treu el cursor del text."
+  ],
+  "help.count": ["The counter", "El contador", "El comptador"],
+  "help.count.text": [
+    "It shows the clicks that the program has accepted. A game can still ignore them.",
+    "Muestra los clics que el programa ha aceptado. Aun así, un juego puede no contarlos.",
+    "Mostra els clics que el programa ha acceptat. Tot i així, un joc pot no comptar-los."
+  ],
+  "help.online": ["Online games", "Juegos en línea", "Jocs en línia"],
+  "help.online.text": [
+    "Many online games forbid autoclickers and can close your account. OpenClick does nothing to get around that.",
+    "Muchos juegos en línea prohíben los autoclickers y pueden cerrarte la cuenta. OpenClick no hace nada para esquivarlo.",
+    "Molts jocs en línia prohibeixen els autoclickers i et poden tancar el compte. L’OpenClick no fa res per esquivar-ho."
+  ],
+  "help.privacy.text": [
+    "OpenClick does not connect to the internet and keeps your profiles only on this computer. Microsoft WebView2 draws the panel and can send Microsoft the diagnostic data that Windows allows. It does not run while the panel is closed.",
+    "OpenClick no se conecta a internet y guarda tus perfiles solo en este ordenador. El panel lo dibuja WebView2, de Microsoft, que puede enviarle los datos de diagnóstico que Windows permita. Con el panel cerrado no está en marcha.",
+    "L’OpenClick no es connecta a internet i desa els perfils només en aquest ordinador. El tauler el dibuixa el WebView2, de Microsoft, que li pot enviar les dades de diagnòstic que el Windows permeti. Amb el tauler tancat no està en marxa."
+  ],
 
   "damaged": [
     "The profiles cannot be read",

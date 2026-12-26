@@ -23,8 +23,9 @@ export interface Opening {
   system: Locale;
   version: string;
   /** The shortcuts that another program has. */
-  taken: ('stop' | 'toggle')[];
+  taken: Which[];
 }
+export type Which = 'stop' | 'toggle';
 export type Intent = 'start' | 'pause' | 'resume' | 'stop' | 'reset';
 /** How it goes. The panel asks for it all the time. */
 export interface Pulse {
@@ -62,6 +63,11 @@ export const rust = {
   attempt: (id: string) => ask<Answer>('attempt', { id }),
   answer: (said: Said) => ask<Answer>('answer', { said }),
   act: (intent: Intent) => ask<Answer>('act', { intent }),
+  /** While the person presses new keys, the shortcuts do nothing. */
+  listen: (on: boolean) => ask<null>('listen', { on }),
+  /** New keys for a shortcut, or none. Gives the ones that count from now on. */
+  shortcut: (which: Which, keys: string | null) =>
+    ask<{ keys: Library['keys']; taken: Which[] }>('shortcut', { which, keys }),
 };
 
 const faults = [
@@ -70,5 +76,6 @@ const faults = [
 ];
 /** Rust sends the name of what went wrong. Anything else is a mistake of ours. */
 export function faultOf(error: unknown): Word {
+  if (error === 'taken') return 'keys.taken';
   return faults.find((name) => name === error) ?? 'failed';
 }
