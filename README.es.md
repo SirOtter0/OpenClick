@@ -6,13 +6,37 @@
 
 [English](README.md) · [Español](README.es.md) · [Català](README.ca.md)
 
-OpenClick es una extensión gratuita para automatizar clics en Chromium y Firefox de escritorio. Puedes elegir un punto, seguir el cursor, seleccionar un elemento HTML o combinar clics y esperas. También puedes grabar acciones del ratón, editarlas y guardarlas en perfiles locales. Todas las funciones están disponibles sin cuentas, publicidad, analítica ni suscripciones.
+OpenClick es un autoclicker gratuito que funciona solo en tu ordenador. Existe como extensión del navegador y como programa para Windows. Todas las funciones están disponibles sin cuentas, publicidad, analítica ni suscripciones.
 
-**1.2.0 · Licencia MIT.** OpenClick no está en ninguna tienda de extensiones. Puedes [compilar los paquetes](#compilar) con unas pocas órdenes o descargarlos de las [versiones publicadas](https://github.com/SirOtter0/OpenClick/releases) si hay alguna. Para la instalación permanente en las versiones normales de Firefox hace falta la firma de Mozilla.
+|                       | [Extensión del navegador](#instalar-y-probar-siete-clics) | [OpenClick para Windows](#openclick-para-windows)                          |
+| --------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------- |
+| **Hace clic en**      | La página web que tienes abierta                          | Un juego del navegador, un juego de Steam u otro programa                  |
+| **Mientras tanto**    | Miras esa página o dejas un punto en marcha en su pestaña | Trabajas en otras ventanas, con el ratón y el teclado libres               |
+| **Además**            | Sigue el cursor y graba macros                            | Se detiene desde cualquier programa con un atajo o el icono junto al reloj |
+| **Versión y sistema** | 1.2.0 para Chromium y Firefox de escritorio               | 0.1.0 para Windows 11 y 10                                                 |
 
-![OpenClick en español con el tema oscuro sobre la página de pruebas](docs/images/firefox-dark-es.png)
+Los dos combinan clics y esperas en secuencias, guardan perfiles y hablan español, inglés y catalán. Los archivos están en las [versiones publicadas](https://github.com/SirOtter0/OpenClick/releases), o puedes [compilarlos](#compilar). OpenClick no está en ninguna tienda. Para la instalación permanente en las versiones normales de Firefox hace falta la firma de Mozilla.
+
+## OpenClick para Windows
+
+Déjalo haciendo clic en un programa mientras haces otras cosas. La ventana que recibe los clics puede estar detrás de otras.
+
+![El panel de OpenClick para Windows mientras hace clic en el juego de las pruebas](docs/images/windows-running-es.png)
+
+1. Descarga `OpenClick-0.1.0-windows-x64-setup.exe` y ábrelo. No está firmado, así que Windows puede mostrar un aviso. [Comprueba el archivo](docs/desktop/USER_GUIDE.md#install) y pulsa **Más información → Ejecutar de todas formas**. Si lo bloquea el antivirus, no lo desactives y cuéntalo en una [incidencia](https://github.com/SirOtter0/OpenClick/issues).
+2. Abre el juego en una ventana propia. En OpenClick pulsa **Elegir** y haz clic en el botón del juego. **Probar** envía un solo clic.
+3. Pulsa **Iniciar**, cierra el panel y sigue con lo tuyo. El panel dice si puedes tapar o minimizar el juego.
+4. Detenlo con **Ctrl + Mayús + F8** desde cualquier programa, con el icono junto al reloj o en el panel.
+
+La primera vez que pulses **Iniciar** después de cerrar OpenClick o el juego, te enseña el botón marcado y te pregunta si es ese. En Edge deja siempre a la vista una parte del juego, porque Edge duerme las páginas que nadie ve.
+
+No necesita permisos de administrador, no se conecta a internet y nunca empieza solo. Se ha [probado en máquinas con Windows](docs/desktop/TEST_REPORT.md) con Chrome, Edge, Firefox, Electron, Windows Forms y WPF. Los juegos que leen el ratón de verdad no reaccionan, y muchos juegos en línea prohíben los autoclickers. La [guía de uso](docs/desktop/USER_GUIDE.md), en inglés, explica el resto.
 
 ## Instalar y probar siete clics
+
+La extensión del navegador puede hacer clic en un punto o en un elemento, seguir el cursor o repetir una secuencia. También graba clics del ratón, que puedes editar y guardar en perfiles.
+
+![OpenClick en español con el tema oscuro sobre la página de pruebas](docs/images/firefox-dark-es.png)
 
 1. **Chromium** — descomprime `OpenClick-1.2.0-chromium.zip`. Abre `chrome://extensions/`, activa el modo de desarrollador, pulsa **Cargar descomprimida** y elige la carpeta que contiene manifest.json.
 2. **Firefox** — abre `about:debugging#/runtime/this-firefox`, pulsa **Cargar complemento temporal…** y selecciona `OpenClick-1.2.0-firefox-unsigned.xpi`. La instalación temporal termina al reiniciar el navegador.
@@ -35,7 +59,7 @@ La [guía de instalación](docs/INSTALLATION.md) explica cómo verificar los arc
 
 Para probar una secuencia en ese laboratorio, pon los contadores a cero. Abre **Perfiles → Importar JSON** y elige [el perfil de ejemplo](docs/examples/Lab-AAB.json) en la nueva pestaña. Revisa los ajustes, pulsa **Importar y seleccionar** y cierra esa pestaña. Abre OpenClick de nuevo en el laboratorio. Pulsa **Iniciar** y confirma solo si los marcadores señalan A y B. Pulsa **Iniciar** de nuevo. La secuencia se detiene después de cuatro eventos en A y dos en B.
 
-## Funciones
+## Funciones de la extensión
 
 | Área         | Qué puedes hacer                                                                                                                          |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -73,11 +97,15 @@ pnpm verify
 pnpm package
 ```
 
+La [página del programa para Windows](desktop/README.md), en inglés, explica cómo se compila. El resto trata de la extensión.
+
 Las carpetas de carga son `.output/chrome-mv3/` y `.output/firefox-mv3/`. Los paquetes, el inventario y los hashes se generan en `dist/`. Los únicos permisos son activeTab, scripting y storage. OpenClick guarda los perfiles en el dispositivo y no envía datos al desarrollador.
 
 ## Dudas, fallos y contribuciones
 
 Abre una [incidencia](https://github.com/SirOtter0/OpenClick/issues) si encuentras un fallo o tienes una idea. No incluyas datos personales ni páginas privadas. Los problemas de seguridad se comunican [en privado](SECURITY.md). Antes de enviar cambios, consulta la [guía para contribuir](CONTRIBUTING.md) y el [código de conducta](CODE_OF_CONDUCT.md), ambos en inglés.
+
+**OpenClick para Windows:** [guía de uso](docs/desktop/USER_GUIDE.md) · [pruebas](docs/desktop/TEST_REPORT.md) · [cambios](desktop/CHANGELOG.md) · [código](desktop/README.md)
 
 [Guía de uso](docs/USER_GUIDE.md) · [Privacidad](PRIVACY.md) · [Limitaciones](docs/KNOWN_ISSUES.md) · [Pruebas](docs/TEST_REPORT.md) · [Matriz de verificación](docs/MATRIZ.es.md) · [Seguridad](SECURITY.md) · [Contribuir](CONTRIBUTING.md) · [Licencia MIT](LICENSE)
 

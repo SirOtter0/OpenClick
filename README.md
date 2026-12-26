@@ -6,13 +6,35 @@
 
 [English](README.md) · [Español](README.es.md) · [Català](README.ca.md)
 
-OpenClick is a free, local mouse automation extension for desktop Chromium and Firefox. Select a point or element, follow the cursor, or build a sequence from clicks and waits. Record eligible mouse clicks, edit them and replay them from a saved profile. Every feature is available without an account, ads, analytics or a paid tier.
+OpenClick is a free, local autoclicker. It comes as a browser extension and as a program for Windows. Every feature is available without an account, ads, analytics or a paid tier.
 
-**1.2.0 · MIT.** OpenClick is not in a browser store. [Build the packages yourself](#build-from-source) in a few commands, or take them from the [releases](https://github.com/SirOtter0/OpenClick/releases) if one is published. Firefox requires a Mozilla signature for permanent installation in ordinary release builds.
+|                     | [Browser extension](#install-and-try-seven-clicks)          | [OpenClick for Windows](#openclick-for-windows)                      |
+| ------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------- |
+| **Clicks in**       | The web page that you have open                             | A game in a browser, a game from Steam or another program            |
+| **Meanwhile**       | You look at that page, or keep one point running in its tab | You work in other windows, with your mouse and your keyboard free    |
+| **Also**            | Follows the cursor and records macros                       | Stops from any program with a shortcut or the icon next to the clock |
+| **Version, system** | 1.2.0 for desktop Chromium and Firefox                      | 0.1.0 for Windows 11 and 10                                          |
 
-![OpenClick running in Firefox on its local click lab](docs/images/firefox-clicker.png)
+Both build sequences from clicks and waits, keep profiles and speak English, Spanish and Catalan. The files are in the [releases](https://github.com/SirOtter0/OpenClick/releases), or you can [build them yourself](#build-from-source). OpenClick is not in a store. Firefox requires a Mozilla signature for permanent installation in ordinary release builds.
+
+## OpenClick for Windows
+
+Leave it clicking in one program while you do something else. The window that gets the clicks can lie behind others.
+
+![The panel of OpenClick for Windows while it clicks in the game of the checks](docs/images/windows-running.png)
+
+1. Download `OpenClick-0.1.0-windows-x64-setup.exe` and open it. It has no signature, so Windows can show a warning. [Check the file](docs/desktop/USER_GUIDE.md#install) and choose **More info → Run anyway**.
+2. Open the game in a window of its own. In OpenClick select **Pick** and click the button of the game. **Try** sends one click.
+3. Select **Start**, close the panel and go on with your work. The panel says whether you can cover or minimize the game. In Edge a part of it has to stay in sight, because Edge puts pages to sleep that nobody can see.
+4. Stop with **Ctrl + Shift + F8** in any program, with the icon next to the clock or in the panel.
+
+It runs without administrator rights, makes no connections and never starts by itself. It was [tested on Windows machines](docs/desktop/TEST_REPORT.md) in Chrome, Edge, Firefox, Electron, Windows Forms and WPF. Games that read the real mouse do not react to it, and many online games forbid autoclickers. The [user guide](docs/desktop/USER_GUIDE.md) explains the rest.
 
 ## Install and try seven clicks
+
+The browser extension selects a point or an element, follows the cursor or plays a sequence. It records eligible mouse clicks, which you can edit and replay from a saved profile.
+
+![OpenClick running in Firefox on its local click lab](docs/images/firefox-clicker.png)
 
 1. **Chromium** — extract `OpenClick-1.2.0-chromium.zip`. Go to `chrome://extensions/`, enable Developer mode, select **Load unpacked** and choose the folder containing manifest.json.
 2. **Firefox** — go to `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on…** and select `OpenClick-1.2.0-firefox-unsigned.xpi`. A temporary installation ends at browser restart.
@@ -31,7 +53,7 @@ See [installation and checksums](docs/INSTALLATION.md) for all platforms. With a
 
 To try a sequence in that lab, reset its counters. Open **Profiles → Import JSON**. Choose the [example profile](docs/examples/Lab-AAB.json) in the new tab. Review the settings, click **Import and select** and close the tab. Reopen OpenClick on the lab. Select **Start** to review the two markers. Confirm only if they point to A and B. Press **Start** again. The sequence stops after four events on A and two on B.
 
-## What you can configure
+## What you can configure in the extension
 
 | Area       | Controls                                                                                                        |
 | ---------- | --------------------------------------------------------------------------------------------------------------- |
@@ -58,6 +80,8 @@ pnpm verify
 pnpm package
 ```
 
+[The page of the Windows program](desktop/README.md) says how to build that one. The rest is about the extension.
+
 The two loadable directories are `.output/chrome-mv3/` and `.output/firefox-mv3/`. Archives, inventory and hashes are in `dist/`. The extension uses only activeTab, scripting and storage. Commands are handled by the browser. The document owns playback, including while the background is suspended.
 
 ## Questions, bugs and contributions
@@ -66,6 +90,7 @@ Open an [issue](https://github.com/SirOtter0/OpenClick/issues) for a bug or an i
 
 ## Documentation
 
+- OpenClick for Windows: [user guide](docs/desktop/USER_GUIDE.md) · [test report](docs/desktop/TEST_REPORT.md) · [changelog](desktop/CHANGELOG.md) · [source](desktop/README.md)
 - [User guide](docs/USER_GUIDE.md) · [Known limits](docs/KNOWN_ISSUES.md) · [Privacy](PRIVACY.md)
 - [Architecture](docs/ARCHITECTURE.md) · [Decisions](docs/DECISIONS.md) · [Security review](docs/SECURITY.md) · [Report a problem privately](SECURITY.md)
 - [Test report](docs/TEST_REPORT.md) · [Feature matrix in Spanish](docs/MATRIZ.es.md) · [Release gates](docs/RELEASE_CHECKLIST.md) · [Store kit](docs/STORES.md)

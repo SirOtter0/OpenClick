@@ -6,13 +6,37 @@
 
 [English](README.md) · [Español](README.es.md) · [Català](README.ca.md)
 
-OpenClick és una extensió gratuïta per automatitzar clics al Chromium i al Firefox d’escriptori. Pots triar un punt, seguir el cursor, seleccionar un element HTML o combinar clics i esperes. També pots gravar accions del ratolí, editar-les i desar-les en perfils locals. Totes les funcions estan disponibles sense comptes, anuncis, analítica ni subscripcions.
+OpenClick és un autoclicker gratuït que funciona només al teu ordinador. Existeix com a extensió del navegador i com a programa per al Windows. Totes les funcions estan disponibles sense comptes, anuncis, analítica ni subscripcions.
 
-**1.2.0 · Llicència MIT.** L’OpenClick no és a cap botiga d’extensions. Pots [compilar els paquets](#compilació) amb unes poques ordres o baixar-los de les [versions publicades](https://github.com/SirOtter0/OpenClick/releases) si n’hi ha cap. Per instal·lar l’extensió de manera permanent a les versions habituals del Firefox cal la signatura de Mozilla.
+|                      | [Extensió del navegador](#installa-lextensió-i-prova-set-clics)   | [OpenClick per al Windows](#openclick-per-al-windows)                         |
+| -------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| **Fa clic a**        | La pàgina web que tens oberta                                     | Un joc del navegador, un joc de Steam o un altre programa                     |
+| **Mentrestant**      | Mires aquesta pàgina o deixes un punt en marxa a la seva pestanya | Treballes en altres finestres, amb el ratolí i el teclat lliures              |
+| **A més**            | Segueix el cursor i grava macros                                  | S’atura des de qualsevol programa amb una drecera o la icona vora el rellotge |
+| **Versió i sistema** | 1.2.0 per al Chromium i el Firefox d’escriptori                   | 0.1.0 per al Windows 11 i 10                                                  |
 
-![OpenClick en català amb el tema clar a la pàgina de proves](docs/images/firefox-light-ca.png)
+Tots dos combinen clics i esperes en seqüències, desen perfils i parlen català, castellà i anglès. Els fitxers són a les [versions publicades](https://github.com/SirOtter0/OpenClick/releases), o els pots [compilar](#compilació). L’OpenClick no és a cap botiga. Per instal·lar l’extensió de manera permanent a les versions habituals del Firefox cal la signatura de Mozilla.
+
+## OpenClick per al Windows
+
+Deixa’l fent clic en un programa mentre fas altres coses. La finestra que rep els clics pot ser darrere d’altres.
+
+![El tauler de l’OpenClick per al Windows mentre fa clic al joc de les proves](docs/images/windows-running-ca.png)
+
+1. Baixa `OpenClick-0.1.0-windows-x64-setup.exe` i obre’l. No està signat, i per això el Windows pot mostrar un avís. [Comprova el fitxer](docs/desktop/USER_GUIDE.md#install) i prem **Més informació → Executa de totes maneres**. Si el bloqueja l’antivirus, no el desactivis i explica-ho en una [incidència](https://github.com/SirOtter0/OpenClick/issues).
+2. Obre el joc en una finestra pròpia. A l’OpenClick prem **Tria** i fes clic al botó del joc. **Prova** envia un sol clic.
+3. Prem **Inicia**, tanca el tauler i continua amb la teva feina. El tauler diu si pots tapar o minimitzar el joc.
+4. Atura’l amb **Ctrl + Maj + F8** des de qualsevol programa, amb la icona vora el rellotge o al tauler.
+
+La primera vegada que premis **Inicia** després de tancar l’OpenClick o el joc, t’ensenya el botó marcat i et pregunta si és aquest. A l’Edge deixa sempre a la vista una part del joc, perquè l’Edge adorm les pàgines que ningú no veu.
+
+No necessita permisos d’administrador, no es connecta a internet i mai no comença sol. S’ha [provat en màquines amb Windows](docs/desktop/TEST_REPORT.md) amb Chrome, Edge, Firefox, Electron, Windows Forms i WPF. Els jocs que llegeixen el ratolí de debò no hi reaccionen, i molts jocs en línia prohibeixen els autoclickers. La [guia d’ús](docs/desktop/USER_GUIDE.md), en anglès, explica la resta.
 
 ## Instal·la l’extensió i prova set clics
+
+L’extensió del navegador pot fer clic en un punt o en un element, seguir el cursor o repetir una seqüència. També grava clics del ratolí, que pots editar i desar en perfils.
+
+![OpenClick en català amb el tema clar a la pàgina de proves](docs/images/firefox-light-ca.png)
 
 1. **Chromium** — descomprimeix `OpenClick-1.2.0-chromium.zip`. Obre `chrome://extensions/`, activa el mode de desenvolupador, tria l’opció per carregar una extensió descomprimida i selecciona la carpeta que conté manifest.json.
 2. **Firefox** — obre `about:debugging#/runtime/this-firefox`, tria l’opció per carregar un complement temporal i selecciona `OpenClick-1.2.0-firefox-unsigned.xpi`. La instal·lació temporal acaba quan reinicies el navegador.
@@ -31,7 +55,7 @@ Consulta la [guia d’instal·lació](docs/INSTALLATION.md) per verificar els fi
 
 Per provar una seqüència en aquest laboratori, posa els comptadors a zero. Obre **Perfils → Importa JSON** i tria [el perfil d’exemple](docs/examples/Lab-AAB.json) a la pestanya nova. Revisa la configuració, prem **Importa i selecciona** i tanca aquesta pestanya. Torna a obrir l’OpenClick al laboratori. Prem **Inicia** i confirma només si els marcadors assenyalen A i B. Torna a prémer **Inicia**. La seqüència s’atura després de quatre esdeveniments a A i dos a B.
 
-## Funcions
+## Funcions de l’extensió
 
 | Àrea          | Què pots fer                                                                                                                           |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
@@ -69,11 +93,15 @@ pnpm verify
 pnpm package
 ```
 
+La [pàgina del programa per al Windows](desktop/README.md), en anglès, explica com es compila. La resta és sobre l’extensió.
+
 Les carpetes per carregar l’extensió són `.output/chrome-mv3/` i `.output/firefox-mv3/`. Els paquets, l’inventari i les sumes de verificació es generen a `dist/`. Els únics permisos són activeTab, scripting i storage. OpenClick desa els perfils al dispositiu i no envia dades al desenvolupador.
 
 ## Dubtes, errors i contribucions
 
 Obre una [incidència](https://github.com/SirOtter0/OpenClick/issues) si trobes un error o tens una idea. No hi incloguis dades personals ni pàgines privades. Els problemes de seguretat es comuniquen [en privat](SECURITY.md). Abans d’enviar canvis, consulta la [guia per contribuir](CONTRIBUTING.md) i el [codi de conducta](CODE_OF_CONDUCT.md), tots dos en anglès.
+
+**OpenClick per al Windows:** [guia d’ús](docs/desktop/USER_GUIDE.md) · [proves](docs/desktop/TEST_REPORT.md) · [canvis](desktop/CHANGELOG.md) · [codi](desktop/README.md)
 
 [Guia d’ús](docs/USER_GUIDE.md) · [Privadesa](PRIVACY.md) · [Limitacions](docs/KNOWN_ISSUES.md) · [Proves](docs/TEST_REPORT.md) · [Matriu de verificació en castellà](docs/MATRIZ.es.md) · [Seguretat](SECURITY.md) · [Contribucions](CONTRIBUTING.md) · [Llicència MIT](LICENSE)
 

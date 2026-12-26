@@ -1,5 +1,7 @@
 # Installation and local verification
 
+This guide is about the browser extension. For OpenClick for Windows see [its own guide](desktop/USER_GUIDE.md#install).
+
 OpenClick runs on desktop Chromium-based browsers and Firefox. The extension requires Manifest V3, browser commands and temporary access to the active tab. The minimum versions in the manifests are Chromium 120 and Firefox 142. See [the test report](TEST_REPORT.md) for the actual versions exercised. Desktop Windows, macOS and Linux are targets. The installed-browser tests in this repository were executed on Linux.
 
 ## Get the packages
@@ -7,7 +9,7 @@ OpenClick runs on desktop Chromium-based browsers and Firefox. The extension req
 OpenClick is not in a browser store. There are three ways to get the files below.
 
 - **Build them.** Follow [Build and develop](#build-and-develop). This takes a few minutes and is the way to know exactly what you install.
-- **Take a release.** If the owner has published one, it is on the [releases page](https://github.com/SirOtter0/OpenClick/releases).
+- **Take a release** from the [releases page](https://github.com/SirOtter0/OpenClick/releases). The ones with the tag `v…` are the extension.
 - **Take a build from GitHub Actions.** Each run of the [Verify workflow](https://github.com/SirOtter0/OpenClick/actions/workflows/verify.yml) keeps its packages for seven days. GitHub asks for an account to download them. Use a run of `main`, never one of an unknown pull request.
 
 ## Choose a file

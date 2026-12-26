@@ -8,6 +8,8 @@ const pages = [
   ...readdirSync('docs', { recursive: true })
     .filter((p) => p.endsWith('.md'))
     .map((p) => join('docs', p)),
+  join('desktop', 'README.md'),
+  join('desktop', 'CHANGELOG.md'),
 ];
 let links = 0;
 for (const page of pages) {
@@ -33,6 +35,12 @@ for (const page of pages) {
   }
 }
 const { version: current } = JSON.parse(readFileSync('package.json', 'utf8'));
+const [, windows] = /^version = "(.+)"$/m.exec(readFileSync('desktop/Cargo.toml', 'utf8'));
+for (const page of [join('docs', 'desktop', 'USER_GUIDE.md'), 'README.md']) {
+  const content = readFileSync(page, 'utf8');
+  for (const [, version] of content.matchAll(/OpenClick-([\d.]+)-windows/g))
+    assert.equal(version, windows, page + ' names an old installer');
+}
 for (const name of ['README.md', 'README.es.md', 'README.ca.md']) {
   const content = readFileSync(name, 'utf8');
   for (const [, version] of content.matchAll(/OpenClick-([\d.]+)-(?:chromium|firefox)/g))
