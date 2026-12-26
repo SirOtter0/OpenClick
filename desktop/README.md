@@ -41,4 +41,4 @@ node installer.mjs
 
 The program is `target/release/OpenClick.exe`, and the installer lies in `dist/`. For a file like the one of a release, use the flags in [desktop.yml](../.github/workflows/desktop.yml), which also shows how the checks run.
 
-The checks move the pointer, press keys and change settings of Windows. `app.mjs`, `again.mjs`, `keys.mjs` and `install.mjs` also delete the profiles of OpenClick. Run them on a machine that you can throw away, never on your own.
+The checks move the pointer, press keys and change settings of Windows. All of them except `run.mjs` and `several.mjs` also delete the profiles of OpenClick. Run them on a machine that you can throw away, never on your own.
