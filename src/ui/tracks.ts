@@ -2,7 +2,6 @@ import type { Target, Button, Step, Sequence, Macro } from '../core/model';
 import { buttons, getMacro, LIMITS, newTarget, requireThat } from '../core/model';
 import { checkName } from '../core/validate';
 import type { Popup } from './popup';
-import type { Panel } from './panel';
 import {
   btn,
   el,
@@ -82,7 +81,7 @@ export function pickMenu(app: Popup, replace: string | null) {
   });
 }
 
-export function rateFields(app: Panel, item: { button: Button | null; intervalMs: number | null }) {
+function rateFields(app: Popup, item: { button: Button | null; intervalMs: number | null }) {
   const { t } = app;
   const type = select<Button | ''>(
     'edit-button',
@@ -97,7 +96,7 @@ export function rateFields(app: Panel, item: { button: Button | null; intervalMs
     'edit-ms',
     t('interval'),
     item.intervalMs ?? app.profile.intervalMs,
-    1000 / __FASTEST__,
+    1,
     LIMITS.interval,
     'any',
   );
@@ -172,11 +171,6 @@ const pageSize = 50;
 const listPositions = new WeakMap<unknown[], number>();
 const firstOnPage = (index: number) => Math.floor(index / pageSize) * pageSize;
 
-/** Opens a list at this item the next time that it is drawn. */
-export function reveal(items: unknown[], index: number) {
-  listPositions.set(items, firstOnPage(index));
-}
-
 export function move<T>(items: T[], index: number, direction: 1 | -1) {
   const dest = index + direction;
   const first = items[index],
@@ -187,8 +181,8 @@ export function move<T>(items: T[], index: number, direction: 1 | -1) {
   listPositions.set(items, firstOnPage(dest));
 }
 
-export function row<T>(
-  app: Panel,
+function row<T>(
+  app: Popup,
   items: T[],
   index: number,
   title: string,
@@ -238,7 +232,7 @@ export function row<T>(
   );
 }
 
-export function paged(app: Panel, items: unknown[], render: (i: number) => HTMLElement) {
+function paged(app: Popup, items: unknown[], render: (i: number) => HTMLElement) {
   const count = items.length;
   const list = el('div', 'list');
   const start = Math.min(listPositions.get(items) ?? 0, firstOnPage(Math.max(0, count - 1)));
@@ -376,7 +370,7 @@ function editStep(app: Popup, index: number, kind?: 'wait' | 'click') {
   });
 }
 
-export function loopSettings(app: Panel, sequence: Sequence) {
+function loopSettings(app: Popup, sequence: Sequence) {
   const { t } = app;
   const kind = sequence.loops === 0 ? 'infinite' : sequence.loops === 1 ? 'once' : 'times';
   const options = select<'once' | 'times' | 'infinite'>(

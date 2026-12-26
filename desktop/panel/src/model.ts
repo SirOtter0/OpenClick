@@ -2,9 +2,11 @@
 import type { Snapshot } from '../../../src/core/engine';
 import { uid } from '../../../src/core/model';
 import type { Button, Limit, Locale, Sequence, Theme, Unit } from '../../../src/core/model';
+import { fromCps, interval, toCps } from '../../../src/core/validate';
+import { rounded } from '../../../src/ui/dom';
 import programs from '../../shared/programs.json';
 import own from '../../shared/words.json';
-import { say } from './words';
+import { say, sentence } from './words';
 import type { Word } from './words';
 
 export interface Place {
@@ -96,9 +98,43 @@ export function copyOf(profile: Profile, id: string, name: string): Profile {
   return copy;
 }
 
-/** Programs join double clicks that come faster into one long chain. */
+/** Programs join double clicks that come much faster into one long chain. */
 export function paced(button: Button, intervalMs: number): number {
-  return button === 'double' ? Math.max(intervalMs, 700) : intervalMs;
+  return button === 'double' ? Math.max(intervalMs, 1000) : intervalMs;
+}
+
+/** The file always has milliseconds. People read clicks a second, or seconds between clicks. */
+export function rateOf(unit: Unit, intervalMs: number): number {
+  return rounded(unit === 'cps' ? toCps(intervalMs) : intervalMs / 1000);
+}
+export function intervalOf(unit: Unit, rate: number): number {
+  return unit === 'cps' ? fromCps(rate) : interval(Math.round(rate * 1e6) / 1e3);
+}
+
+/** The speeds that the line below the number can choose. */
+export const marks: readonly number[] = [
+  ...[1, 2, 3, 4, 5, 6, 8, 10, 12],
+  ...[15, 20, 25, 30, 40, 50, 60, 80, 100],
+];
+/** Where the nearest of them is. */
+export function markOf(cps: number): number {
+  const away = marks.map((mark) => Math.abs(mark - cps));
+  return away.indexOf(Math.min(...away));
+}
+
+/** 2:08, or 1:02:08. */
+export function clock(ms: number): string {
+  const total = Math.floor(ms / 1000);
+  const hours = Math.floor(total / 3600);
+  const [first, ...rest] = [Math.floor(total / 60) % 60, total % 60];
+  const two = (n: number | undefined) => String(n).padStart(2, '0');
+  return [...(hours ? [hours, two(first)] : [first]), ...rest.map(two)].join(':');
+}
+
+/** What a run does with the only target, or what the profile says for all of them. */
+export function done({ button, intervalMs, targets }: Profile) {
+  const own = targets.length === 1 ? targets[0] : undefined;
+  return { button: own?.button ?? button, intervalMs: own?.intervalMs ?? intervalMs };
 }
 
 /** The targets that a run clicks. */
@@ -113,26 +149,17 @@ export function programName(program: string): string {
   return known[program.toLowerCase()] ?? program.replace(/(?<=.)\.exe$/i, '');
 }
 
+/** "a button in Google Chrome" */
 export function nameOf(locale: Locale, { place }: Target, method: Fact['method']): string {
-  const { control, point } = place;
-  const kind = 'kind.' + control?.type;
-  const what =
-    method === 'press' && control
-      ? say(locale, kind in own ? (kind as Word) : 'kind.control')
-      : point.x + ', ' + point.y;
-  return programName(place.program) + ' · ' + what;
+  const kind = 'a.' + place.control?.type;
+  const word = method === 'point' ? 'a.point' : kind in own ? (kind as Word) : 'a.control';
+  const program = programName(place.program);
+  return say(locale, 'target.name', { what: say(locale, word), program });
 }
 
 export function strictest(facts: Fact[], ids: string[]): Advice | null {
   const found = facts.filter(({ id }) => ids.includes(id)).map(({ advice }) => advice);
   return advices.findLast((advice) => found.includes(advice)) ?? null;
-}
-
-/** What the parts of the extension read. A run that waits has its own words here. */
-export function view(report: Report | null) {
-  if (!report) return null;
-  const stats = { ...report.stats, awaiting: false };
-  return { stats, tool: 'none', recorded: 0, backgroundId: null };
 }
 
 export function stateOf(report: Report | null) {
@@ -148,6 +175,14 @@ export function stateOf(report: Report | null) {
   }
 }
 
+/** The color of the whole window: quiet, clicking, or in need of the person. */
+export type Face = 'rest' | 'run' | 'wait';
+export function faceOf(report: Report | null): Face {
+  if (report?.phase === 'running') return 'run';
+  const waits = report?.phase === 'waiting';
+  return waits || (report?.phase === 'paused' && report.why !== 'person') ? 'wait' : 'rest';
+}
+
 /** The answer of Try. `none` says that no way is left. */
 export interface Tried {
   outcome: 'sent' | 'skipped' | Extract<Report, { phase: 'waiting' }>['why'] | EndOfTry | 'none';
@@ -157,47 +192,51 @@ type EndOfTry = 'closed' | 'failed';
 
 export interface Line {
   word: Word;
-  tone: 'good' | 'info' | 'warn';
+  /** Something did not go as the person wanted. */
+  strong?: true;
   /** Leave out the state before the colon. */
   bare?: true;
+  /** The whole text tells how the run goes. */
+  run?: true;
   /** What the button in the line says. */
   ask?: 'try.another' | 'try.nothing';
 }
 
-/** The one line below the target. */
+/** The one line above the buttons. */
 export function lineOf(
   report: Report | null,
   tried: Tried | null,
   advice: Advice | null,
 ): Line | null {
-  if (report?.phase === 'waiting') return { word: `wait.${report.why}`, tone: 'warn' };
+  if (report?.phase === 'waiting')
+    return { word: `wait.${report.why}`, strong: true, bare: true, run: true };
   if (report?.phase === 'paused' && report.why !== 'person')
-    return { word: `pause.${report.why}`, tone: 'warn' };
+    return { word: `pause.${report.why}`, strong: true, bare: true, run: true };
   if (report?.phase === 'ended' && report.why !== 'person') {
-    const well = report.why === 'limit' || report.why === 'done';
-    return { word: `end.${report.why}`, tone: well ? 'good' : 'warn' };
+    const line = { word: `end.${report.why}`, run: true } as const;
+    return report.why === 'limit' || report.why === 'done' ? line : { ...line, strong: true };
   }
-  if (tried) return answer(tried);
-  return advice && { word: `advice.${advice}`, tone: advice === 'free' ? 'good' : 'info' };
+  // Once it runs, nobody asks about the one click before it any more.
+  if (tried && (!report || report.phase === 'ended')) return answer(tried);
+  return advice && { word: `advice.${advice}` };
 }
 
 function answer({ outcome, another }: Tried): Line {
   switch (outcome) {
     case 'sent':
-      return { word: 'try.sent', tone: 'good', ask: another ? 'try.another' : 'try.nothing' };
+      return { word: 'try.sent', ask: another ? 'try.another' : 'try.nothing' };
     case 'skipped':
     case 'none':
-      return { word: `try.${outcome}`, tone: 'warn' };
+      return { word: `try.${outcome}`, strong: true };
     case 'closed':
     case 'failed':
-      return { word: `end.${outcome}`, tone: 'warn', bare: true };
+      return { word: `end.${outcome}`, strong: true, bare: true };
     default:
-      return { word: `wait.${outcome}`, tone: 'warn', bare: true };
+      return { word: `wait.${outcome}`, strong: true, bare: true };
   }
 }
 
 /** "Waiting: the program does not answer." without the state. */
 export function bare(text: string): string {
-  const rest = text.slice(text.indexOf(': ') + 2);
-  return rest.charAt(0).toUpperCase() + rest.slice(1);
+  return sentence(text.slice(text.indexOf(': ') + 2));
 }

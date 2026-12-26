@@ -1,6 +1,7 @@
-import { btn, el, hint, identify } from '../../../src/ui/dom';
+import { el } from '../../../src/ui/dom';
 import { rust } from './bridge';
 import type { Opening } from './bridge';
+import { big, quiet } from './parts';
 import { say } from './words';
 import type { Word } from './words';
 
@@ -15,18 +16,21 @@ export function recovery(root: HTMLElement, opening: Opening | null, open: () =>
     rust.recover().then(open, open);
   };
   document.documentElement.lang = locale;
-  root.replaceChildren(
+  const shell = el(
+    'div',
+    'shell',
+    el('div', 'body trouble', el('h1', '', t('damaged')), el('p', '', t(reasons[issue]))),
     el(
-      'div',
-      'shell',
+      'footer',
+      '',
       el(
-        'section',
-        'recovery stack padded',
-        el('h1', '', t('damaged')),
-        hint(t(reasons[issue])),
-        identify('again', btn(t('again'), open, 'primary', 'reset')),
-        issue === 'damaged' && identify('recover', btn(t('recover'), recover, 'outline', 'plus')),
+        'div',
+        'buttons',
+        big('again', t('again'), open),
+        issue === 'damaged' && quiet('recover', t('recover'), recover),
       ),
     ),
   );
+  shell.dataset.face = 'rest';
+  root.replaceChildren(shell);
 }

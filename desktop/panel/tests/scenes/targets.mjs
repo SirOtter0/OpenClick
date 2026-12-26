@@ -15,32 +15,43 @@ const two = (change = () => {}) =>
     profile.targets.push(target);
     change(profile, all);
   });
+const sent = es('try.sent') + ' ' + es('try.another');
 
 scene('a second target runs after the first one', {}, async (p) => {
-  await p.click('targets');
+  await p.to('targets');
   assert.equal(await p.title(), 'Objetivos');
+  assert.equal(await p.text('line'), es('targets.order'));
   await p.rust((place) => window.fake.places.push(place), notepad());
   await p.click('add-target');
   await p.until((profile) => profile.targets.length === 2);
   const [[pick, asked]] = await p.asked();
   assert.deepEqual([pick, asked.button, asked.way], ['pick', 'left', 'auto']);
   assert.notEqual(asked.id, COOKIE);
-  assert.match(await p.text('edit-1'), /1Google Chrome · BotónIzquierdo · 100 ms/);
-  assert.match(await p.text('edit-2'), /2notepad · 40, 60Izquierdo · 100 ms/);
+  // What a target does like all the others is not worth a word.
+  assert.deepEqual(
+    [await p.text('edit-1'), await p.text('edit-2')],
+    ['Un botón de Google Chrome', 'Un punto de notepad'],
+  );
   assert.equal(await p.focused(), 'add-target');
-  await p.page.click('header button');
+  await p.click('back');
   assert.equal(await p.focused(), 'targets');
-  assert.match(await p.text('target'), /Google Chrome · Botón\+1/);
+  await p.click('back');
+  assert.equal(await p.focused(), 'settings');
+  assert.equal((await p.sentence())[1], 'en 2 objetivos, por turnos');
   // Only one target can be tried from here.
-  assert.deepEqual([await p.count('try'), await p.enabled('stop')], [0, false]);
-  assert.equal(await p.enabled('primary'), true);
+  assert.deepEqual([await p.count('try'), await p.enabled('primary')], [0, true]);
   // The strictest advice counts.
   assert.equal(await p.text('line'), es('advice.point'));
+  // The sentence leads to all of them now.
+  await p.click('target');
+  assert.equal(await p.title(), 'Objetivos');
+  await p.click('back');
+  assert.equal(await p.focused(), 'target');
 });
 
 scene('targets change places', { library: two() }, async (p) => {
-  await p.click('targets');
-  assert.equal(await p.enabled('up-1'), false);
+  await p.click('target');
+  assert.deepEqual([await p.enabled('up-1'), await p.enabled('down-2')], [false, false]);
   await p.click('down-1');
   await p.until((profile, id) => profile.targets[0].id === id, SECOND);
   assert.match(await p.text('edit-2'), /Google Chrome/);
@@ -48,61 +59,83 @@ scene('targets change places', { library: two() }, async (p) => {
 });
 
 scene('a target with its own type and speed', { library: two() }, async (p) => {
-  await p.click('targets');
+  await p.click('target');
   await p.click('edit-2');
-  assert.equal(await p.title(), 'Editar objetivo 2');
-  assert.match(await p.text('place'), /notepad · 40, 60/);
+  assert.equal(await p.title(), 'Objetivo 2');
+  const same = ['Hacer clic', 'en un punto de notepad', 'a la velocidad del perfil'];
+  assert.deepEqual(await p.sentence(), same);
   await p.page.focus('#edit-button');
-  await p.page.selectOption('#edit-button', 'right');
+  await p.choose('edit-button', 'right');
   await p.until((profile) => profile.targets[1].button === 'right');
   assert.equal(await p.focused(), 'edit-button');
-  assert.equal(await p.page.locator('#edit-ms').isVisible(), false);
-  await p.page.selectOption('#timing', 'custom');
+  assert.equal(await p.count('edit-speed'), 0);
+  await p.choose('timing', 'custom');
   await p.until((profile) => profile.targets[1].intervalMs === 100);
-  await p.page.fill('#edit-ms', '250');
+  await p.write('edit-speed', '4');
   await p.until((profile) => profile.targets[1].intervalMs === 250);
-  assert.equal(await p.focused(), 'edit-ms');
+  assert.equal(await p.focused(), 'edit-speed');
+  assert.deepEqual(await p.sentence(), ['Hacer clic derecho', same[1], '4 veces por segundo']);
   // What cannot be is not kept.
-  await p.page.fill('#edit-ms', '0');
-  assert.equal(await p.page.getAttribute('#edit-ms', 'aria-invalid'), 'true');
-  await p.page.click('header button');
-  assert.match(await p.text('edit-2'), /Derecho · 250 ms/);
+  await p.write('edit-speed', '0');
+  assert.equal(await p.page.getAttribute('#edit-speed', 'aria-invalid'), 'true');
+  await p.click('back');
+  assert.equal(
+    await p.text('edit-2'),
+    'Un punto de notepadHacer clic derecho, 4 veces por segundo',
+  );
   assert.equal(await p.focused(), 'edit-2');
   assert.equal((await p.profile()).targets[1].intervalMs, 250);
   await p.click('edit-2');
-  await p.page.selectOption('#timing', 'standard');
+  await p.choose('timing', 'standard');
   await p.until((profile) => profile.targets[1].intervalMs === null);
+  // The click of the profile is not one of its own.
+  await p.choose('edit-button', 'left');
+  await p.until((profile) => profile.targets[1].button === null);
+  assert.deepEqual(await p.sentence(), same);
 });
 
 scene('double clicks of one target are slower', { library: two() }, async (p) => {
-  await p.click('targets');
+  await p.click('target');
   await p.click('edit-1');
-  await p.page.selectOption('#edit-button', 'double');
-  await p.until((profile) => profile.targets[0].intervalMs === 700);
-  assert.equal(await p.page.inputValue('#edit-ms'), '700');
+  await p.choose('edit-button', 'double');
+  await p.until((profile) => profile.targets[0].intervalMs === 1000);
+  assert.equal((await p.sentence())[2], '1 vez por segundo');
   // The person may still want them faster.
-  await p.page.fill('#edit-ms', '300');
-  await p.until((profile) => profile.targets[0].intervalMs === 300);
+  await p.write('edit-speed', '3');
+  await p.until((profile) => Math.round(profile.targets[0].intervalMs) === 333);
+});
+
+scene('targets of the same kind can be told apart', { library: twins() }, async (p) => {
+  await p.click('target');
+  assert.deepEqual(
+    [await p.text('edit-1'), await p.text('edit-2'), await p.text('edit-3')],
+    [
+      'Un botón de Google Chromeen 212, 431',
+      'Un punto de notepad',
+      'Un botón de Google Chrome5 veces por segundo, en 9, 8',
+    ],
+  );
 });
 
 scene('the way by hand changes the advice', {}, async (p) => {
-  await p.click('targets');
+  await p.to('targets');
   await p.click('edit-1');
   assert.equal(await p.text('line'), es('advice.free'));
-  await p.page.selectOption('#way', 'point');
+  assert.equal((await p.sentence())[3], 'de forma automática');
+  await p.choose('way', 'point');
   await p.says('line', es('advice.part'));
-  assert.match(await p.text('place'), /Google Chrome · 212, 431/);
-  await p.page.selectOption('#way', 'press');
+  assert.equal(await p.text('repick'), 'en un punto de Google Chrome');
+  await p.choose('way', 'press');
   await p.says('line', es('advice.free'));
   assert.equal((await p.profile()).targets[0].way, 'press');
   // Only the left button can press a control.
-  await p.page.selectOption('#edit-button', 'middle');
+  await p.choose('edit-button', 'middle');
   await p.says('line', es('advice.part'));
   assert.equal(await p.count('way'), 0);
 });
 
 scene('a point has no other way', { library: two() }, async (p) => {
-  await p.click('targets');
+  await p.click('target');
   await p.click('edit-2');
   assert.equal(await p.count('way'), 0);
   await p.click('try');
@@ -111,24 +144,24 @@ scene('a point has no other way', { library: two() }, async (p) => {
 });
 
 scene('each target can be tried', { library: two() }, async (p) => {
-  await p.click('targets');
+  await p.click('target');
   await p.click('edit-1');
   await p.click('try');
-  await p.says('line', es('try.sent') + ' ' + es('try.another'));
+  await p.says('line', sent);
   await p.click('another');
   await p.until((profile) => profile.targets[0].way === 'point');
   await p.says('line', es('try.sent') + ' ' + es('try.nothing'));
-  assert.equal(await p.page.inputValue('#way'), 'point');
+  assert.equal(await p.value('way'), 'point');
   // What happened to one target says nothing about the others.
-  await p.page.click('header button');
+  await p.click('back');
   await p.click('edit-2');
   assert.equal(await p.text('line'), es('advice.point'));
 });
 
 scene('choosing again in the editor keeps the way', {}, async (p) => {
-  await p.click('targets');
+  await p.to('targets');
   await p.click('edit-1');
-  await p.page.selectOption('#way', 'point');
+  await p.choose('way', 'point');
   await p.until((profile) => profile.targets[0].way === 'point');
   await p.asked();
   await p.rust((place) => window.fake.places.push({ ...place, program: 'msedge.exe' }), cookie());
@@ -137,67 +170,79 @@ scene('choosing again in the editor keeps the way', {}, async (p) => {
   const [[, asked]] = await p.asked();
   assert.deepEqual(asked, { id: COOKIE, button: 'left', way: 'point' });
   assert.equal((await p.profile()).targets[0].way, 'point');
-  assert.match(await p.text('place'), /Microsoft Edge/);
+  assert.match(await p.text('repick'), /Microsoft Edge/);
   assert.equal(await p.focused(), 'repick');
 });
 
-scene(
-  'deleting a target takes its steps along',
-  {
-    library: two((profile) => {
-      const step = { kind: 'click', button: null, intervalMs: null, repeat: 1 };
-      profile.sequence.steps = [
-        { ...step, targetId: COOKIE },
-        { kind: 'wait', ms: 500 },
-        { ...step, targetId: SECOND },
-      ];
-    }),
-  },
-  async (p) => {
-    await p.click('targets');
-    await p.page.click('button[title="Eliminar 1"]');
-    await p.page.click('dialog button:not([type=submit])');
-    assert.equal((await p.profile()).targets.length, 2);
-    await p.page.click('button[title="Eliminar 1"]');
-    await p.page.click('dialog button[type=submit]');
-    await p.until((profile) => profile.targets.length === 1);
-    const { targets, sequence } = await p.profile();
-    assert.equal(targets[0].id, SECOND);
-    assert.deepEqual(
-      sequence.steps.map((step) => step.targetId ?? step.ms),
-      [500, SECOND],
-    );
-    assert.notEqual(await p.page.evaluate(() => document.activeElement.localName), 'body');
-  },
-);
+const withSteps = () =>
+  two((profile) => {
+    const step = { kind: 'click', button: null, intervalMs: null, repeat: 1 };
+    profile.sequence.steps = [
+      { ...step, targetId: COOKIE },
+      { kind: 'wait', ms: 500 },
+      { ...step, targetId: SECOND },
+    ];
+  });
+scene('deleting a target takes its steps along', { library: withSteps() }, async (p) => {
+  await p.click('target');
+  await p.click('remove-1');
+  assert.equal(await p.focused(), 'cancel');
+  await p.click('cancel');
+  assert.equal((await p.profile()).targets.length, 2);
+  await p.click('remove-1');
+  // The question says it all.
+  assert.deepEqual(await p.dialog(), ['¿Eliminar el objetivo y sus pasos de clic?']);
+  await inspect(p.page, 'delete');
+  await picture(p.page, 'delete');
+  await p.click('ok');
+  await p.until((profile) => profile.targets.length === 1);
+  const { targets, sequence } = await p.profile();
+  assert.equal(targets[0].id, SECOND);
+  assert.deepEqual(
+    sequence.steps.map((step) => step.targetId ?? step.ms),
+    [500, SECOND],
+  );
+  assert.notEqual(await p.page.evaluate(() => document.activeElement.localName), 'body');
+});
+scene('a target can be deleted from its own screen', { library: withSteps() }, async (p) => {
+  await p.click('target');
+  await p.click('edit-2');
+  await p.click('remove');
+  await p.click('ok');
+  await p.until((profile) => profile.targets.length === 1);
+  assert.equal(await p.title(), 'Objetivos');
+  assert.equal((await p.profile()).targets[0].id, COOKIE);
+});
 
-scene(
-  'a new target is in view among many',
-  {
-    library: library((profile) => {
-      const [first] = profile.targets;
-      profile.targets = Array.from({ length: 60 }, (_, i) => ({
-        ...first,
-        id: String(i).padStart(24, '0'),
-      }));
-    }),
-  },
-  async (p) => {
-    await p.click('targets');
-    assert.equal(await p.page.locator('.list-row').count(), 50);
-    await p.rust((place) => window.fake.places.push(place), notepad());
-    await p.click('add-target');
-    await p.page.waitForSelector('#edit-61');
-    assert.match(await p.text('edit-61'), /notepad/);
-  },
-);
+const many = () =>
+  library((profile) => {
+    const [first] = profile.targets;
+    profile.targets = Array.from({ length: 60 }, (_, i) => ({
+      ...first,
+      id: String(i).padStart(24, '0'),
+    }));
+  });
+scene('a new target is in view among many', { library: many() }, async (p) => {
+  await p.click('target');
+  await p.rust((place) => window.fake.places.push(place), notepad());
+  await p.click('add-target');
+  await p.page.waitForSelector('#edit-61');
+  assert.match(await p.text('edit-61'), /notepad/);
+  const { y, height } = await p.box('edit-61');
+  const { y: end } = await p.page.locator('footer').boundingBox();
+  assert.ok(y >= 50 && y + height <= end + 1, `${y} ${height} ${end}`);
+});
 
 scene('nothing changes during a run', { library: two(), report: ['running'] }, async (p) => {
-  assert.equal(await p.enabled('targets'), false);
-  await p.click('statistics');
-  assert.equal(await p.title(), 'Estadísticas');
-  await p.page.click('header .danger');
+  assert.equal(await p.enabled('target'), false);
+  await p.to('targets');
+  assert.deepEqual([await p.enabled('edit-1'), await p.count('add-target')], [false, 0]);
+  assert.equal(await p.face(), 'run');
+  await inspect(p.page, 'targets in a run');
+  await picture(p.page, 'targets-running');
+  await p.click('stop');
   await p.page.waitForFunction(() => window.fake.report.phase === 'ended');
+  await p.page.waitForSelector('#add-target');
 });
 
 for (const language of ['en', 'es', 'ca'])
@@ -212,7 +257,10 @@ for (const language of ['en', 'es', 'ca'])
         }),
       },
       async (p) => {
-        await p.click('targets');
+        await picture(p.page, `several-${language}-${theme}`);
+        await inspect(p.page, 'several');
+        await p.click('target');
+        await p.page.hover('#edit-1');
         await picture(p.page, `targets-${language}-${theme}`);
         await inspect(p.page, 'targets');
         await p.click('edit-1');
@@ -220,8 +268,18 @@ for (const language of ['en', 'es', 'ca'])
         await p.page.waitForSelector('#another');
         await picture(p.page, `target-${language}-${theme}`);
         await inspect(p.page, 'target');
-        await p.page.click('header button');
+        await p.click('back');
         await p.click('edit-2');
         await inspect(p.page, 'point');
       },
     );
+
+function twins() {
+  return two((profile) => {
+    const [first] = profile.targets;
+    const twin = structuredClone(first);
+    Object.assign(twin, { id: 'c'.repeat(24), intervalMs: 200 });
+    twin.place.point = { x: 9, y: 8 };
+    profile.targets.push(twin);
+  });
+}

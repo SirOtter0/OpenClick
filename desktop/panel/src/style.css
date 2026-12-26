@@ -1,132 +1,812 @@
-/* What the window of this program has different from the popup of the extension. */
+/* One sentence and one button. What is underlined can be changed. While it clicks, the blue of
+   the button fills the window, and it turns amber when it needs the person. */
+@font-face {
+  font-family: 'Familjen Grotesk';
+  src: url('../../node_modules/@fontsource-variable/familjen-grotesk/files/familjen-grotesk-latin-wght-normal.woff2')
+    format('woff2');
+  font-weight: 400 700;
+}
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#ffffff, #0e1a3a);
+  --ink: light-dark(#101b3b, #eef2ff);
+  --soft: light-dark(#56617f, #a9b6d8);
+  /* Below what can be changed, and around what has the focus. */
+  --mark: light-dark(#174edf, #7ea2ff);
+  --big: light-dark(#174edf, #2c62f0);
+  --on-big: #ffffff;
+  /* For what the person has to know. */
+  --amber: #ffcf5c;
+  --on-amber: #2a1d00;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+[data-face='run'] {
+  --paper: #174edf;
+  --ink: #ffffff;
+  --soft: #d5e0ff;
+  --mark: #ffffff;
+  --big: #ffffff;
+  --on-big: #123fb8;
+}
+[data-face='wait'] {
+  --paper: #ffcf5c;
+  --ink: #2a1d00;
+  --soft: #4d3900;
+  --mark: #2a1d00;
+  --big: #2a1d00;
+  --on-big: #ffe3a0;
+  --amber: #2a1d00;
+  --on-amber: #ffe3a0;
+}
+
+* {
+  box-sizing: border-box;
+}
 html,
-body {
-  width: auto;
+body,
+#app {
   height: 100%;
 }
 body {
+  margin: 0;
   overflow: hidden;
+  background: var(--paper);
+  font:
+    500 14px/20px 'Familjen Grotesk',
+    'Segoe UI Variable',
+    'Segoe UI',
+    system-ui,
+    sans-serif;
   user-select: none;
+}
+p,
+h1,
+h2,
+dl,
+dd {
+  margin: 0;
+}
+button,
+input,
+select {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+button:enabled {
+  cursor: pointer;
 }
 input {
   user-select: text;
 }
-#app,
+svg {
+  flex: none;
+}
+[hidden] {
+  display: none !important;
+}
+:focus-visible {
+  outline: 3px solid var(--mark);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+h1:focus-visible,
+footer:focus-visible {
+  outline: none;
+}
+
 .shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
   height: 100%;
+  background: var(--paper);
+  color: var(--ink);
 }
-.shell {
-  max-height: none;
+.ghost {
+  position: absolute;
+  inset: 0;
 }
-.main,
-.scroll {
+header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 50px;
+  padding: 0 16px 0 24px;
+}
+header > :last-child:not(h1) {
+  margin-left: auto;
+}
+header:has(h1) {
+  padding: 0 24px 0 16px;
+}
+h1 {
+  margin-left: 4px;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 620;
+  letter-spacing: -0.01em;
+}
+.state {
+  font-weight: 640;
+}
+.tool {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--soft);
+}
+.tool:hover:enabled,
+[data-face]:not([data-face='rest']) .tool {
+  color: var(--ink);
+}
+header .tool svg {
+  width: 22px;
+  height: 22px;
+}
+.alert {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 0 16px 10px;
+  padding: 8px 2px 8px 14px;
+  border-radius: 14px;
+  background: var(--amber);
+  color: var(--on-amber);
+  font-weight: 560;
+}
+.alert > span {
   flex: 1;
-  max-height: none;
+  padding: 4px 0;
 }
-.configuration {
+.alert .tool {
+  width: 32px;
+  height: 28px;
+  color: inherit;
+}
+.alert :focus-visible {
+  outline-color: currentColor;
+}
+.alert span button,
+.lines button {
+  font-weight: 640;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.body {
   flex: 1;
+  min-height: 0;
+  padding: 0 24px 12px;
+  overflow: hidden auto;
+  scroll-padding-bottom: 20px;
+  /* What goes on below fades away. */
+  mask-image: linear-gradient(#000 calc(100% - 12px), transparent);
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ink) 40%, transparent) transparent;
 }
-.state.WAITING {
-  background: light-dark(#fff1d1, #41330f);
-  color: light-dark(#7d4c00, #ffd789);
+.body:focus-visible {
+  outline-offset: -3px;
 }
-.state.ENDED {
-  background: var(--wash);
-  color: var(--primary);
+
+/* The sentence. Every line takes 44 px, whatever it has. */
+.say {
+  font-size: 25px;
+  line-height: 32px;
+  font-weight: 540;
+  letter-spacing: -0.018em;
+}
+.say > p {
+  position: relative;
+  padding: 6px 0;
+}
+.small,
+dialog .say {
+  font-size: 18px;
+  line-height: 24px;
+  letter-spacing: -0.01em;
+}
+.small > p,
+dialog .say > p {
+  padding: 9px 0;
+}
+.words {
+  --under: 1px;
+  padding-bottom: var(--under);
+  border-bottom: 3px solid var(--mark);
+}
+.small .words,
+dialog .words {
+  --under: 0px;
+  border-width: 2px;
+}
+.words:empty {
+  border: 0;
+}
+.none .words {
+  border-style: dashed;
+  color: var(--soft);
+}
+.last {
+  white-space: nowrap;
+}
+.last svg {
+  margin-left: 7px;
+  color: var(--mark);
+  stroke-width: 3px;
+  vertical-align: middle;
+}
+.link,
+.keys {
+  max-width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.link {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  /* Room for the line below the words. */
+  margin-bottom: -4px;
+  padding-bottom: 4px;
+}
+.hole {
+  display: inline-block;
+  width: 236px;
+  height: 29px;
+  border-bottom: 3px dashed var(--mark);
+  vertical-align: -5px;
+  cursor: pointer;
+}
+.later {
+  color: var(--soft);
+}
+/* What cannot be changed now is only text, and it stays where it was. */
+.choice:has(select:disabled) .words,
+.words:has(input:disabled),
+button:disabled .words {
+  border: 0;
+}
+.choice:has(select:disabled) svg {
+  visibility: hidden;
+}
+
+/* The list of the browser lies over the words, and the number over the list. */
+.choice {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+}
+.choice select {
+  position: absolute;
+  inset: -6px 0;
+  width: 100%;
+  height: calc(100% + 12px);
+  opacity: 0;
+  background: light-dark(#ffffff, #16244a);
+  color: light-dark(#101b3b, #eef2ff);
+  font-size: 16px;
+}
+.choice select:enabled {
+  cursor: pointer;
+}
+.choice:has(select:focus-visible) {
+  outline: 3px solid var(--mark);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+header .choice {
+  max-width: 250px;
+  font-weight: 600;
+}
+header .choice .words {
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+header .choice .words:empty {
+  display: none;
+}
+
+.amount {
+  position: relative;
+  font-variant-numeric: tabular-nums;
+}
+.amount::after {
+  content: attr(data-text);
+  visibility: hidden;
+}
+.amount input {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: -5px;
+  width: calc(100% + 6px);
+  height: 100%;
+  padding: 0 0 var(--under) 5px;
+  appearance: textfield;
+  font-variant-numeric: inherit;
+}
+.amount input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.amount input:focus-visible {
+  outline-offset: 0;
+}
+.amount [aria-invalid='true'] {
+  border-radius: 6px;
+  background: var(--amber);
+  color: var(--on-amber);
+}
+
+/* A line that is a control and a line that only shows have the same place. */
+.rate {
+  z-index: 1;
+}
+.rate .words {
+  border: 0;
+}
+[type='range'],
+progress {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  margin: 0;
+}
+[type='range'] {
+  bottom: -13px;
+  height: 24px;
+  appearance: none;
+  background: none;
+  cursor: pointer;
+}
+[type='range']::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 2px;
+  --end: calc(9px + (100% - 18px) * var(--at));
+  background: linear-gradient(
+    to right,
+    var(--mark) var(--end),
+    color-mix(in srgb, var(--mark) 24%, transparent) var(--end)
+  );
+}
+[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -7.5px;
+  border-radius: 9px;
+  background: var(--mark);
+}
+[type='range']:disabled {
+  visibility: hidden;
+}
+progress {
+  bottom: 0;
+  height: 3px;
+  appearance: none;
+  border: 0;
+  background: none;
+}
+progress::-webkit-progress-bar {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--mark) 30%, transparent);
+}
+progress::-webkit-progress-value {
+  border-radius: 2px;
+  background: var(--mark);
+}
+
+/* The counter takes the room that is left, and gets smaller with it. */
+.main {
+  display: flex;
+  flex-direction: column;
+}
+.main > .say {
+  flex: none;
+}
+.meter {
+  flex: 0 1 116px;
+  min-height: 58px;
+  margin-top: 14px;
+  container-type: size;
+}
+.counter {
+  max-width: 100%;
+  text-align: left;
+  font-weight: 560;
+  color: var(--soft);
+}
+.counter b {
+  display: block;
+  margin-left: -0.05em;
+  color: var(--ink);
+  font-size: min(80px, calc((100cqh - 26px) / 0.9), calc(100cqw / var(--wide, 1)));
+  line-height: 0.9;
+  font-weight: 640;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+.counter span {
+  display: inline-block;
+  margin-top: 6px;
+}
+.counter svg {
+  margin-left: 4px;
+  stroke-width: 3px;
+  vertical-align: -1px;
+}
+.meter.over {
+  flex: none;
+  min-height: 0;
+  margin-top: 16px;
+  container-type: normal;
+}
+.over .counter b {
+  display: inline;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: 0;
+}
+
+footer {
+  flex: none;
+  padding: 8px 24px;
 }
 .lines {
+  color: var(--soft);
+}
+.lines p:not(:empty) {
+  margin-bottom: 12px;
+}
+.lines p + p {
+  margin-top: -8px;
+}
+.lines .strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.buttons {
   display: grid;
-  gap: 5px;
+  grid-template-rows: 54px;
+  grid-auto-rows: 40px;
 }
-.line {
+footer .buttons {
+  min-height: 94px;
+}
+.big {
+  border: 1px solid transparent;
+  border-radius: 27px;
+  background: var(--big);
+  color: var(--on-big);
+  font-size: 18px;
+  font-weight: 640;
+}
+.big:focus-visible {
+  border-radius: 27px;
+  outline-offset: 3px;
+}
+.big:hover:enabled {
+  background: color-mix(in srgb, var(--big) 88%, #000);
+}
+[data-face='run'] .big:hover {
+  background: #e3ebff;
+}
+.big:disabled {
+  background: color-mix(in srgb, var(--big) 16%, transparent);
+  color: var(--soft);
+}
+.big.danger {
+  --big: light-dark(#b3172c, #d42a41);
+}
+.quiet {
+  color: var(--soft);
+  font-weight: 600;
+}
+.quiet:hover:enabled,
+[data-face]:not([data-face='rest']) .quiet {
+  color: var(--ink);
+}
+.quiet:focus-visible {
+  outline-offset: -5px;
+  border-radius: 14px;
+}
+
+/* Lists */
+.row {
   display: flex;
-  gap: 7px;
-  font-size: 12.5px;
-  line-height: 1.4;
-  font-weight: 550;
+  align-items: center;
+  min-height: 60px;
+  margin: 0 -12px;
+  padding: 0 4px 0 12px;
+  border-radius: 14px;
+  content-visibility: auto;
+  contain-intrinsic-height: auto 60px;
 }
-.line svg {
-  margin-top: 1px;
+.row:is(:hover, :focus-within):has(button:enabled) {
+  background: color-mix(in srgb, var(--mark) 12%, transparent);
 }
-.line.good {
-  color: light-dark(#086a44, #85efc4);
+.at {
+  min-width: 14px;
+  color: var(--mark);
+  font-size: 18px;
+  font-weight: 640;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
-.line.info {
-  color: var(--primary);
-}
-.line.warn {
-  color: light-dark(#7d4c00, #ffd789);
-}
-.line button,
-.alert span button {
-  display: inline;
-  min-height: 0;
-  padding: 0;
-  border-radius: 4px;
-  color: var(--primary);
-  font-weight: 620;
+.open {
+  flex: 1;
+  min-width: 0;
+  margin-left: 14px;
+  padding: 8px 0;
   text-align: left;
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
-.try {
-  min-height: 45px;
+.open span,
+.door,
+.profile {
+  overflow-wrap: anywhere;
+}
+.name {
+  display: block;
+  font-size: 18px;
+  line-height: 23px;
+  font-weight: 560;
+  letter-spacing: -0.01em;
+}
+.detail {
+  display: block;
+  color: var(--soft);
+}
+.tools {
+  flex: none;
+  display: flex;
+}
+.tools .tool {
+  width: 28px;
+}
+.tools .tool:disabled {
+  visibility: hidden;
+}
+@media (hover: hover) {
+  .row:not(:hover, :focus-within) .tools {
+    opacity: 0;
+  }
+}
+.door {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  text-align: left;
+  font-size: 18px;
+  font-weight: 540;
+  letter-spacing: -0.01em;
+}
+.say + .door {
+  margin-top: 12px;
+}
+.door .detail {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  letter-spacing: 0;
+}
+.door svg {
+  color: var(--mark);
+  stroke-width: 3px;
+}
+.note {
+  margin-top: 14px;
+  color: var(--soft);
+}
+.told {
+  color: var(--soft);
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: 0;
+}
+
+.profiles .row {
+  display: block;
+  padding: 0;
+}
+.profile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 12px;
+  text-align: left;
+  font-size: 18px;
+  line-height: 23px;
+  font-weight: 560;
+  letter-spacing: -0.01em;
+}
+.profile:focus-visible {
+  outline-offset: -3px;
+  border-radius: 14px;
+}
+.profile svg {
+  color: var(--mark);
+  stroke-width: 2.6px;
+}
+.actions {
+  display: flex;
+  gap: 18px;
+  margin-top: -14px;
+  padding: 0 12px 10px;
+}
+.actions button {
+  min-height: 28px;
+  color: var(--mark);
+  font-weight: 600;
+}
+.actions button:disabled {
+  color: var(--soft);
+}
+
+dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  font-size: 18px;
+  line-height: 36px;
+  letter-spacing: -0.01em;
+}
+dt {
+  color: var(--soft);
+}
+dd {
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.stats .quiet {
+  height: 40px;
+  margin-top: 4px;
+  color: var(--ink);
+}
+section + section {
+  margin-top: 20px;
+}
+section:last-child {
+  padding-bottom: 24px;
+}
+section h2 {
+  margin-bottom: 2px;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 620;
+  letter-spacing: -0.01em;
+}
+section p {
+  color: var(--soft);
+}
+.trouble {
+  padding-top: 50px;
+}
+.trouble h1 {
+  margin: 0 0 12px;
+  font-size: 25px;
+  line-height: 32px;
+  font-weight: 540;
+  letter-spacing: -0.018em;
+}
+
+dialog {
+  width: calc(100% - 32px);
+  max-height: calc(100% - 32px);
+  padding: 26px 24px 8px;
+  border: 1px solid transparent;
+  border-radius: 26px;
+  background: light-dark(#ffffff, #16244a);
+  color: var(--ink);
+  font-size: 18px;
+  line-height: 24px;
+  letter-spacing: -0.01em;
+}
+dialog::backdrop {
+  background: rgb(10 18 44 / 55%);
+}
+dialog h2 {
+  margin-bottom: 8px;
+  font-size: 25px;
+  line-height: 32px;
+  font-weight: 560;
+  letter-spacing: -0.018em;
+}
+dialog p:not(.say p) {
+  color: var(--soft);
+}
+dialog .note {
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 20px;
+}
+dialog .buttons {
+  margin-top: 20px;
+  letter-spacing: 0;
+}
+dialog .quiet {
+  font-size: 14px;
+}
+.field {
+  display: block;
+  color: var(--soft);
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: 0;
+}
+.field input {
+  display: block;
+  width: calc(100% + 20px);
+  height: 40px;
+  margin: 4px -10px 0;
+  padding: 0 10px;
+  border-bottom: 3px solid var(--mark);
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 560;
+}
+.field input:focus-visible {
+  border-color: transparent;
   border-radius: 12px;
-  color: var(--primary);
-  font-weight: 630;
+  outline-offset: 0;
 }
-.recovery {
-  padding-top: 22px;
+.field + p {
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: 0;
 }
-.recovery button {
-  align-self: flex-start;
-}
-/* Only for screen readers. */
 .voice {
-  position: fixed;
+  position: absolute;
   width: 1px;
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
-}
-/* The steps take the room that is left, and only they scroll. */
-.configuration:has(.track) {
-  display: flex;
-  overflow: visible;
-}
-.track {
-  flex: 1;
-  min-height: 0;
-}
-.steps {
-  max-height: none;
-  min-height: 0;
-}
-.place {
-  display: flex;
-  gap: 8px;
-}
-.place .summary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  font-weight: 570;
-}
-.place .summary svg {
-  flex: none;
-}
-.profile .truncate {
-  flex: 1;
-}
-/* Three buttons fit in one line in every language. */
-#cancel,
-#next,
-#no-keys,
-#ok {
-  flex: 1 1 auto;
   white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  :root,
+  .shell[data-face] {
+    --ink: CanvasText;
+    --soft: CanvasText;
+    --mark: LinkText;
+  }
+  .big {
+    border-color: ButtonText;
+  }
+  .say :disabled {
+    color: CanvasText;
+  }
+  [type='range'],
+  progress {
+    forced-color-adjust: none;
+  }
 }

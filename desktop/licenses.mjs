@@ -100,10 +100,10 @@ function rust() {
 export function licenses() {
   const parts = [
     {
-      name: 'Geist, the letters of the panel',
+      name: 'Familjen Grotesk, the letters of the panel',
       license: 'OFL-1.1',
-      url: 'https://github.com/vercel/geist-font',
-      texts: [read('../public/licenses/Geist.txt')],
+      url: 'https://github.com/Familjen-Sthlm/Familjen-Grotesk',
+      texts: [read('node_modules/@fontsource-variable/familjen-grotesk/LICENSE')],
     },
     {
       name: 'The loader of Microsoft Edge WebView2',

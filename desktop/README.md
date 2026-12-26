@@ -7,7 +7,7 @@ An autoclicker that you leave in one program while you work in another. The [use
 | `engine/` | When to click, what to do when it cannot, what is remembered and what is said. Rust without a call to Windows.              |
 | `clicks/` | The only part that talks to other programs: choosing, finding again, looking and clicking. Rust.                            |
 | `app/`    | The program: panel, icon next to the clock, shortcuts, notices and installer. Rust with [Tauri](https://tauri.app).         |
-| `panel/`  | What the person sees. TypeScript, with the building blocks of the extension in `src/`.                                      |
+| `panel/`  | What the person sees. TypeScript, with the words and values of the extension from `src/`.                                   |
 | `shared/` | What several parts have to agree on: words, names of programs, test cases and the digests of the packages of the extension. |
 | `check/`  | A person made of code that uses the program on a real Windows desktop, in browsers, Electron, Windows Forms and WPF.        |
 
@@ -17,6 +17,7 @@ The [design](../docs/superpowers/specs/2026-12-25-desktop-app-design.md) says wh
 
 ```bash
 pnpm install --frozen-lockfile
+pnpm --dir desktop install --frozen-lockfile
 pnpm prepare:types
 node node_modules/vitest/vitest.mjs run --config desktop/panel/vite.config.ts
 node node_modules/vite/bin/vite.js build --config desktop/panel/vite.config.ts
@@ -35,7 +36,6 @@ It needs Node.js 24.22.3, pnpm 11.25.0, [Rust](https://rustup.rs) and the C++ bu
 cd desktop
 cargo build --locked --release --package openclick
 cargo build --locked --release --package clicks --examples
-pnpm install --frozen-lockfile
 node installer.mjs
 ```
 

@@ -1,9 +1,9 @@
-import { el, hint } from '../../../src/ui/dom';
+import { el } from '../../../src/ui/dom';
 import type { App } from './app';
 import { namesOf } from './keys';
+import type { Page } from './parts';
 
-export function help(app: App) {
-  const { library, locale, t } = app;
+export function help({ library, locale, t }: App): Page {
   const keys = namesOf(locale, library.keys.stop);
   const notes = [
     ['help.click', 'help.click.text'],
@@ -14,11 +14,9 @@ export function help(app: App) {
     ['help.online', 'help.online.text'],
     ['privacy', 'help.privacy.text'],
   ] as const;
-  return el(
-    'section',
-    'scroll stack padded',
-    ...notes.map(([title, text]) =>
-      el('div', 'stack tight', el('h2', '', t(title)), hint(t(text, { keys }))),
+  return {
+    body: notes.map(([title, text]) =>
+      el('section', '', el('h2', '', t(title)), el('p', '', t(text, { keys }))),
     ),
-  );
+  };
 }

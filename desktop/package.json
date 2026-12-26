@@ -3,6 +3,7 @@
   "private": true,
   "packageManager": "pnpm@11.25.0",
   "devDependencies": {
+    "@fontsource-variable/familjen-grotesk": "5.3.1",
     "@tauri-apps/cli": "2.13.1"
   }
 }

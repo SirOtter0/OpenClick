@@ -16,7 +16,14 @@ const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 export const pictures = join(root, 'artifacts/panel');
 mkdirSync(pictures, { recursive: true });
 export const words = json('shared/words.json');
-export const es = (key) => words[key][1];
+const fill = (text, values) => text.replace(/\{(\w+)\}/g, (whole, name) => values[name] ?? whole);
+/** What the panel says in Spanish. */
+export const es = (key, values = {}) => fill(words[key][1], values);
+/** The same without the state before the colon. */
+export const bare = (key) => {
+  const text = es(key).split(': ')[1];
+  return text[0].toUpperCase() + text.slice(1);
+};
 const { CHROMIUM_BIN: executablePath, CHECK_BROWSER: channel } = process.env;
 const browser = await chromium.launch({ executablePath, channel });
 
@@ -32,7 +39,7 @@ export const cookie = () => library().profiles[0].targets[0].place;
 export const COOKIE = '0000000000000000000000a1';
 
 export async function open(options = {}) {
-  const { width = 394, height = 640, media = {}, ...setup } = options;
+  const { width = 380, height = 528, media = {}, ...setup } = options;
   const context = await browser.newContext({
     viewport: { width, height },
     deviceScaleFactor: 2,
@@ -67,8 +74,40 @@ export async function open(options = {}) {
     page,
     faults,
     text,
-    state: () => page.locator('.state').textContent(),
-    click: (id) => page.click('#' + id),
+    /** The word at the top, which is only there during a run. */
+    state: () => page.evaluate(() => document.querySelector('.state')?.textContent ?? ''),
+    /** What the whole window tells with its color. */
+    face: () => page.evaluate(() => document.querySelector('.shell').dataset.face),
+    /** The sentence as a person reads it, with one entry for each line. */
+    sentence: (where = '.shell') =>
+      page.evaluate((where) => {
+        const read = (node) => {
+          if (node.nodeType === 3) return node.data;
+          if (node.matches('select, svg, progress, [type=range]')) return '';
+          return node.matches('input') ? node.value : [...node.childNodes].map(read).join('');
+        };
+        const lines = [...document.querySelectorAll(where + ' .say > *')];
+        return lines.map((line) => read(line).trim()).filter(Boolean);
+      }, where),
+    /** A person looks before the next click on a button that has just changed. */
+    click: async (id) => {
+      const button = page.locator('#' + id);
+      if (await button.evaluate((node) => node.closest('.buttons') !== null))
+        await page.waitForTimeout(450);
+      await button.click();
+    },
+    /** Through the settings, where everything is that is not needed every day. */
+    to: async (name) => {
+      await page.click('#settings');
+      await page.click('#' + name);
+    },
+    choose: async (id, value) => {
+      await page.focus('#' + id);
+      await page.selectOption('#' + id, value);
+    },
+    write: (id, value) => page.fill('#' + id, value),
+    value: (id) => page.inputValue('#' + id),
+    box: (id) => page.locator('#' + id).boundingBox(),
     enabled: (id) => page.locator('#' + id).isEnabled(),
     /** Waits until something in the panel has this text. */
     says: (id, text) =>
@@ -77,6 +116,9 @@ export async function open(options = {}) {
         [id, text],
       ),
     title: () => page.locator('h1').textContent(),
+    /** What a dialog says before its buttons, one entry for each line. */
+    dialog: () =>
+      page.locator('dialog[open] :is(h2, form > p, form > div:not(.buttons) p)').allTextContents(),
     /** The profile that is in use, as Rust has it. */
     profile: async () => {
       const { active, profiles } = await page.evaluate(() => window.fake.library);
@@ -122,12 +164,53 @@ export async function inspect(page, name, without = []) {
     await document.fonts.ready;
     const cut = [];
     for (const node of document.querySelectorAll(
-      'button,.caption,h1,h2,.metric,.state,.row,.grid,.target-block,.line,.stack,.entry,.alert,.detail,.hint,section,header,footer,.shell,dialog',
+      'button,input,h1,h2,p,dt,dd,.state,.say,.say > *,.row,.alert,.buttons,section,header,footer,.shell,dialog',
     ))
-      if (node.clientWidth && node.scrollWidth > node.clientWidth + 1)
+      // Only a screen reader gets the voice.
+      if (node.id !== 'voice' && node.clientWidth && node.scrollWidth > node.clientWidth + 1)
         cut.push([node.id || node.className || node.tagName, node.scrollWidth - node.clientWidth]);
+    // What can be changed is underlined, and nothing else. The speed has its slider there.
+    const marks = [];
+    for (const node of document.querySelectorAll('.say > :not(.rate) .words:not(:empty)')) {
+      const control =
+        node.closest('button') ??
+        node.querySelector('input') ??
+        node.closest('.choice').querySelector('select');
+      const end = node.closest('.link')?.getBoundingClientRect().bottom ?? Infinity;
+      const whole = [...node.getClientRects()].some(({ bottom }) => bottom <= end + 0.5);
+      const drawn = whole && parseFloat(getComputedStyle(node).borderBottomWidth) > 1;
+      if (drawn === control.disabled) marks.push([control.id, drawn]);
+    }
+    // A number has the room that it needs and no more.
+    const gaps = [];
+    for (const input of document.querySelectorAll('.say input[type=number]')) {
+      const text = input.parentElement.appendChild(document.createElement('span'));
+      const { padding, fontVariantNumeric } = getComputedStyle(input);
+      Object.assign(text.style, { position: 'absolute', whiteSpace: 'pre', fontVariantNumeric });
+      text.textContent = input.value;
+      const [, right = 0, , left = right] = padding.split(' ').map(parseFloat);
+      const [field, needed] = [input, text].map((node) => node.getBoundingClientRect());
+      const spare = field.width - left - right - needed.width;
+      // It stands on the same line as the words.
+      const drop = field.y + (field.height - parseFloat(getComputedStyle(input).paddingBottom)) / 2;
+      const askew = Math.abs(drop - needed.y - needed.height / 2) > 0.3;
+      text.remove();
+      if (spare < 0 || spare > 3 || askew) gaps.push([input.id, spare, drop]);
+    }
+    // All lines are equally high, whatever they have.
+    const rows = [];
+    for (const node of document.querySelectorAll('.say > p:not(.told)')) {
+      const { paddingTop, paddingBottom, lineHeight } = getComputedStyle(node);
+      const { height } = node.getBoundingClientRect();
+      const count =
+        (height - parseFloat(paddingTop) - parseFloat(paddingBottom)) / parseFloat(lineHeight);
+      if (Math.abs(count - Math.round(count)) > 0.02) rows.push([node.textContent, height]);
+    }
     return {
       cut,
+      marks,
+      gaps,
+      rows,
       wide: document.documentElement.scrollWidth - innerWidth,
       nameless: [...document.querySelectorAll('button, input, select')]
         .filter(
@@ -137,7 +220,8 @@ export async function inspect(page, name, without = []) {
         .map((node) => node.outerHTML),
     };
   });
-  assert.deepEqual(found, { cut: [], wide: 0, nameless: [] }, name);
+  const fine = { cut: [], marks: [], gaps: [], rows: [], wide: 0, nameless: [] };
+  assert.deepEqual(found, fine, name);
   const { violations } = await new AxeBuilder({ page })
     .withTags(WCAG)
     .disableRules(without)

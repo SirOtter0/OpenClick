@@ -3,15 +3,21 @@ import saved from '../../shared/library.json';
 import words from '../../shared/words.json';
 import {
   bare,
+  clock,
+  done,
+  faceOf,
+  intervalOf,
   lineOf,
+  markOf,
+  marks,
   nameOf,
   newProfile,
   newTarget,
   paced,
+  rateOf,
   stateOf,
   strictest,
   used,
-  view,
 } from '../src/model';
 import type { Library, Report } from '../src/model';
 
@@ -42,10 +48,47 @@ test('new targets and profiles look like the saved ones', () => {
   expect(profile.id).toMatch(/^[0-9a-f]{24}$/);
 });
 
-test('a double click never starts faster than the browser can tell it apart', () => {
-  expect(paced('double', 100)).toBe(700);
-  expect(paced('double', 900)).toBe(900);
+test('a double click starts slow enough for every program to tell it apart', () => {
+  expect(paced('double', 100)).toBe(1000);
+  expect(paced('double', 1200)).toBe(1200);
   expect(paced('left', 100)).toBe(100);
+});
+
+test('the speed is written in clicks a second or in seconds', () => {
+  expect(rateOf('cps', 100)).toBe(10);
+  expect(rateOf('ms', 100)).toBe(0.1);
+  expect(rateOf('cps', 142.85714285714286)).toBe(7);
+  expect(rateOf('ms', 142.85714285714286)).toBe(0.142857);
+  expect(intervalOf('cps', 40)).toBe(25);
+  expect(intervalOf('ms', 0.07)).toBe(70);
+  expect(intervalOf('ms', 86400)).toBe(86400000);
+  for (const wrong of [0, 101, Number.NaN]) expect(() => intervalOf('cps', wrong)).toThrow();
+  expect(() => intervalOf('ms', 0.009)).toThrow();
+});
+
+test('the line below the speed has marks that are easy to say', () => {
+  expect([marks[0], marks.at(-1)]).toEqual([1, 100]);
+  expect(marks).toEqual([...marks].sort((a, b) => a - b));
+  expect(marks.map(markOf)).toEqual(marks.map((_, at) => at));
+  // Any other speed is at the nearest one.
+  expect([markOf(0.2), markOf(9.4), markOf(13)]).toEqual([0, marks.indexOf(10), marks.indexOf(12)]);
+});
+
+test('time is written like on a clock', () => {
+  expect([0, 999, 9000, 128400, 3728000].map(clock)).toEqual([
+    ...['0:00', '0:00', '0:09', '2:08', '1:02:08'],
+  ]);
+  expect(clock(7 * 86400000)).toBe('168:00:00');
+});
+
+test('the only target counts with what it has of its own', () => {
+  const own = { ...cookie, button: 'right', intervalMs: 250 } as const;
+  const base = { button: 'left', intervalMs: 100 };
+  expect(done({ ...game, targets: [] })).toEqual(base);
+  expect(done({ ...game, targets: [cookie] })).toEqual(base);
+  expect(done({ ...game, targets: [own] })).toEqual({ button: 'right', intervalMs: 250 });
+  // With several of them each one has its own, and the profile speaks for the others.
+  expect(done({ ...game, targets: [own, far] })).toEqual(base);
 });
 
 test('only what a sequence clicks counts', () => {
@@ -55,13 +98,13 @@ test('only what a sequence clicks counts', () => {
 });
 
 test('the target has the name of its program and of what is pressed', () => {
-  expect(nameOf('es', cookie, 'press')).toBe('Google Chrome · Botón');
-  expect(nameOf('en', cookie, 'point')).toBe('Google Chrome · 212, 431');
-  expect(nameOf('es', far, 'point')).toBe('Juego de Ñandú · 10, 20');
+  expect(nameOf('es', cookie, 'press')).toBe('un botón de Google Chrome');
+  expect(nameOf('en', cookie, 'point')).toBe('a point in Google Chrome');
+  expect(nameOf('ca', far, 'point')).toBe('un punt de Juego de Ñandú');
   const odd = structuredClone(cookie);
   if (odd.place.control) odd.place.control.type = 50033;
   odd.place.program = 'GAME.EXE';
-  expect(nameOf('ca', odd, 'press')).toBe('GAME · Control');
+  expect(nameOf('ca', odd, 'press')).toBe('un control de GAME');
 });
 
 test('the strictest advice counts', () => {
@@ -76,13 +119,6 @@ test('the strictest advice counts', () => {
   expect(strictest(facts, [])).toBeNull();
 });
 
-test('a run looks the same as in the extension while it waits', () => {
-  const shown = view(report('waiting', 'sight'));
-  expect(shown).toMatchObject({ tool: 'none', recorded: 0, backgroundId: null });
-  expect(shown?.stats).toMatchObject({ state: 'RUNNING', awaiting: false, actions: 3 });
-  expect(view(null)).toBeNull();
-});
-
 test('the state has one word, and what the person ended is idle', () => {
   expect(stateOf(null)).toBe('IDLE');
   expect(stateOf(report('running'))).toBe('RUNNING');
@@ -92,48 +128,47 @@ test('the state has one word, and what the person ended is idle', () => {
   expect(stateOf(report('ended', 'limit'))).toBe('ENDED');
 });
 
+test('the window has another color while it clicks and while it needs the person', () => {
+  const faces = [
+    [null, 'rest'],
+    [report('running'), 'run'],
+    [report('waiting', 'edge'), 'wait'],
+    [report('paused', 'person'), 'rest'],
+    [report('paused', 'slept'), 'wait'],
+    [report('paused', 'resized'), 'wait'],
+    [report('ended', 'limit'), 'rest'],
+  ] as const;
+  for (const [run, face] of faces) expect(faceOf(run)).toBe(face);
+});
+
 test('the reason of the run comes first, then the answer of Try, then the advice', () => {
   const sent = { outcome: 'sent', another: true } as const;
   expect(lineOf(report('waiting', 'edge'), sent, 'free')).toEqual({
-    word: 'wait.edge',
-    tone: 'warn',
+    ...{ word: 'wait.edge', strong: true, bare: true, run: true },
   });
-  expect(lineOf(report('running'), sent, 'free')).toMatchObject({ word: 'try.sent' });
-  expect(lineOf(report('paused', 'person'), null, 'part')).toEqual({
-    word: 'advice.part',
-    tone: 'info',
+  expect(lineOf(report('paused', 'slept'), sent, 'free')).toEqual({
+    ...{ word: 'pause.slept', strong: true, bare: true, run: true },
   });
-  expect(lineOf(report('ended', 'person'), null, 'free')).toEqual({
-    word: 'advice.free',
-    tone: 'good',
-  });
-  expect(lineOf(report('ended', 'done'), null, 'free')).toEqual({ word: 'end.done', tone: 'good' });
+  // The click before a run has nothing to say any more.
+  expect(lineOf(report('running'), sent, 'free')).toEqual({ word: 'advice.free' });
+  expect(lineOf(report('paused', 'person'), sent, 'free')).toEqual({ word: 'advice.free' });
+  expect(lineOf(report('paused', 'person'), null, 'part')).toEqual({ word: 'advice.part' });
+  expect(lineOf(report('ended', 'person'), null, 'free')).toEqual({ word: 'advice.free' });
+  // Nothing else says that it is over, so the line keeps its state.
+  expect(lineOf(report('ended', 'done'), null, 'free')).toEqual({ word: 'end.done', run: true });
   expect(lineOf(report('ended', 'closed'), null, 'free')).toEqual({
-    word: 'end.closed',
-    tone: 'warn',
+    ...{ word: 'end.closed', strong: true, run: true },
   });
   expect(lineOf(null, null, null)).toBeNull();
 });
 
 test('Try asks whether anything happened, and gives up after the last way', () => {
-  expect(lineOf(null, { outcome: 'sent', another: true }, 'free')).toEqual({
-    word: 'try.sent',
-    tone: 'good',
-    ask: 'try.another',
-  });
-  expect(lineOf(null, { outcome: 'sent', another: false }, 'free')).toEqual({
-    word: 'try.sent',
-    tone: 'good',
-    ask: 'try.nothing',
-  });
-  expect(lineOf(null, { outcome: 'none', another: false }, 'free')).toEqual({
-    word: 'try.none',
-    tone: 'warn',
-  });
-  expect(lineOf(null, { outcome: 'skipped', another: true }, 'free')).toEqual({
-    word: 'try.skipped',
-    tone: 'warn',
-  });
+  const line = (outcome: 'sent' | 'none' | 'skipped', another = false) =>
+    lineOf(null, { outcome, another }, 'free');
+  expect(line('sent', true)).toEqual({ word: 'try.sent', ask: 'try.another' });
+  expect(line('sent')).toEqual({ word: 'try.sent', ask: 'try.nothing' });
+  expect(line('none')).toEqual({ word: 'try.none', strong: true });
+  expect(line('skipped', true)).toEqual({ word: 'try.skipped', strong: true });
 });
 
 test('Try does not wait, so it leaves out that word', () => {
@@ -144,11 +179,10 @@ test('Try does not wait, so it leaves out that word', () => {
     ['failed', 'end.failed'],
   ] as const)
     expect(lineOf(null, { outcome, another: true }, 'free')).toEqual({
-      word,
-      tone: 'warn',
-      bare: true,
+      ...{ word, strong: true, bare: true },
     });
   expect(bare('En espera: el programa no responde.')).toBe('El programa no responde.');
   for (const [key, texts] of Object.entries(words))
-    if (/^(wait|end)\./.test(key)) for (const text of texts) expect(text).toMatch(/^[^:]+: \S/);
+    if (/^(wait|pause|end)\./.test(key))
+      for (const text of texts) expect(text).toMatch(/^[^:]+: \S/);
 });

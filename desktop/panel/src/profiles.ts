@@ -1,32 +1,43 @@
 import { LIMITS, uid } from '../../../src/core/model';
-import { btn, el, formField, grid, icon, identify, textInput } from '../../../src/ui/dom';
+import { btn, el, icon, identify, textInput } from '../../../src/ui/dom';
 import type { App } from './app';
 import { copyOf, newProfile } from './model';
 import type { Profile } from './model';
+import { big } from './parts';
+import type { Page } from './parts';
 
 /** The first profile has a name in every language until the person gives it another. */
 export const nameOfProfile = ({ t }: App, { name }: Profile) =>
   name === 'Default' ? t('defaultName') : name;
 
-export function profiles(app: App) {
-  const { library, profile: p, t } = app;
-  const list = el('div', 'profile-list');
-  for (const item of library.profiles) {
+export function profiles(app: App): Page {
+  const { library, profile: p, t, busy } = app;
+  const full = library.profiles.length >= LIMITS.profiles;
+  const rows = library.profiles.map((item) => {
     const active = item === p;
-    const name = nameOfProfile(app, item);
     const choose = btn(
-      '',
+      nameOfProfile(app, item),
       () => {
         if (!active) use(app, () => item);
       },
-      'profile' + (active ? ' selected' : ''),
-      'profiles',
+      'profile',
     );
-    choose.append(el('span', 'truncate', name), active ? icon('check') : el('span', 'spacer'));
     choose.setAttribute('aria-pressed', String(active));
-    choose.title = t('activate') + ' · ' + name;
-    list.append(choose);
-  }
+    if (active) choose.append(icon('check', 20));
+    return el('div', 'row', choose, active && !busy && actions(app, full));
+  });
+  const add = big('new-profile', t('create'), () => editName(app, 'create'));
+  add.disabled = full;
+  return { body: rows, buttons: [add] };
+}
+
+/** What can be done with the profile that is in use. */
+function actions(app: App, full: boolean) {
+  const { library, profile: p, t } = app;
+  const act = (id: 'rename' | 'duplicate' | 'remove', run: () => void) =>
+    identify(id, btn(t(id), run));
+  const copy = act('duplicate', () => editName(app, 'duplicate'));
+  copy.disabled = full;
   const remove = () =>
     app.confirm(t('removeProfile'), () =>
       use(app, () => {
@@ -34,32 +45,21 @@ export function profiles(app: App) {
         return library.profiles[0] ?? p;
       }),
     );
-  const tool = (id: string, name: 'rename' | 'duplicate', symbol: 'edit' | 'copy') =>
-    identify(
-      id,
-      btn(t(name), () => editName(app, name), 'outline compact', symbol),
-    );
-  const add = identify(
-    'new-profile',
-    btn(t('create'), () => editName(app, 'create'), 'primary', 'plus'),
-  );
-  const copy = tool('duplicate', 'duplicate', 'copy');
-  add.disabled = copy.disabled = library.profiles.length >= LIMITS.profiles;
-  const trash = identify('remove', btn(t('remove'), remove, 'outline danger compact', 'trash'));
-  trash.disabled = library.profiles.length <= 1;
   return el(
-    'section',
-    'scroll padded',
-    app.fields('stack tight', add, list, grid(tool('rename', 'rename', 'edit'), copy), grid(trash)),
+    'div',
+    'actions',
+    act('rename', () => editName(app, 'rename')),
+    copy,
+    library.profiles.length > 1 && act('remove', remove),
   );
 }
 
 /** The counter belongs to the profile that was in use. */
-function use(app: App, change: () => Profile) {
+export function use(app: App, change: () => Profile) {
   app.edit(() => {
     app.library.active = change().id;
   });
-  if (app.status) app.act({ op: 'reset' });
+  if (app.report) app.act('reset');
 }
 
 function editName(app: App, kind: 'create' | 'rename' | 'duplicate') {
@@ -75,7 +75,7 @@ function editName(app: App, kind: 'create' | 'rename' | 'duplicate') {
   });
   app.modal({
     title: t(kind),
-    body: formField(t('name'), input),
+    body: el('label', 'field', t('name'), input),
     submit() {
       const name = input.value.trim();
       if (kind === 'rename') {

@@ -1,110 +1,146 @@
-import { LIMITS, requireThat } from '../../../src/core/model';
-import { btn, el, formField, hint, icon, identify, rounded, select } from '../../../src/ui/dom';
-import { paged, rateFields, row } from '../../../src/ui/tracks';
+// The places that are clicked one after another, and the screen of one of them.
+import { buttons, LIMITS } from '../../../src/core/model';
+import type { Button } from '../../../src/core/model';
+import { el } from '../../../src/ui/dom';
 import type { App } from './app';
-import { nameOf, paced } from './model';
+import { rateField } from './clicks';
+import { paced } from './model';
 import type { Target, Way } from './model';
+import { big, choice, line, link, quiet, row } from './parts';
+import type { Page, Wire } from './parts';
+import { sentence } from './words';
 
 /** The targets of the profile, in the order of the clicks. */
-export function targetList(app: App) {
+export function targetList(app: App): Page {
   const { t, profile: p } = app;
   const { targets } = p;
-  const list = paged(app, targets, (i) => {
-    const target = targets[i];
-    requireThat(target);
-    const { button, intervalMs } = target;
-    const remove = () =>
-      app.confirm(t('deleteTarget'), () =>
-        app.edit(() => {
-          targets.splice(i, 1);
-          p.sequence.steps = p.sequence.steps.filter(
-            (step) => step.kind !== 'click' || step.targetId !== target.id,
-          );
-        }),
-      );
+  const tools = { up: t('up'), down: t('down'), remove: t('remove') };
+  const names = targets.map((target) => app.nameOf(target));
+  const rows = targets.map((target, i) => {
+    const { button, intervalMs, place } = target;
+    const name = names[i] ?? '';
+    const x = String(Math.round(place.point.x));
+    const y = String(Math.round(place.point.y));
+    // Only what is different from the profile, or from another one with the same name.
+    const detail = [
+      button && button !== p.button && t(`verb.${button}`),
+      intervalMs !== null && app.rate(intervalMs).full,
+      names.indexOf(name) !== names.lastIndexOf(name) && t('target.spot', { x, y }),
+    ];
     return row(
-      app,
-      targets,
       i,
-      nameOf(app.locale, target, app.methodOf(target)),
-      t(button ?? p.button) + ' · ' + rounded(intervalMs ?? p.intervalMs) + ' ms',
-      'aim',
+      targets.length,
+      sentence(name),
+      detail.filter(Boolean).join(', '),
+      tools,
       () => app.open(target),
-      remove,
+      (to) => app.move(targets, i, to),
+      () => app.confirm(t('deleteTarget'), () => app.edit(() => remove(app, target))),
     );
   });
-  const add = identify(
-    'add-target',
-    btn(t('addTarget'), () => app.pick(), 'primary', 'plus'),
-  );
+  const add = big('add-target', t('targets.add'), () => app.pick());
   add.disabled = targets.length >= LIMITS.targets;
-  const all = targets.length ? list : el('p', 'empty', t('emptyTargets'));
-  return el('section', 'scroll padded', app.fields('stack', add, hint(t('targetHelp')), all));
+  return { body: rows, buttons: [add] };
+}
+
+/** Its steps have nothing to click any more. */
+function remove({ profile: p }: App, target: Target) {
+  const { id } = target;
+  p.targets = p.targets.filter((item) => item.id !== id);
+  const { steps } = p.sequence;
+  p.sequence.steps = steps.filter((step) => step.kind !== 'click' || step.targetId !== id);
 }
 
 /** What one target does. Each change counts at once, so that Try shows it. */
-export function targetEditor(app: App, target: Target, lines: HTMLElement) {
+export function targetPage(app: App, target: Target): Page {
   const { t, profile: p } = app;
-  const name = nameOf(app.locale, target, app.methodOf(target));
-  const place = identify('place', el('div', 'summary', icon('aim'), el('span', 'truncate', name)));
-  place.title = name;
-  const repick = btn(t('repick'), () => app.pick(target, target.way), 'outline compact', 'aim');
-  const attempt = btn(t('try'), () => app.attempt(target.id), 'outline try', 'click');
   // Only the left button can press a control.
   const other = target.place.control && (target.button ?? p.button) === 'left';
-  const content = app.fields(
-    'stack',
-    el('div', 'place', place, identify('repick', repick)),
-    other && wayField(app, target),
-    rate(app, target),
-    lines,
-    identify('try', attempt),
-  );
-  return el('section', 'scroll padded', content);
+  const again = () => app.pick(target, target.way);
+  const change = (values: Partial<Own>) => app.edit(() => Object.assign(target, values));
+  const lines = [
+    line(verbOf(app, target, p.button, p.intervalMs, change)),
+    line(link('repick', t('at'), app.nameOf(target), again)),
+    line(timing(app, target, p.intervalMs, change, app.number)),
+    other && line(way(app, target)),
+  ];
+  return {
+    body: [el('div', 'say', ...lines)],
+    buttons: [
+      big('try', t('try'), () => app.attempt(target.id)),
+      quiet('remove', t('remove'), () =>
+        app.confirm(t('deleteTarget'), () => app.edit(() => remove(app, target))),
+      ),
+    ],
+  };
 }
 
-function wayField(app: App, target: Target) {
+function way(app: App, target: Target) {
   const { t } = app;
-  const ways = ['auto', 'press', 'point'] as const;
-  const way = select<Way>(
-    'way',
-    t('way'),
-    target.way,
-    ways.map((way) => [way, t(`way.${way}`)]),
-    (way) =>
+  return choice<Way>({
+    id: 'way',
+    title: t('way'),
+    value: target.way,
+    options: ['auto', 'press', 'point'],
+    say: (way) => t(`way.${way}`),
+    run: (way) =>
       app.edit(() => {
         target.way = way;
       }),
-  );
-  return formField(t('way'), way);
+  });
 }
 
-function rate(app: App, target: Target) {
-  const { button, intervalMs } = target;
-  const item = { button, intervalMs };
-  const { body, save } = rateFields(app, item);
-  const ms = body.querySelector<HTMLInputElement>('#edit-ms');
-  requireThat(ms);
-  app.number(ms, (value) => {
-    target.intervalMs = value;
-  });
-  body.addEventListener('change', (event) => {
-    // The number has its own way to be saved, without a redraw.
-    if (event.target === ms) return;
-    save();
-    if (!ms.disabled && !ms.validity.valid) item.intervalMs = target.intervalMs;
-    if (item.button !== button) item.intervalMs = slowed(item, app.profile.intervalMs);
-    app.edit(() => Object.assign(target, item));
-  });
-  return body;
+/** What a target or a step has of its own. Without it, it does what the others do. */
+export interface Own {
+  button: Button | null;
+  intervalMs: number | null;
 }
 
-/** A double click needs more time than a click, so it may need a speed of its own. */
-export function slowed(
-  { button, intervalMs }: Pick<Target, 'button' | 'intervalMs'>,
-  inherited: number,
-): number | null {
-  const now = intervalMs ?? inherited;
-  const least = paced(button ?? 'left', now);
-  return least === now ? intervalMs : least;
+export function verbOf(
+  { t }: App,
+  { button, intervalMs }: Own,
+  usual: Button,
+  usualMs: number,
+  change: (values: Own) => void,
+) {
+  return choice<Button>({
+    id: 'edit-button',
+    title: t('button'),
+    value: button ?? usual,
+    options: buttons,
+    say: (name) => t(`verb.${name}`),
+    run: (name) => {
+      // A double click needs more time than a click, so it may need a speed of its own.
+      const now = intervalMs ?? usualMs;
+      const least = paced(name, now);
+      const own = least === now ? intervalMs : least;
+      change({ button: name === usual ? null : name, intervalMs: own });
+    },
+  });
+}
+
+export function timing(
+  app: App,
+  item: Own,
+  usualMs: number,
+  change: (values: Pick<Own, 'intervalMs'>) => void,
+  wire: Wire,
+) {
+  const { t, profile: p } = app;
+  const { intervalMs } = item;
+  const accept = (ms: number) => {
+    item.intervalMs = ms;
+  };
+  return choice({
+    id: 'timing',
+    title: t('speed'),
+    value: intervalMs === null ? 'standard' : 'custom',
+    options: ['standard', 'custom'],
+    say: (kind) => (kind === 'custom' ? app.rate(item.intervalMs ?? usualMs) : t('rate.profile')),
+    run: (kind) => change({ intervalMs: kind === 'custom' ? usualMs : null }),
+    field:
+      intervalMs === null
+        ? undefined
+        : rateField(app, 'edit-speed', p.unit, intervalMs, accept, wire),
+  });
 }

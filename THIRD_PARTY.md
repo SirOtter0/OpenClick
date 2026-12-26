@@ -14,12 +14,13 @@ The browser loads the packaged JavaScript, CSS, font, translations and PNGs. The
 
 The installer of the Windows program puts `LICENSES.txt` next to it. It holds the license of OpenClick and the notices of everything that the program contains. [licenses.mjs](desktop/licenses.mjs) writes it from the packages that are really linked, and stops the build if one of them has no known text.
 
-| Material                                                         | Origin                                                        | License                                                                     |
-| ---------------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| [Tauri](https://github.com/tauri-apps/tauri) and 180 more crates | crates.io, exact versions in [Cargo.lock](desktop/Cargo.lock) | MIT, Apache-2.0 and others that allow the same. All texts in `LICENSES.txt` |
-| Rust standard library                                            | [Rust](https://www.rust-lang.org) 1.101.0                     | MIT or Apache-2.0, with its own notices                                     |
-| Loader of WebView2                                               | Microsoft, in the crate `webview2-com-sys`                    | BSD-3-Clause                                                                |
-| Geist, words and artwork                                         | As in the extension                                           | SIL Open Font License 1.1 and MIT                                           |
+| Material                                                         | Origin                                                                                                                 | License                                                                     |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| [Tauri](https://github.com/tauri-apps/tauri) and 180 more crates | crates.io, exact versions in [Cargo.lock](desktop/Cargo.lock)                                                          | MIT, Apache-2.0 and others that allow the same. All texts in `LICENSES.txt` |
+| Rust standard library                                            | [Rust](https://www.rust-lang.org) 1.101.0                                                                              | MIT or Apache-2.0, with its own notices                                     |
+| Loader of WebView2                                               | Microsoft, in the crate `webview2-com-sys`                                                                             | BSD-3-Clause                                                                |
+| Familjen Grotesk variable Latin normal, locally packaged WOFF2   | [Familjen Grotesk](https://github.com/Familjen-Sthlm/Familjen-Grotesk) via @fontsource-variable/familjen-grotesk 5.3.1 | SIL Open Font License 1.1, The Familjen Grotesk Project Authors             |
+| Words and artwork                                                | As in the extension                                                                                                    | MIT                                                                         |
 
 WebView2 itself is part of Windows and does not come with OpenClick. If it is missing, the installer gets it from Microsoft under the terms of Microsoft. The installer is made with NSIS.
 

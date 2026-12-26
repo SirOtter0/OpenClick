@@ -16,10 +16,10 @@ use tauri::{
 };
 
 const NAME: &str = "panel";
-/// Pixels at 100 %. The width is that of the extension. With this height nothing on the main
-/// screen has to scroll, and a screen of 1080 lines at 150 % still has room for it.
-const WIDTH: f64 = 394.0;
-const HEIGHT: f64 = 640.0;
+/// Pixels at 100 %. With this height nothing on the main screen has to scroll, and a screen of
+/// 1080 lines at 175 % still has room for it.
+const WIDTH: f64 = 380.0;
+const HEIGHT: f64 = 528.0;
 const HEIGHTS: (f64, f64) = (360.0, 2000.0);
 /// After this time it is shown, even if the page has not loaded.
 const LOADED: Duration = Duration::from_secs(3);

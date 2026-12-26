@@ -1,4 +1,3 @@
-import '../../../entrypoints/popup/style.css';
 import './style.css';
 import { App } from './app';
 import { rust } from './bridge';

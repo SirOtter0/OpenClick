@@ -2,7 +2,6 @@
 import assert from 'node:assert/strict';
 import { cookie, es, inspect, library, picture, scene } from '../stage.mjs';
 
-const fill = (key, values) => es(key).replace(/\{(\w+)\}/g, (_, name) => values[name]);
 const chrome = { program: 'Google Chrome' };
 const question = (more) => ({ kind: 'ask', ...chrome, targets: 1, at: 1, of: 1, ...more });
 const prepare = (p, ...answers) =>
@@ -17,16 +16,31 @@ scene('a target from before is confirmed once', {}, async (p) => {
   await opened(p);
   const text = await dialog(p).textContent();
   assert.match(text, /^¿Es este tu objetivo\?OpenClick lo ha marcado en Google Chrome\./);
-  assert.deepEqual([await p.count('next'), await p.state()], [0, 'Inactivo']);
+  assert.deepEqual([await p.count('next'), await p.face()], [0, 'rest']);
   // Nothing happens by accident with a key that is still held.
   assert.equal(await p.focused(), 'cancel');
   await p.click('ok');
   await closed(p);
   assert.equal(await p.state(), 'En marcha');
+  assert.equal(await p.focused(), 'stop');
   assert.deepEqual(await p.asked(), [
     ['act', { intent: 'start' }],
     ['answer', { said: 'yes' }],
   ]);
+});
+
+scene('a double click on Start does not say yes', {}, async (p) => {
+  await prepare(p, question());
+  await p.click('primary');
+  await opened(p);
+  // The dialog has just come below the pointer.
+  const { x, y, width, height } = await p.box('ok');
+  await p.page.mouse.click(x + width / 2, y + height / 2);
+  await p.page.waitForTimeout(500);
+  assert.equal(await dialog(p).count(), 1);
+  await p.page.mouse.click(x + width / 2, y + height / 2);
+  await closed(p);
+  assert.equal(await p.state(), 'En marcha');
 });
 
 scene('a held Escape ends the question and not the run', {}, async (p) => {
@@ -63,7 +77,7 @@ scene('several targets in one window are one question', {}, async (p) => {
   await p.click('primary');
   await opened(p);
   const text = await dialog(p).textContent();
-  assert.ok(text.startsWith(es('ask.many') + fill('ask.many.help', chrome)), text);
+  assert.ok(text.startsWith(es('ask.many') + es('ask.many.help', chrome)), text);
 });
 
 for (const way of ['the button', 'Escape'])
@@ -76,7 +90,7 @@ for (const way of ['the button', 'Escape'])
     else await p.click('cancel');
     await closed(p);
     assert.deepEqual(await p.asked(), [['answer', { said: 'cancel' }]]);
-    assert.equal(await p.state(), 'Inactivo');
+    assert.equal(await p.state(), '');
     assert.equal(await p.focused(), 'primary');
   });
 
@@ -84,8 +98,8 @@ scene('no window has the target', {}, async (p) => {
   await prepare(p, { kind: 'lost', ...chrome });
   await p.click('primary');
   await p.page.waitForSelector('.alert:not([hidden])');
-  assert.equal(await p.page.locator('.alert').textContent(), fill('lost', chrome));
-  assert.equal(await p.state(), 'Inactivo');
+  assert.equal(await p.page.locator('.alert').textContent(), es('lost', chrome));
+  assert.equal(await p.state(), '');
   await inspect(p.page, 'lost');
   // It is over with the next thing that the person does.
   await p.click('primary');
@@ -100,7 +114,7 @@ scene('trying asks too, and then clicks', {}, async (p) => {
   await closed(p);
   await p.page.waitForSelector('#another');
   assert.equal(await p.text('line'), es('try.sent') + ' ' + es('try.another'));
-  assert.equal(await p.state(), 'Inactivo');
+  assert.equal(await p.state(), '');
 });
 
 scene('somebody stops while the panel asks', {}, async (p) => {
@@ -162,7 +176,7 @@ scene('the new place of a target is not lost with the next change', {}, async (p
   await p.click('ok');
   await closed(p);
   await p.click('stop');
-  await p.page.selectOption('#button', 'right');
+  await p.choose('button', 'right');
   await p.until((profile) => profile.button === 'right');
   assert.deepEqual((await p.profile()).targets[0].place.point, { x: 77, y: 88 });
 });

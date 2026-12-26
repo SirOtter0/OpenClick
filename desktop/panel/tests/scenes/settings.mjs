@@ -2,7 +2,6 @@
 import assert from 'node:assert/strict';
 import { es, inspect, library, picture, scene } from '../stage.mjs';
 
-const fill = (key, values) => es(key).replace(/\{(\w+)\}/g, (_, name) => values[name]);
 const OLD = 'Ctrl + Mayús + F8';
 const said = (p) => p.page.locator('dialog [role=status]').textContent();
 const until = (p, change) => p.page.waitForFunction(change);
@@ -18,9 +17,16 @@ const closed = (p) => until(p, () => !document.querySelector('dialog[open]'));
 scene('the language and the colors change at once', {}, async (p) => {
   await p.click('settings');
   assert.equal(await p.title(), 'Ajustes');
-  await p.page.selectOption('#language', 'ca');
+  assert.deepEqual(await p.sentence(), [
+    'Detener con Ctrl + Mayús + F8',
+    'Iniciar y pausar con Ctrl + Alt + F7',
+    'Esperar 0 segundos antes de empezar',
+    'Textos en español',
+    'Colores oscuros',
+  ]);
+  await p.choose('language', 'ca');
   assert.equal(await p.title(), 'Ajustos');
-  await p.page.selectOption('#theme', 'light');
+  await p.choose('theme', 'light');
   await until(p, () => window.fake.library.theme === 'light');
   assert.equal((await p.saved()).language, 'ca');
   assert.deepEqual(
@@ -31,20 +37,28 @@ scene('the language and the colors change at once', {}, async (p) => {
 
 scene('the wait before the first click', {}, async (p) => {
   await p.click('settings');
-  await p.page.fill('#delay', '2500');
+  await p.write('delay', '2.5');
   await p.until((profile) => profile.delayMs === 2500);
-  await p.page.click('header button');
-  assert.equal(await p.page.inputValue('#delay-main'), '2500');
+  await p.write('delay', '1');
+  await p.until((profile) => profile.delayMs === 1000);
+  assert.equal((await p.sentence())[2], 'Esperar 1 segundo antes de empezar');
+  // A number of one digit is hard to hit, so its words lead to it as well.
+  await p.click('keys-stop');
+  await p.click('cancel');
+  await p.page.click('text=antes de empezar');
+  assert.equal(await p.focused(), 'delay');
+  await p.click('back');
+  assert.equal(await p.focused(), 'settings');
 });
 
 scene('Stop gets other keys', {}, async (p) => {
   await keysOf(p, 'stop');
   assert.equal(await p.focused(), 'new-keys');
-  assert.equal(await p.page.inputValue('#new-keys'), '');
+  assert.equal(await p.value('new-keys'), '');
   assert.deepEqual([await p.enabled('ok'), await p.count('no-keys')], [false, 0]);
   await p.page.keyboard.press('Control+Shift+F9');
-  assert.equal(await p.page.inputValue('#new-keys'), 'Ctrl + Mayús + F9');
-  assert.equal(await said(p), fill('keys.good', { keys: 'Ctrl + Mayús + F9' }));
+  assert.equal(await p.value('new-keys'), 'Ctrl + Mayús + F9');
+  assert.equal(await said(p), es('keys.good', { keys: 'Ctrl + Mayús + F9' }));
   await p.page.keyboard.press('Enter');
   await closed(p);
   await until(p, () => window.fake.library.keys.stop === 'Control+Shift+F9');
@@ -57,7 +71,7 @@ scene('Stop gets other keys', {}, async (p) => {
   await p.page.waitForFunction(() => /F9/.test(document.getElementById('keys-stop')?.textContent));
   assert.equal(await p.focused(), 'keys-stop');
   // The next change of something else does not bring the old ones back.
-  await p.page.selectOption('#theme', 'light');
+  await p.choose('theme', 'light');
   await until(p, () => window.fake.library.theme === 'light');
   assert.equal((await p.saved()).keys.stop, 'Control+Shift+F9');
 });
@@ -70,18 +84,17 @@ scene('keys that cannot be a shortcut', {}, async (p) => {
   // Those are for Stop.
   await p.page.keyboard.press('Control+Shift+F8');
   assert.equal(await said(p), es('keys.same'));
-  assert.deepEqual([await p.page.inputValue('#new-keys'), await p.enabled('ok')], ['', false]);
+  assert.deepEqual([await p.value('new-keys'), await p.enabled('ok')], ['', false]);
   await p.page.keyboard.press('Alt+KeyQ');
-  assert.deepEqual(
-    [await p.page.inputValue('#new-keys'), await p.enabled('ok')],
-    ['Alt + Q', true],
-  );
+  assert.deepEqual([await p.value('new-keys'), await p.enabled('ok')], ['Alt + Q', true]);
   // A wrong one after a good one takes it back.
   await p.page.keyboard.press('KeyQ');
-  assert.deepEqual([await p.page.inputValue('#new-keys'), await p.enabled('ok')], ['', false]);
+  assert.deepEqual([await p.value('new-keys'), await p.enabled('ok')], ['', false]);
   await inspect(p.page, 'keys');
   await p.page.keyboard.press('Escape');
   await closed(p);
+  // The dialog tells a moment later that it was closed.
+  await until(p, () => window.fake.asked.some(([what, how]) => what === 'listen' && !how.on));
   assert.deepEqual(await p.asked(), [
     ['listen', { on: true }],
     ['listen', { on: false }],
@@ -113,7 +126,7 @@ scene('start and pause can have keys, and lose them again', {}, async (p) => {
   await p.click('no-keys');
   await closed(p);
   await until(p, () => window.fake.library.keys.toggle === null);
-  await until(p, () => /Sin asignar/.test(document.getElementById('keys-toggle')?.textContent));
+  await p.says('keys-toggle', 'un atajo');
 });
 
 scene('another program has the new keys', {}, async (p) => {
@@ -128,13 +141,15 @@ scene('another program has the new keys', {}, async (p) => {
 });
 
 scene('another program has the keys of Stop from the start', { taken: ['stop'] }, async (p) => {
-  const text = fill('taken', { keys: OLD });
+  const text = es('taken', { keys: OLD });
   assert.equal(await alert(p), `${text} Ajustes`);
   await inspect(p.page, 'taken');
   await picture(p.page, 'taken');
   await p.click('to-settings');
   assert.equal(await p.title(), 'Ajustes');
   assert.equal(await p.page.locator('.alert:not([hidden])').count(), 0);
+  await inspect(p.page, 'taken, in the settings');
+  await picture(p.page, 'taken-settings');
   assert.equal(await p.text('taken-stop'), text);
   await p.click('keys-stop');
   await p.page.keyboard.press('Control+Shift+F9');
@@ -148,21 +163,25 @@ scene('a run keeps its keys', { report: ['running'] }, async (p) => {
     [await p.enabled('keys-stop'), await p.enabled('delay'), await p.enabled('language')],
     [false, false, true],
   );
-  await inspect(p.page, 'settings in a run', ['color-contrast']);
+  await inspect(p.page, 'settings in a run');
+  await picture(p.page, 'settings-running');
+  // Stop is here too.
+  await p.click('stop');
+  await p.page.waitForSelector('#keys-stop:enabled');
 });
 
 scene('the help names the keys that stop it', {}, async (p) => {
   await p.click('settings');
   await p.click('help');
   assert.equal(await p.title(), 'Ayuda y privacidad');
-  const text = await p.page.locator('.scroll').textContent();
+  const text = await p.page.locator('.body').textContent();
   for (const part of [OLD, 'WebView2', 'no se conecta', 'prohíben'])
     assert.ok(text.includes(part), part);
   // The whole text can be read with the keyboard.
   await p.page.keyboard.press('Tab');
   assert.equal(await p.focused(), 'scroll');
   await p.page.keyboard.press('End');
-  await until(p, () => document.querySelector('.scroll').scrollTop > 0);
+  await until(p, () => document.querySelector('.body').scrollTop > 0);
 });
 
 for (const [theme, language] of [
