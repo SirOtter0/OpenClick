@@ -79,6 +79,11 @@ await scene('the first start', async () => {
 await scene('choosing is given up by opening OpenClick again', async () => {
   await press('pick');
   await until('the panel hides', async () => !(await panel()));
+  // Longer than a slow page may take to load.
+  for (let time = 0; time < 14; time++) {
+    await wait(250);
+    assert.equal(await panel(), undefined, 'the panel came back by itself');
+  }
   assert.equal(await launch(program), 0);
   await until('the panel comes back', panel);
   assert.equal((await ready('pick')) && (await thing('primary')).enabled, false);

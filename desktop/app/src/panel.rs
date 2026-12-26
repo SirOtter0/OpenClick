@@ -4,9 +4,9 @@ use crate::notices;
 use crate::state::{Shared, lock};
 use engine::model::{self, Area, Spot};
 use engine::round::aside;
-use std::sync::Mutex;
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::channel;
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 use tauri::webview::{NewWindowResponse, PageLoadEvent};
@@ -44,16 +44,19 @@ pub fn open(app: &AppHandle) {
             show(&app, true);
             return;
         }
-        let made = make(&app);
+        // Only once. Later it can be hidden because the person chooses a target.
+        let shown = Arc::default();
+        let made = make(&app, &shown);
         drop(one);
         thread::sleep(LOADED);
-        if made.is_ok_and(|window| !window.is_visible().unwrap_or(true)) {
+        if made.is_ok() && !shown.swap(true, Ordering::Relaxed) {
             show(&app, true);
         }
     });
 }
 
-fn make(app: &AppHandle) -> tauri::Result<WebviewWindow> {
+fn make(app: &AppHandle, shown: &Arc<AtomicBool>) -> tauri::Result<WebviewWindow> {
+    let shown = shown.clone();
     let window = WebviewWindowBuilder::new(app, NAME, WebviewUrl::App("index.html".into()))
         .title("OpenClick")
         .inner_size(WIDTH, HEIGHT)
@@ -69,8 +72,9 @@ fn make(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         .disable_drag_drop_handler()
         .on_navigation(own_page)
         .on_new_window(|_, _| NewWindowResponse::Deny)
-        .on_page_load(|window, load| {
-            if load.event() == PageLoadEvent::Finished {
+        .on_page_load(move |window, load| {
+            let loaded = load.event() == PageLoadEvent::Finished;
+            if loaded && !shown.swap(true, Ordering::Relaxed) {
                 raise(&window);
             }
         });
