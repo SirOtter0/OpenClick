@@ -33,6 +33,7 @@ Son clics de verdad del ratón, así que llegan también a juegos que ignoran lo
 ### Lo que no hará
 
 - **Nunca hace clic sobre OpenClick, la barra de tareas, el menú Inicio ni el escritorio.** Si llevas el cursor ahí, espera. Así siempre puedes pararlo también con el ratón.
+- Si cierras el panel con el cursor encima, no hace clic en lo que aparezca debajo hasta que muevas el cursor. Podría ser cualquier cosa, por ejemplo el botón de cerrar el juego.
 - No mueve tu cursor ni arrastra nada.
 - Mientras mantienes pulsado un botón del ratón, no hace clic.
 - Cuando pulsas Ctrl, Mayús, Alt o la tecla Windows, se detiene medio segundo, por si vas a usar un atajo. Si la mantienes pulsada para jugar, sigue haciendo clic.

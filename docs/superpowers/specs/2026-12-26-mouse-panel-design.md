@@ -63,6 +63,7 @@ I chose the first one. The second gives nothing that a target does not already g
 - **A click is the button going down and up in one call.** Nothing can be dragged between the two, and a crash cannot leave a button down. OpenClick never moves the pointer.
 - **It never clicks on OpenClick, on the taskbar, on the Start menu or on the desktop.** The panel, the icon and its menu can always be used to stop it. While the pointer is there the run waits, its time stands still, and the panel says where to go.
 - **After that, the pointer has to rest** for 0.3 seconds before the clicks go on. So nothing is clicked on the way from the button Start to the game. This is the rule of the extension.
+- **If the thing under the pointer goes away instead,** as the panel does when it is closed, nothing is clicked until the person has moved the pointer. What comes to light there could be anything, for example the button that closes the game. Only where the last click was do the clicks go on by themselves, as after a notice of Windows that came and went.
 - **The person goes first.** While they hold a button of the mouse, nothing is clicked. When Ctrl, Shift, Alt or the Windows key goes down, the clicks stop for half a second, because the person may be on the way to a shortcut. A key that stays down after that belongs to the game, and the clicks go on with it.
 - **Programs that run as administrator** do not take these clicks, and Windows does not say so. OpenClick waits and tells why.
 - **When the screen is locked or Windows asks for permission,** the run is paused until the person resumes it.
@@ -74,7 +75,7 @@ I chose the first one. The second gives nothing that a target does not already g
 - The second shortcut has keys from the start: **Ctrl + Shift + F7**. Stop keeps Ctrl + Shift + F8, which never starts anything. Both can be changed.
 - **With the pointer** it turns the clicks on and off. Each time is a new run with its own limit. A run that is paused goes on.
 - **With targets** it starts, pauses and resumes, as before.
-- It begins to click when the keys of the shortcut are up again.
+- It begins to click when the keys of the shortcut are up again, or after two seconds if they stay down.
 - **Closing the panel in this mode leaves OpenClick next to the clock,** because the shortcut would not work otherwise. A notice says so the first time, and **Exit** in the menu of the icon ends it. In the other mode closing the panel with nothing running still ends the program.
 
 ## What it replaces in the first design
