@@ -7,8 +7,10 @@ The [browser extension](../CHANGELOG.md) has a changelog and versions of its own
 The first version. Leave it clicking in one program while you work in another.
 
 - **Choose** a button or a point in a program and **try** it with one click before you start.
+- **A panel that is a drawing.** A mouse is plugged into the window that gets its clicks, and the parts of the drawing are the controls.
 - **It clicks while you do something else.** Your mouse and your keyboard stay free. The panel says whether you can cover or minimize the window.
 - **It waits instead of clicking into nothing**: when the window has to be in sight, when Edge would put the page to sleep, when the game loads again or when the program hangs. It ends when the program is closed.
+- **Or it clicks where your pointer is**, in any program. Ctrl + Shift + F7 turns that on and off.
 - **It stops from anywhere** with Ctrl + Shift + F8, the icon next to the clock, the panel or by opening it again. Nothing starts by itself.
 - **After a restart** it shows the target and asks before the first click.
 - Several targets, also in several programs, sequences with clicks and waits, limits by number and by time, profiles and shortcuts that you can change.

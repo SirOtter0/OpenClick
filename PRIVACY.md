@@ -39,16 +39,17 @@ The page you choose receives synthetic pointer and mouse events, including posit
 
 ## OpenClick for Windows
 
-OpenClick for Windows clicks a button or a point that you choose in another program. It works only on your computer.
+OpenClick for Windows clicks a button or a point that you choose in another program or, if you turn that on, wherever your pointer is. It works only on your computer.
 
-| Data                                                                                                                                                  | Purpose                                         | Retention                                                                          |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Names of profiles, speeds, limits, steps, language, theme and shortcuts                                                                               | Restore your configuration                      | One file in your Windows account until you change it or remove it with the program |
-| For each target: file name of the program such as `chrome.exe`, kind and size of the window, the point, and type, identifier and place of the control | Find the target again                           | In the same file                                                                   |
-| Address of the page in a browser, up to the `#`                                                                                                       | Notice that the page has changed, and then wait | In memory only while the target is in use. It is never shown or saved              |
-| Place of the pointer and the keys Enter, Esc and arrows while you choose a target                                                                     | Mark what you would choose                      | In memory, until you have chosen or cancelled                                      |
+| Data                                                                                                                                                  | Purpose                                                     | Retention                                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Names of profiles, speeds, limits, steps, language, theme and shortcuts                                                                               | Restore your configuration                                  | One file in your Windows account until you change it or remove it with the program |
+| For each target: file name of the program such as `chrome.exe`, kind and size of the window, the point, and type, identifier and place of the control | Find the target again                                       | In the same file                                                                   |
+| Address of the page in a browser, up to the `#`                                                                                                       | Notice that the page has changed, and then wait             | In memory only while the target is in use. It is never shown or saved              |
+| Place of the pointer, the window under it, and whether a mouse button or Ctrl, Alt, Shift or Win is held, while the clicks follow the pointer         | Click there, and wait while you use the mouse or a shortcut | In memory, until the run ends                                                      |
+| Place of the pointer and the keys Enter, Esc and arrows while you choose a target                                                                     | Mark what you would choose                                  | In memory, until you have chosen or cancelled                                      |
 
-It asks other programs only for the type, identifier, place and size of controls and whether they can be used. It does not read texts or window titles, takes no pictures of the screen, never types and does not listen to the keyboard. Windows tells it only when somebody presses the shortcuts of OpenClick. It keeps no history and writes no log.
+It asks other programs only for the type, identifier, place and size of controls and whether they can be used. It does not read texts or window titles, takes no pictures of the screen, never types and does not listen to what you write. Windows tells it only when somebody presses the shortcuts of OpenClick. It keeps no history and writes no log.
 
 **Connections.** The program makes none, and nothing about you reaches the developer. Two parts belong to Microsoft:
 

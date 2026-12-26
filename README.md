@@ -24,11 +24,13 @@ Leave it clicking in one program while you do something else. The window that ge
 ![The panel of OpenClick for Windows while it clicks in the game of the checks](docs/images/windows-running.png)
 
 1. Download `OpenClick-0.1.0-windows-x64-setup.exe` and open it. It has no signature, so Windows can show a warning. [Check the file](docs/desktop/USER_GUIDE.md#install) and choose **More info → Run anyway**.
-2. Open the game in a window of its own. In OpenClick select **Pick** and click the button of the game. **Try** sends one click.
+2. Open the game in a window of its own. In OpenClick select **Choose where** and click the button of the game. **Try** sends one click.
 3. Select **Start**, close the panel and go on with your work. The panel says whether you can cover or minimize the game. In Edge a part of it has to stay in sight, because Edge puts pages to sleep that nobody can see.
 4. Stop with **Ctrl + Shift + F8** in any program, with the icon next to the clock or in the panel.
 
-It runs without administrator rights, makes no connections and never starts by itself. It was [tested on Windows machines](docs/desktop/TEST_REPORT.md) in Chrome, Edge, Firefox, Electron, Windows Forms and WPF. Games that read the real mouse do not react to it, and many online games forbid autoclickers. The [user guide](docs/desktop/USER_GUIDE.md) explains the rest.
+It can also click **where your pointer is**, in any program. Change the switch below the drawn window, and **Ctrl + Shift + F7** turns the clicks on and off.
+
+It runs without administrator rights, makes no connections and never starts by itself. It was [tested on Windows machines](docs/desktop/TEST_REPORT.md) in Chrome, Edge, Firefox, Electron, Windows Forms and WPF. Games that read the real mouse do not react to clicks on a fixed place, and many online games forbid autoclickers. The [user guide](docs/desktop/USER_GUIDE.md) explains the rest.
 
 ## Install and try seven clicks
 

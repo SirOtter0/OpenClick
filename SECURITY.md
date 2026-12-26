@@ -18,7 +18,7 @@ Include the version or commit, operating system, browser or program, expected be
 
 An inability to stop, unrequested playback, execution on the wrong page, exposure of recorded data or an unexpected permission change should block distribution until assessed. Stop the run, close the affected tab if necessary and disable the extension while investigating.
 
-In OpenClick for Windows the same is true for a click in something that nobody chose, a run that starts by itself, a moved pointer, a letter that lands in the wrong place, a connection of the program or a shortcut that does not stop it. **Exit** in the menu of the icon ends the program.
+In OpenClick for Windows the same is true for a click in something that nobody chose, a click at the pointer on the taskbar or on OpenClick itself, a run that starts by itself, a moved pointer, a letter that lands in the wrong place, a connection of the program or a shortcut that does not stop it. **Exit** in the menu of the icon ends the program.
 
 ## Maintainer response
 

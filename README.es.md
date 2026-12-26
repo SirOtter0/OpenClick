@@ -24,13 +24,15 @@ Déjalo haciendo clic en un programa mientras haces otras cosas. La ventana que 
 ![El panel de OpenClick para Windows mientras hace clic en el juego de las pruebas](docs/images/windows-running-es.png)
 
 1. Descarga `OpenClick-0.1.0-windows-x64-setup.exe` y ábrelo. No está firmado, así que Windows puede mostrar un aviso. [Comprueba el archivo](docs/desktop/USER_GUIDE.md#install) y pulsa **Más información → Ejecutar de todas formas**. Si lo bloquea el antivirus, no lo desactives y cuéntalo en una [incidencia](https://github.com/SirOtter0/OpenClick/issues).
-2. Abre el juego en una ventana propia. En OpenClick pulsa **Elegir** y haz clic en el botón del juego. **Probar** envía un solo clic.
+2. Abre el juego en una ventana propia. En OpenClick pulsa **Elegir dónde** y haz clic en el botón del juego. **Probar** envía un solo clic.
 3. Pulsa **Iniciar**, cierra el panel y sigue con lo tuyo. El panel dice si puedes tapar o minimizar el juego.
 4. Detenlo con **Ctrl + Mayús + F8** desde cualquier programa, con el icono junto al reloj o en el panel.
 
 La primera vez que pulses **Iniciar** después de cerrar OpenClick o el juego, te enseña el botón marcado y te pregunta si es ese. En Edge deja siempre a la vista una parte del juego, porque Edge duerme las páginas que nadie ve.
 
-No necesita permisos de administrador, no se conecta a internet y nunca empieza solo. Se ha [probado en máquinas con Windows](docs/desktop/TEST_REPORT.md) con Chrome, Edge, Firefox, Electron, Windows Forms y WPF. Los juegos que leen el ratón de verdad no reaccionan, y muchos juegos en línea prohíben los autoclickers. La [guía de uso](docs/desktop/USER_GUIDE.md), en inglés, explica el resto.
+También puede hacer clic **donde esté el cursor**, en cualquier programa. Cambia el interruptor que hay bajo la ventana dibujada, y **Ctrl + Mayús + F7** activa y desactiva los clics.
+
+No necesita permisos de administrador, no se conecta a internet y nunca empieza solo. Se ha [probado en máquinas con Windows](docs/desktop/TEST_REPORT.md) con Chrome, Edge, Firefox, Electron, Windows Forms y WPF. Los juegos que leen el ratón de verdad no reaccionan a los clics en un sitio fijo, y muchos juegos en línea prohíben los autoclickers. La [guía de uso](docs/desktop/USER_GUIDE.md), en inglés, explica el resto.
 
 ## Instalar y probar siete clics
 

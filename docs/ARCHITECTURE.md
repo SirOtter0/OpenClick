@@ -116,6 +116,7 @@ flowchart LR
   R --> E[Engine: when and what]
   R --> D[Desk: where and how]
   D -->|UI Automation or window messages| G[The chosen program]
+  D -->|Mouse input| H[Whatever is under the pointer]
 ```
 
 | Part                                     | Responsibility                                                                                                       |
@@ -133,6 +134,8 @@ A target remembers the file name of its program, the kind and size of its window
 1. **Press a control** through UI Automation: `Invoke`, or the default action of the control where a program offers only that. It needs neither the pointer nor the focus, and works while the window is covered or minimized. Only a left click on a control can use it.
 2. **Click on a point** with messages to the window that would get the click. It is for right, middle and double clicks, for programs without controls and for people who choose it. Chromium wants a part of its window in sight, other programs want the point itself in sight.
 
+3. **Click where the pointer is** with the mouse input of Windows, for profiles that follow the pointer. Before each click the desk asks which window is there, how far Windows trusts its program, and whether the person is using the mouse or a modifier key. It never clicks on OpenClick, the taskbar, the Start menu or the desktop, and goes on once the pointer has rested somewhere else for 0.3 seconds.
+
 An attempt is never repeated if it may have arrived. A question to a program that hangs is ended after three seconds, and the run waits. Edge hides the window of a page that nobody can see and puts the page to sleep later, so OpenClick presses nothing there until that window is back.
 
 ### Timing
@@ -141,7 +144,7 @@ One thread owns the targets and clicks. It sleeps until the deadline on the cloc
 
 ### What starts and stops a run
 
-Only the button in the panel, the optional second shortcut and **Resume** begin clicking. If a target is not where it was in this session, OpenClick marks it on the screen and asks first. Stop is a flag that every wait looks at, so it does not queue behind a program that hangs. The panel, the icon, the shortcut and **Exit** set it. A second start of OpenClick opens the panel of the first.
+Only the button in the panel, the second shortcut and **Resume** begin clicking. If a target is not where it was in this session, OpenClick marks it on the screen and asks first. Stop is a flag that every wait looks at, so it does not queue behind a program that hangs. The panel, the icon, the shortcut and **Exit** set it. A second start of OpenClick opens the panel of the first. Closing the panel ends the program when nothing runs, unless the profile follows the pointer and its shortcut is free. Then the icon stays.
 
 ### Trust
 

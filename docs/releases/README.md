@@ -79,16 +79,18 @@ Then the owner removes the extension or turns it off, so that only one program c
 
 The owner opens `..\release\windows\OpenClick-0.1.0-windows-x64-setup.exe`. Windows can show a warning because it has no signature: **Más información → Ejecutar de todas formas**. Then they open Cookie Clicker in a window of its own, in the browser or the Steam version that they use.
 
-| Step                                                                                                                                        | What has to happen                                                                             |
-| ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| **Elegir** and a click on the big cookie                                                                                                    | The frame is around the cookie, and the click that chooses does not count in the game          |
-| **Probar**                                                                                                                                  | One more cookie click in the statistics. If not: **¿No ha pasado nada? Probar de otra forma**  |
-| Note both counters, **Iniciar** at 10 a second, close the panel and cover the game with other windows. In Edge leave a strip of it in sight | The icon next to the clock says that it is running                                             |
-| Work for an hour in other windows without clicking in the game                                                                              | The pointer does not jump, no letter gets lost, the game does not come to the front            |
-| Compare both counters                                                                                                                       | The game has counted what OpenClick says. Up to one in a hundred may be missing                |
-| Minimize the game for a minute                                                                                                              | It goes on, or waits and says why. In Edge it waits                                            |
-| Stop it four times: **Ctrl + Mayús + F8**, icon, panel, and opening OpenClick once more                                                     | It stops each time. After opening it once more the panel is in front, and **Detener** is there |
-| Close the game and OpenClick, open both, **Iniciar**                                                                                        | It marks the cookie and asks **¿Es este tu objetivo?** before the first click                  |
+| Step                                                                                                                                                              | What has to happen                                                                                                 |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| **Elegir dónde** and a click on the big cookie                                                                                                                    | The frame is around the cookie, and the click that chooses does not count in the game                              |
+| **Probar**                                                                                                                                                        | One more cookie click in the statistics. If not: **¿No ha pasado nada?**, which tries another way                  |
+| Note both counters, **Iniciar** at 10 a second, close the panel and cover the game with other windows. In Edge leave a strip of it in sight                       | The icon next to the clock says that it is running                                                                 |
+| Work for an hour in other windows without clicking in the game                                                                                                    | The pointer does not jump, no letter gets lost, the game does not come to the front                                |
+| Compare both counters                                                                                                                                             | The game has counted what OpenClick says. Up to one in a hundred may be missing                                    |
+| Minimize the game for a minute                                                                                                                                    | It goes on, or waits and says why. In Edge it waits                                                                |
+| Stop it four times: **Ctrl + Mayús + F8**, icon, panel, and opening OpenClick once more                                                                           | It stops each time. After opening it once more the panel is in front, and **Detener** is there                     |
+| Below the drawn window choose **Donde esté el cursor**, take the pointer to the cookie and press **Ctrl + Mayús + F7**, and the same keys again after ten seconds | The clicks start and stop with the keys, and follow the pointer. Nothing is clicked on OpenClick or on the taskbar |
+| Turn that on again, close the panel, and choose **Salir** in the menu of the icon                                                                                 | The keys also work with the panel closed. After **Salir** the icon is gone                                         |
+| Change back to **En un sitio fijo**. Close the game and OpenClick, open both, **Iniciar**                                                                         | It marks the cookie and asks **¿Es este tu objetivo?** before the first click                                      |
 
 During the hour, `Get-Process OpenClick | Select-Object WorkingSet64, CPU` shows memory and processor time. OpenClick must not start with Windows, so these lines have to find nothing:
 
@@ -98,7 +100,7 @@ Get-ChildItem ([Environment]::GetFolderPath('Startup')), ([Environment]::GetFold
 Get-ScheduledTask | Where-Object TaskName -Match OpenClick
 ```
 
-If the game counts much less than OpenClick says, set **Cómo hacer clic** of the target to **Hacer clic en el punto**, keep a part of the game in sight and compare again.
+If the game counts much less than OpenClick says, open **Ajustes → Objetivos**, select the target, set **Cómo hacer clic** to **Clic en el punto**, keep a part of the game in sight and compare again.
 
 **If the game does not count the clicks, or the pointer or the keyboard are disturbed, do not publish the program.** Write down the browser and its version, what the panel said and which way was tried, tell the owner, and leave the branch as it is.
 

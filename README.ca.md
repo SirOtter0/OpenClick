@@ -24,13 +24,15 @@ Deixa’l fent clic en un programa mentre fas altres coses. La finestra que rep 
 ![El tauler de l’OpenClick per al Windows mentre fa clic al joc de les proves](docs/images/windows-running-ca.png)
 
 1. Baixa `OpenClick-0.1.0-windows-x64-setup.exe` i obre’l. No està signat, i per això el Windows pot mostrar un avís. [Comprova el fitxer](docs/desktop/USER_GUIDE.md#install) i prem **Més informació → Executa de totes maneres**. Si el bloqueja l’antivirus, no el desactivis i explica-ho en una [incidència](https://github.com/SirOtter0/OpenClick/issues).
-2. Obre el joc en una finestra pròpia. A l’OpenClick prem **Tria** i fes clic al botó del joc. **Prova** envia un sol clic.
+2. Obre el joc en una finestra pròpia. A l’OpenClick prem **Tria on** i fes clic al botó del joc. **Prova** envia un sol clic.
 3. Prem **Inicia**, tanca el tauler i continua amb la teva feina. El tauler diu si pots tapar o minimitzar el joc.
 4. Atura’l amb **Ctrl + Maj + F8** des de qualsevol programa, amb la icona vora el rellotge o al tauler.
 
 La primera vegada que premis **Inicia** després de tancar l’OpenClick o el joc, t’ensenya el botó marcat i et pregunta si és aquest. A l’Edge deixa sempre a la vista una part del joc, perquè l’Edge adorm les pàgines que ningú no veu.
 
-No necessita permisos d’administrador, no es connecta a internet i mai no comença sol. S’ha [provat en màquines amb Windows](docs/desktop/TEST_REPORT.md) amb Chrome, Edge, Firefox, Electron, Windows Forms i WPF. Els jocs que llegeixen el ratolí de debò no hi reaccionen, i molts jocs en línia prohibeixen els autoclickers. La [guia d’ús](docs/desktop/USER_GUIDE.md), en anglès, explica la resta.
+També pot fer clic **on sigui el cursor**, en qualsevol programa. Canvia l’interruptor que hi ha sota la finestra dibuixada, i **Ctrl + Maj + F7** activa i desactiva els clics.
+
+No necessita permisos d’administrador, no es connecta a internet i mai no comença sol. S’ha [provat en màquines amb Windows](docs/desktop/TEST_REPORT.md) amb Chrome, Edge, Firefox, Electron, Windows Forms i WPF. Els jocs que llegeixen el ratolí de debò no reaccionen als clics en un lloc fix, i molts jocs en línia prohibeixen els autoclickers. La [guia d’ús](docs/desktop/USER_GUIDE.md), en anglès, explica la resta.
 
 ## Instal·la l’extensió i prova set clics
 
