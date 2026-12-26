@@ -33,7 +33,7 @@ The panel is a mouse that is plugged into the window that gets its clicks. The p
 | Three buttons at the foot | **Try**, **Start** and **No limit**, which sets when it stops                                |
 | At the top                | The profile, once you have more than one, clicks or a sequence, and **Settings**             |
 
-Rest the pointer on a picture to read what it is for. While OpenClick clicks, the panel is blue and shows the count. While it waits or is paused, it is yellow and says why.
+Rest the pointer on a picture to read what it is for. While OpenClick clicks, the panel is blue and shows the count. When something keeps it from clicking, it is yellow and says why.
 
 ## Leave it on a game
 

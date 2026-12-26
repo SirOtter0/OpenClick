@@ -360,7 +360,7 @@
     "Windows no ha dado el archivo a OpenClick. Puede que otro programa lo esté usando. Tus perfiles siguen ahí.",
     "El Windows no ha donat el fitxer a l’OpenClick. Potser un altre programa l’està fent servir. Els teus perfils continuen allà."
   ],
-  "again": ["Try again", "Volver a intentarlo", "Torna-ho a provar"],
+  "again": ["Try again", "Reintentar", "Reintenta"],
   "recover": ["Start again", "Empezar de nuevo", "Torna a començar"],
   "storage": [
     "The change was not saved. Check whether the disk is full or an antivirus blocks OpenClick.",

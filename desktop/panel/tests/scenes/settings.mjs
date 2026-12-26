@@ -141,6 +141,19 @@ scene('another program has the new keys', {}, async (p) => {
   await inspect(p.page, 'keys taken');
 });
 
+for (const language of ['en', 'es', 'ca'])
+  scene(
+    `a notice leaves room for the mouse and the speed in ${language}`,
+    { library: library((_, all) => (all.language = language)), taken: ['stop'] },
+    async (p) => {
+      await p.page.waitForSelector('.alert:not([hidden])');
+      const hidden = await p.page.evaluate(() => {
+        const body = document.querySelector('.body');
+        return body.scrollHeight - body.clientHeight;
+      });
+      assert.ok(hidden <= 0, `${hidden} px of the picture are out of sight`);
+    },
+  );
 scene('another program has the keys of Stop from the start', { taken: ['stop'] }, async (p) => {
   assert.equal(await alert(p), es('taken', { keys: OLD }));
   assert.equal(await p.name('to-settings'), 'Ajustes');

@@ -201,10 +201,24 @@ export async function inspect(page, name, without = []) {
         return there !== null && !node.contains(there);
       })
       .map(({ id, textContent }) => id || textContent);
+    // Two names side by side do not read as one.
+    const joined = [...document.querySelectorAll('.dock')].flatMap((dock) => {
+      const names = [...dock.querySelectorAll('small')].filter((node) => node.clientWidth);
+      const between = document.createRange();
+      const areas = names.map((node) => {
+        between.selectNodeContents(node);
+        return between.getBoundingClientRect();
+      });
+      return areas
+        .slice(1)
+        .map((area, at) => [names[at].textContent, Math.round(area.left - areas[at].right)])
+        .filter(([, space]) => space < 10);
+    });
     return {
       cut,
       small,
       covered,
+      joined,
       wide: document.documentElement.scrollWidth - innerWidth,
       nameless: [...document.querySelectorAll('button, input, select')]
         .filter(
@@ -214,7 +228,7 @@ export async function inspect(page, name, without = []) {
         .map((node) => node.outerHTML),
     };
   });
-  const fine = { cut: [], small: [], covered: [], wide: 0, nameless: [] };
+  const fine = { cut: [], small: [], covered: [], joined: [], wide: 0, nameless: [] };
   assert.deepEqual(found, fine, name);
   const { violations } = await new AxeBuilder({ page })
     .withTags(WCAG)

@@ -687,6 +687,7 @@ export class App {
     shell.dataset.face = face;
     shell.classList.toggle('main', this.screen === 'main');
     shell.classList.toggle('running', this.report?.phase === 'running');
+    shell.classList.toggle('busy', this.busy);
     shell.replaceChildren(this.header(), this.alert, area, ...(dock ? [footer] : []));
     this.patch();
     // Nothing can be changed during a run, so there is nothing to do with a row.

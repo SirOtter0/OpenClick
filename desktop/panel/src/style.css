@@ -299,6 +299,14 @@ footer {
 .alert .tool {
   height: 40px;
 }
+/* It takes the place of the advice, so that the mouse and the speed stay in sight. */
+.main:not(.busy) .alert:not([hidden]) ~ footer .lines:not(:has(.ask)) {
+  display: none;
+}
+.main .alert:not([hidden]) ~ .body .speed {
+  height: 44px;
+  margin-top: 0;
+}
 
 /* ---- Buttons ---- */
 .tool {
