@@ -93,6 +93,7 @@ await scene(
     const speed = (CLICKS - early) / ((over - from) / 1000);
     console.log(`        ${arrived()} clicks, ${speed.toFixed(3)} per second`);
     assert.equal(arrived(), CLICKS);
+    assert.equal(target.count().pressed ?? 0, 0, 'the page takes them for keys');
     assert.ok(Math.abs(speed / PER_SECOND - 1) < 0.01, 'another speed');
     assert.equal(strays, 0, 'somebody else moved the pointer');
     assert.equal(desk.text(), text);
