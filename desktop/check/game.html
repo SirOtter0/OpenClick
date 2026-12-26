@@ -60,6 +60,7 @@
           if (type === 'auxclick' && event.button !== 1) return;
           event.preventDefault();
           count[name]++;
+          [count.x, count.y] = [event.clientX, event.clientY];
           void tell();
         });
       also('dblclick', 'double');
@@ -95,6 +96,29 @@
             return other;
           });
           document.body.append(...others);
+        },
+        // As a real one does: it counts by itself and draws all the time.
+        busy: () => {
+          const shop = document.createElement('div');
+          shop.style = 'position: absolute; left: 400px; top: 40px; color: #fff';
+          shop.append(...Array.from({ length: 20 }, () => document.createElement('p')));
+          const sky = Object.assign(document.createElement('canvas'), { width: 700, height: 160 });
+          sky.style = 'position: absolute; left: 0; top: 360px';
+          document.body.append(shop, sky);
+          let time = 0;
+          setInterval(() => {
+            time++;
+            for (const [n, line] of [...shop.children].entries())
+              line.textContent = `${n + 1} for ${(n + 1) * time} cookies`;
+          }, 100);
+          const brush = sky.getContext('2d');
+          brush.fillStyle = '#c98d4b';
+          const draw = (now) => {
+            brush.clearRect(0, 0, sky.width, sky.height);
+            for (let n = 0; n < 60; n++) brush.fillRect(n * 12, (now / 9 + n * 37) % 160, 9, 9);
+            requestAnimationFrame(draw);
+          };
+          requestAnimationFrame(draw);
         },
         few: () => {
           for (const other of [...document.querySelectorAll('button')].slice(1)) other.remove();

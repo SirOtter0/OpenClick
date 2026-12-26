@@ -327,6 +327,21 @@ async function points() {
     const { x, y } = target.count();
     assert.ok(Math.abs(x - place[0]) <= 1 && Math.abs(y - place[1]) <= 1, `${x},${y} not ${place}`);
   });
+  for (const percent of [125, 150, 175])
+    await scene(`a point that was chosen at ${percent} %`, async () => {
+      assert.equal(await person('scale', { percent }), true);
+      await wait(1500);
+      await tidy();
+      await wait(500);
+      const place = await byHand();
+      const run = await start(await point());
+      await run.ends();
+      const { x, y } = target.count();
+      assert.ok(
+        Math.abs(x - place[0]) <= 1 && Math.abs(y - place[1]) <= 1,
+        `${x},${y} not ${place}`,
+      );
+    });
   await person('scale', { percent: 100 });
   await wait(1500);
   await tidy();

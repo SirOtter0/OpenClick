@@ -111,7 +111,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [app chrome, app edge, keys edge]
+        what: [app chrome, app edge, keys edge, scale chrome]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -147,6 +147,34 @@ jobs:
           GH_TOKEN: ${{ github.token }}
       - run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
       - run: node desktop/check/again.mjs program/OpenClick.exe ${{ matrix.family }}
+        env:
+          CHECK_TOOLS: tools
+          CHECK_PICTURES: ${{ contains(github.event.head_commit.message, '[pictures]') }}
+  # Twenty minutes in every program, only when a commit asks for it.
+  long:
+    if: contains(github.event.head_commit.message, '[long]')
+    needs: [build, program]
+    runs-on: windows-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [chrome, edge, firefox, electron-22, electron-30, electron-45, forms, wpf]
+        how: [covered, minimized]
+        # Edge puts a page to sleep that nobody can see. That is checked by itself.
+        exclude:
+          - { family: edge, how: minimized }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          gh run download $env:GITHUB_RUN_ID --repo $env:GITHUB_REPOSITORY --name tools --dir tools
+          gh run download $env:GITHUB_RUN_ID --repo $env:GITHUB_REPOSITORY --name program --dir program
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+      - run: node desktop/check/long.mjs program/OpenClick.exe ${{ matrix.family }} ${{ matrix.how }}
         env:
           CHECK_TOOLS: tools
           CHECK_PICTURES: ${{ contains(github.event.head_commit.message, '[pictures]') }}

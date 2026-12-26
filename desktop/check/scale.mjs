@@ -1,0 +1,107 @@
+// Choosing and clicking on a screen where Windows makes everything bigger.
+// CHECK_TOOLS=<folder of the examples> node scale.mjs <OpenClick.exe> <family>
+import assert from 'node:assert/strict';
+import {
+  AT,
+  BOX,
+  KEYS,
+  NOTES,
+  close,
+  counts,
+  end,
+  family,
+  keys,
+  kill,
+  panel,
+  press,
+  program,
+  quiet,
+  ready,
+  rest,
+  running,
+  saved,
+  scene,
+  title,
+} from './panel.mjs';
+import { launch, open, openDesk, person, picture, until, wait, windows } from './stage.mjs';
+
+const desk = await openDesk();
+const target = await open(family);
+const SCREEN = { x: 0, y: 0, w: 1920, h: 1080 };
+
+async function tidy() {
+  await person('place', { window: desk.cover, x: 900, y: 640, w: 400, h: 200 });
+  await person('place', { window: target.window, ...BOX });
+  await person('place', { window: desk.notes, ...NOTES });
+  await rest();
+}
+const inside = (inner, outer) =>
+  inner[0] >= outer[0] && inner[1] >= outer[1] && inner[2] <= outer[2] && inner[3] <= outer[3];
+const near = (one, other, most) => one.every((value, n) => Math.abs(value - other[n]) <= most);
+const look = (window) => person('look', { window });
+
+for (const percent of [125, 150, 175]) {
+  await scene(
+    `choosing and clicking at ${percent} %`,
+    async () => {
+      assert.equal(await person('scale', { percent }), true);
+      await wait(1500);
+      await tidy();
+      await wait(500);
+      // Where the page thinks that a real mouse has clicked.
+      const { right } = target.count();
+      await person('click', { ...AT, right: true });
+      await until('a click by hand', () => target.count().right === right + 1, 3);
+      const byHand = target.count();
+      await rest();
+
+      launch(program);
+      const window = await until('the panel', panel, 60);
+      await ready('pick');
+      const [frame, bar] = await windows().then((all) => [
+        all.find((one) => one.window === window).area,
+        all.find((one) => one.class === 'Shell_TrayWnd').area,
+      ]);
+      picture(`${family}-panel-${percent}`, SCREEN);
+      assert.ok(inside(frame, [0, 0, bar[2], bar[1]]), `the panel is not on the screen: ${frame}`);
+      for (const id of ['pick', 'primary', 'statistics'])
+        assert.ok(inside((await ready(id)).area, frame), `${id} is cut off`);
+
+      await press('pick');
+      await until('the panel hides', async () => !(await panel()));
+      await person('move', AT);
+      await until('the label', async () =>
+        (await windows()).find((one) => one.title.startsWith(`${title} · Button`)),
+      );
+      await wait(300);
+      picture(`${family}-choose-${percent}`, SCREEN);
+      const button = (await look(target.window)).find((one) => one.id === 'cookie').area;
+      const marks = (await windows()).filter((one) => one.class === 'OpenClickOverlay');
+      const around = marks.some(({ area }) => near(area, button, 12));
+      assert.ok(around, `${JSON.stringify(marks.map(({ area }) => area))} around ${button}`);
+      await person('click', AT);
+      await until('the panel comes back', panel);
+      await until('the target is saved', () => saved().includes('"program"'));
+
+      await press('primary');
+      await counts(target, 10);
+      await press('stop');
+      await quiet(target);
+
+      // A right click goes to the point, wherever that is.
+      await press('button');
+      await keys(KEYS.down);
+      await keys(KEYS.enter);
+      await until('the right button is saved', () => saved().includes('"button":"right"'));
+      await press('primary');
+      await until('right clicks', () => target.count().right > byHand.right + 5);
+      await press('stop');
+      const { x, y } = target.count();
+      assert.ok(near([x, y], [byHand.x, byHand.y], 1), `${x},${y} not ${byHand.x},${byHand.y}`);
+      await close();
+      await until('OpenClick is gone', () => !running().length, 5);
+    },
+    kill,
+  );
+}
+end();
