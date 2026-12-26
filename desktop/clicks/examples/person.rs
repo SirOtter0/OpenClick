@@ -107,7 +107,7 @@ fn main() {
             }
             "click" => {
                 let right = order["right"].as_bool().unwrap_or_default();
-                click(number("x"), number("y"), right);
+                click(number("x"), number("y"), right, number("times").max(1));
                 json!(true)
             }
             "look" => look(&eyes, window).unwrap_or_else(|error| {
@@ -220,7 +220,8 @@ fn pointer() -> [i32; 2] {
     [point.x, point.y]
 }
 
-fn click(x: i32, y: i32, right: bool) {
+/// More than once as fast as a double click.
+fn click(x: i32, y: i32, right: bool, times: i32) {
     let (down, up) = if right {
         (MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP)
     } else {
@@ -230,9 +231,14 @@ fn click(x: i32, y: i32, right: bool) {
     unsafe {
         let _ = SetCursorPos(x, y);
         pause(60);
-        mouse_event(down, 0, 0, 0, 0);
-        pause(40);
-        mouse_event(up, 0, 0, 0, 0);
+        for time in 0..times {
+            if time > 0 {
+                pause(110);
+            }
+            mouse_event(down, 0, 0, 0, 0);
+            pause(40);
+            mouse_event(up, 0, 0, 0, 0);
+        }
     }
     pause(150);
 }

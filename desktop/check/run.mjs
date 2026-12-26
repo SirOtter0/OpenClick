@@ -28,6 +28,7 @@ const title =
 
 const BOX = { x: 40, y: 40, w: 800, h: 700 };
 const NOTES = { x: 900, y: 40, w: 800, h: 560 };
+const IN_NOTES = { x: NOTES.x + 300, y: NOTES.y + 200 };
 /** On the button of every program, with any scaling. */
 const AT = { x: 238, y: 330 };
 const TARGET = '000000000000000000000002';
@@ -85,13 +86,13 @@ const otherTab = () =>
       target.tab('elsewhere');
       await until('the other tab', () => elsewhere.count().visibility === 'visible');
       await wait(1000);
-      await person('click', { x: NOTES.x + 300, y: NOTES.y + 200 });
+      await person('click', IN_NOTES);
     },
     async () => {
       await person('click', { x: BOX.x + 600, y: BOX.y + 500 });
       await press(KEYS.ctrl, KEYS.w);
       await until('the first tab', () => target.count().visibility === 'visible');
-      await person('click', { x: NOTES.x + 300, y: NOTES.y + 200 });
+      await person('click', IN_NOTES);
     },
   );
 const otherPage = () =>
@@ -122,7 +123,7 @@ async function tidy() {
   await person('place', { window: desk.cover, x: 900, y: 640, w: 400, h: 200 });
   await person('place', { window: target.window, ...BOX });
   await person('place', { window: desk.notes, ...NOTES });
-  await person('click', { x: NOTES.x + 300, y: NOTES.y + 200 });
+  await person('click', IN_NOTES);
 }
 const cover = (box) => person('place', { window: desk.cover, ...box });
 const ALL = { x: 20, y: 20, w: 860, h: 760 };
@@ -198,7 +199,7 @@ async function byHand() {
   await person('click', AT);
   await until('a click by hand', () => target.count().clicks === clicks + 1, 3);
   const { x, y } = target.count();
-  await person('click', { x: NOTES.x + 300, y: NOTES.y + 200 });
+  await person('click', IN_NOTES);
   return [x, y];
 }
 
@@ -468,7 +469,7 @@ async function presses() {
       await wait(200);
       assert.equal(run.since('clicks'), before, 'clicks on a disabled button');
       // The person has clicked in that window, so it is in front now.
-      await person('click', { x: NOTES.x + 300, y: NOTES.y + 200 });
+      await person('click', IN_NOTES);
       // A press can be under way while the button is being disabled.
       await run.ends({ stay: false, clicks: [39, 40] });
     });
@@ -590,6 +591,22 @@ async function choices() {
     assert.equal(target.count().clicks, clicks, 'the program got the click');
     assert.equal(await person('front'), desk.notes, 'another window came to the front');
   });
+  await scene('choosing with a double click', async () => {
+    const { clicks } = target.count();
+    // The pointer comes from the button of the panel.
+    await person('move', IN_NOTES);
+    await choose();
+    await person('move', AT);
+    await says(`${title} · Button`);
+    await person('click', { ...AT, times: 2 });
+    assert.equal((await chosen())?.control?.id, id);
+    await wait(700);
+    assert.equal(target.count().clicks, clicks, 'the program got a click');
+    // The next one is for the program again.
+    await person('click', AT);
+    await until('the click', () => target.count().clicks === clicks + 1, 3);
+    await person('click', IN_NOTES);
+  });
   await scene('choosing with the keyboard', async () => {
     await person('move', AT);
     // The finger is still on the key that pressed the button of the panel.
@@ -608,8 +625,9 @@ async function choices() {
     assert.deepEqual(place.point, { x: first.point.x + 3, y: first.point.y + 10 });
   });
   await scene('choosing a place for the right button', async () => {
-    await person('move', AT);
+    await person('move', IN_NOTES);
     await choose('right');
+    await person('move', AT);
     await says(`${title} · Point`);
     picture(`${family}-point`, { x: 40, y: 40, w: 700, h: 520 });
     await person('click', AT);

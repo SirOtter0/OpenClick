@@ -90,6 +90,17 @@ await scene('choosing is given up by opening OpenClick again', async () => {
   assert.equal((await ready('pick')) && (await thing('primary')).enabled, false);
   assert.equal(running().length, 1);
 });
+await scene('a double click on the button of the panel chooses nothing', async () => {
+  await person('click', { ...middle((await ready('pick')).area), times: 2 });
+  await until('the panel hides', async () => !(await panel()));
+  for (let time = 0; time < 4; time++) {
+    await wait(250);
+    assert.equal(await panel(), undefined, 'something was chosen');
+  }
+  await keys(KEYS.escape);
+  await until('the panel comes back', panel);
+  assert.equal((await ready('pick')) && (await thing('primary')).enabled, false);
+});
 await scene('choosing', async () => {
   const before = clicks();
   await choose();
