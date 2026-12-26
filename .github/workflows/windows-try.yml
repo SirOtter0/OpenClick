@@ -1,0 +1,27 @@
+# Throwaway: looks at the notices of Windows with the installer of an earlier run.
+name: Windows try
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['spikes/windows-shell/notice.mjs', '.github/workflows/windows-try.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  notice:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          gh run download 51916767596 --repo $env:GITHUB_REPOSITORY --name tools --dir tools
+          gh run download 51916767596 --repo $env:GITHUB_REPOSITORY --name installer --dir installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+      - run: node spikes/windows-shell/notice.mjs (Get-Item installer/*-setup.exe).FullName edge
+        env:
+          CHECK_TOOLS: tools
+          CHECK_PICTURES: true
