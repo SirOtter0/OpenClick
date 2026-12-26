@@ -67,7 +67,8 @@ await rest();
 await scene('the first start', async () => {
   const from = Date.now();
   launch(program);
-  const window = await until('the panel', panel);
+  // Windows prepares WebView2 for a new program, which took up to fifteen seconds here.
+  const window = await until('the panel', panel, 60);
   const shown = Date.now() - from;
   await ready('pick');
   console.log(`        shown after ${shown} ms, ready after ${Date.now() - from} ms`);

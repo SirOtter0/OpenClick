@@ -26,6 +26,7 @@ import {
   saved,
   say,
   scene as play,
+  thing,
 } from './panel.mjs';
 import { launch, open, openDesk, person, picture, shell, until, wait, windows } from './stage.mjs';
 
@@ -94,7 +95,16 @@ async function remove(...how) {
   assert.equal(entry(), undefined, 'still in the list of programs');
   tell(`taken away in ${Date.now() - from} ms`);
 }
-const scene = (name, body) => play(name, body, kill);
+/** Installed, open and with a target, whatever happened before. */
+async function restore() {
+  await kill();
+  if (present() < 3) execFileSync(setup, ['/S']);
+  launch(installed);
+  await until('the panel', panel, 60);
+  await ready('pick');
+  if (!saved().includes('"program"')) await choose();
+}
+const scene = (name, body) => play(name, body, restore);
 
 const desk = await openDesk();
 const target = await open(family);
@@ -107,15 +117,14 @@ await scene('what a person downloads', async () => {
   const { size } = statSync(setup);
   tell(`${basename(setup)}, ${size} bytes, ${megabytes(size)}`);
   assert.ok(size < 10 * 2 ** 20);
-  for (const file of [setup, checked]) {
-    const [, rights] = /requestedExecutionLevel\s+level="(\w+)"/.exec(readFileSync(file, 'latin1'));
-    assert.equal(rights, 'asInvoker', basename(file));
-  }
+  // Without a word about it, a program has the rights of the person who opens it.
+  for (const file of [setup, checked])
+    assert.doesNotMatch(readFileSync(file, 'latin1'), /requireAdministrator|highestAvailable/);
 });
 await scene('installing with the wizard, which opens OpenClick', async () => {
   const pages = await wizard();
   assert.ok(pages.length >= 3);
-  await until('the panel', panel, 40);
+  await until('the panel', panel, 60);
   await ready('pick');
   assert.equal(running().length, 1);
 });
@@ -162,6 +171,10 @@ await scene('a notice when the panel closes for the first time opens it again', 
   await until('the notice is gone', () => !toasts().trim());
 });
 await scene('installing again while it clicks', async () => {
+  if (!(await thing('stop'))) {
+    await choose();
+    await press('primary');
+  }
   await counts(target, 5);
   const before = saved();
   const from = Date.now();

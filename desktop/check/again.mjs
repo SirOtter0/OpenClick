@@ -16,6 +16,7 @@ import {
   keys,
   kill,
   menu,
+  middle,
   panel,
   press,
   program,
@@ -40,6 +41,8 @@ const marks = async () =>
   (await windows()).filter((one) => one.class === 'OpenClickOverlay').map(({ area }) => area);
 const inside = ([left, top, right, bottom], { x, y }) =>
   left < x && x < right && top < y && y < bottom;
+/** Where the middle of the button is in a window at `BOX`. */
+const HEART = { x: 238, y: 287 };
 const areaOf = async (window) => (await windows()).find((one) => one.window === window).area;
 
 /** The person comes back later: OpenClick starts with what it had saved. */
@@ -50,7 +53,7 @@ async function restart() {
   await ready('primary');
 }
 /** OpenClick shows the target and waits. Nothing is clicked meanwhile. */
-async function asks(one, turn, at = AT) {
+async function asks(one, turn, aside = { x: 0, y: 0 }) {
   await ready('ok');
   await reads(say('ask.one'));
   await reads(say('ask.one.help', { program: title }));
@@ -61,7 +64,9 @@ async function asks(one, turn, at = AT) {
     return all.length && all;
   });
   assert.equal(more.length, 0, 'more than one mark');
-  assert.ok(inside(frame, at), `the mark is elsewhere: ${frame}`);
+  const { x, y } = middle(frame);
+  const far = Math.hypot(x - HEART.x - aside.x, y - HEART.y - aside.y);
+  assert.ok(far < 25, `the mark is elsewhere: ${frame}`);
   assert.equal(await person('front'), await panel(), 'the panel is not in front');
   const before = one.count().clicks;
   await wait(700);
@@ -140,16 +145,23 @@ await scene('two windows, and it is the second one', async () => {
   await show(other.window, { ...BOX, x: BOX.x + aside.x, y: BOX.y + aside.y });
   await show(target.window);
   await restart();
+  // The front one comes first. A program that was just opened can come to the front by itself.
+  const both = [
+    { ...other, aside },
+    { ...target, aside: { x: 0, y: 0 } },
+  ];
+  const order = (await windows()).map(({ window }) => both.find((one) => one.window === window));
+  const [front, behind] = order.filter(Boolean);
   await press('primary');
-  await asks(target, 'Window 1 of 2');
+  await asks(front, 'Window 1 of 2', front.aside);
   await press('next');
-  await asks(other, 'Window 2 of 2', { x: AT.x + aside.x, y: AT.y + aside.y });
+  await asks(behind, 'Window 2 of 2', behind.aside);
   await press('ok');
-  const { clicks } = target.count();
-  await counts(other, 10);
+  const { clicks } = front.count();
+  await counts(behind, 10);
   await press('stop');
-  await quiet(other);
-  assert.equal(target.count().clicks, clicks, 'the first one got clicks');
+  await quiet(behind);
+  assert.equal(front.count().clicks, clicks, 'the wrong window got clicks');
   await closeOther();
 });
 await scene('the game is minimized, and the panel is in the way', async () => {
