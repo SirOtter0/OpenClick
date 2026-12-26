@@ -245,3 +245,21 @@ Waiting for the owner: their approval of the design, and the result of the secon
 The owner approved the design. They asked for the finished program, and then for a prompt with which Claude Code tries it on their computer and publishes the extension and the program. The [plan](superpowers/plans/2026-12-25-desktop-app.md) says how it is built, task by task. The real Cookie Clicker is tried at the end, before anything is published.
 
 Before the plan, a second throwaway check settled on real Windows what the design had left open. Closing the panel leaves no WebView2 process, so one process is enough. Chrome and Edge tell by themselves whether a page can be seen. In Firefox a click on a point could end in the tab in front, so OpenClick has to ask which one that is. The parts of the panel that both programs share leave the two packages of the extension the same byte for byte.
+
+## December 26 · Desktop version: the program
+
+`desktop/` holds the program, built in the order of the [plan](superpowers/plans/2026-12-25-desktop-app.md). The engine came first: when to click, when to wait and what is remembered, with the same cases for sequences as the extension. The clicks followed, checked from the first day on real Windows desktops in eight programs. After them came the panel, the icon, the shortcuts, several targets, sequences, profiles, the question after a restart and the installer in three languages. The [user guide](desktop/USER_GUIDE.md) says what it does, and the [architecture](ARCHITECTURE.md#openclick-for-windows) how.
+
+The real desktops found what no test on Linux could show. A program that hung held a press, and OpenClick then clicked more often than asked. In Firefox a button that is gone answers like one that is disabled. The panel came back over the game when somebody chose a target within three seconds. The frame went around the whole window of Firefox after it had been minimized. When a program made with Electron was open twice, only one of its windows was offered. The checks now look at each of these cases.
+
+The throwaway probes and their workflows are gone. The links to them lead to the commits that still have them.
+
+## December 26 · Desktop version: review and long check
+
+A review of the whole branch by its author found one fault that a person would notice. Who chose the target with a double click pressed it with the second click. The program now keeps that click, and a double click on **Pick** chooses nothing. A fresh pair of eyes has not read the code.
+
+The long check found a worse one. The design said that other windows may cover Edge, because its page had stayed awake in the earlier measurements. Behind an ordinary window Edge put it to sleep after fifteen minutes, and 2,992 of the 12,000 clicks were missing. With that time set to thirty seconds, the clicks piled up and arrived all at once when somebody looked at the page again. With a strip of the page in sight every click arrived. In Edge OpenClick now waits until a part of the page is in sight, and the panel asks for it.
+
+With both changes every scene passes on the real desktops, and in fifteen sessions of twenty minutes all 12,000 clicks arrived each time. One scene of the panel had failed because it depended on the speed of the machine. It now decides itself when the program answers. The numbers are in the [test report](desktop/TEST_REPORT.md), and what is still open in the [known limits](KNOWN_ISSUES.md#openclick-for-windows).
+
+Waiting for the owner: the real Cookie Clicker on their computer, and then the two releases. Nothing of this is on `main` or published yet.

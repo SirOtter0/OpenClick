@@ -2,6 +2,26 @@
 
 This checklist covers the desktop packages. The [verification record](TEST_REPORT.md) identifies the builds and separates installed checks, simulated environments and pending platforms. The [feature matrix](MATRIZ.es.md) records the level of verification for each feature. Earlier candidate results are historical.
 
+## OpenClick for Windows 0.1.0
+
+- [x] The engine, the panel and the clicks have tests, and every scene of `desktop/check` passes on real Windows desktops. See the [test report](desktop/TEST_REPORT.md).
+- [x] Twenty minutes in each program, covered and minimized, and in Edge with a strip of it in sight. Every click counted, no letter lost.
+- [x] No connection of the program, no WebView2 with the panel closed, nothing that starts by itself.
+- [x] Installation without administrator rights, update, removal with and without the profiles.
+- [x] Audit of the npm and the Rust packages, licenses of everything that the installer contains, and the packages of the extension byte for byte the same.
+- [x] Three languages, keyboard, light, dark and high contrast. [Privacy](../PRIVACY.md#openclick-for-windows), [known limits](KNOWN_ISSUES.md#openclick-for-windows) and [user guide](desktop/USER_GUIDE.md).
+
+### Owner steps for the Windows program
+
+The [steps in detail](releases/README.md) hold the commands, the digests and the texts of both releases.
+
+- [ ] Publish the extension first, with the tag `v1.2.0` on the commit that was tested.
+- [ ] Try the installer with the real Cookie Clicker on a computer of the owner: one hour behind other windows, the counter of the game, the four ways to stop, and the question after both programs were closed.
+- [ ] Merge the branch, and check that Verify and Desktop pass on `main`.
+- [ ] Create the release with the tag `desktop-v0.1.0`, with exactly the installer that was tried and its `SHA256SUMS`. Say that it has no signature.
+- [ ] Download it once from outside and compare the digest.
+- [ ] If you like, name the program in the description of the repository too. It speaks only of the extension.
+
 ## 1.2.0 audit and public repository
 
 - [x] Every finding with an installed effect has a reproduction, a fix and a regression test. See the [security review](SECURITY.md#120-update-review) and the [changelog](../CHANGELOG.md).
