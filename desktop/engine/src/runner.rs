@@ -21,11 +21,11 @@ pub trait Clock: Send + Sync + 'static {
 }
 
 /// What touches other programs. Neither call may take ten seconds, unless a program holds it
-/// up. Then the answer has to say so.
+/// up. Then the answer has to say so. Without a target the click goes where the pointer is.
 pub trait Hand {
-    fn click(&mut self, target: &Target, order: &Order) -> Outcome;
+    fn click(&mut self, target: Option<&Target>, order: &Order) -> Outcome;
     /// Whether the click that was held back could be made now.
-    fn look(&mut self, target: &Target, order: &Order) -> Found;
+    fn look(&mut self, target: Option<&Target>, order: &Order) -> Found;
 }
 
 /// Ask `status` for the details. They may have changed again since.
@@ -240,7 +240,7 @@ impl<H: Hand> Shared<H> {
                 }
                 (Next::Click(order), Some(targets)) => {
                     drop(state);
-                    let target = &targets[order.target];
+                    let target = order.target.map(|index| &targets[index]);
                     let outcome = catch_unwind(AssertUnwindSafe(|| hand.click(target, &order)))
                         .unwrap_or(Outcome::Failed);
                     let now = self.clock.now();
@@ -252,7 +252,7 @@ impl<H: Hand> Shared<H> {
                 }
                 (Next::Look(order), Some(targets)) => {
                     drop(state);
-                    let target = &targets[order.target];
+                    let target = order.target.map(|index| &targets[index]);
                     let found = catch_unwind(AssertUnwindSafe(|| hand.look(target, &order)))
                         .unwrap_or(Found::Failed);
                     let now = self.clock.now();

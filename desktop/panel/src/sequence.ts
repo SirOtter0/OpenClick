@@ -1,18 +1,15 @@
 // The steps of a sequence. Each one is a sentence too, with a dialog of its own.
 import { LIMITS, uid } from '../../../src/core/model';
-import type { Button, Step } from '../../../src/core/model';
+import type { Button } from '../../../src/core/model';
 import { el, numeric, rounded } from '../../../src/ui/dom';
 import type { App } from './app';
 import { newTarget } from './model';
-import type { Target } from './model';
+import type { Click, Step, Target, Wait } from './model';
 import { big, choice, line, measured, quiet, row } from './parts';
 import type { Page } from './parts';
 import { timing, verbOf } from './targets';
 import type { Own } from './targets';
 import { counted, sentence, some } from './words';
-
-type Click = Extract<Step, { kind: 'click' }>;
-type Wait = Extract<Step, { kind: 'wait' }>;
 
 /** The steps of the profile, one after another. */
 export function steps(app: App): Page {
@@ -58,7 +55,7 @@ function nameIn(app: App, targets: Target[], target: Target, button: Button) {
 function addClick(app: App) {
   const { targets, sequence } = app.profile;
   const at = sequence.steps.length;
-  const step: Click = { kind: 'click', targetId: '', button: null, intervalMs: null, repeat: 1 };
+  const step: Click = { kind: 'click', targetId: null, button: null, intervalMs: null, repeat: 1 };
   const [first] = targets;
   if (first) editStep(app, at, { ...step, targetId: first.id });
   else elsewhere(app, at, step);
@@ -131,7 +128,7 @@ function clicking(app: App, step: Click, targets: Target[], draw: () => void, ot
   const where = choice({
     id: 'step-target',
     title: t('target'),
-    value: step.targetId,
+    value: step.targetId ?? '',
     options: [
       ...targets.map(({ id }) => id),
       ...(p.targets.length < LIMITS.targets ? ['new'] : []),

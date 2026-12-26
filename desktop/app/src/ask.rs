@@ -271,12 +271,15 @@ fn attempt(shared: &Shared, id: &str) -> Reply<Outcome> {
     let target = target.ok_or(Fault::Missing)?.clone();
     let order = Order {
         ticket: 0,
-        target: 0,
+        start: 0,
+        target: Some(0),
         button: target.button.unwrap_or(profile.button),
         interval_ms: target.interval_ms.unwrap_or(profile.interval_ms),
         due: 0.0,
     };
-    shared.runner.with(move |desk| desk.click(&target, &order))
+    shared
+        .runner
+        .with(move |desk| desk.click(Some(&target), &order))
 }
 
 impl Question {

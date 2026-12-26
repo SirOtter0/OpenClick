@@ -110,7 +110,7 @@ fn replays_the_shared_cases() {
                         panic!("{place}: no click");
                     };
                     assert!(close(order.due, number(1)), "{place}: due {}", order.due);
-                    assert_eq!(order.target as f64, number(4), "{place}");
+                    assert_eq!(order.target.map(|at| at as f64), Some(number(4)), "{place}");
                     let button: Button = serde_json::from_value(event[5].clone()).expect("button");
                     assert_eq!(order.button, button, "{place}");
                     last = number(3);

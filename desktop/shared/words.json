@@ -104,6 +104,16 @@
     "En espera: el programa no responde.",
     "En espera: el programa no respon."
   ],
+  "wait.away": [
+    "Waiting: move the pointer to where you want to click.",
+    "En espera: lleva el cursor adonde quieras hacer clic.",
+    "En espera: porta el cursor on vulguis fer clic."
+  ],
+  "wait.administrator": [
+    "Waiting: this program runs as administrator, so OpenClick cannot click in it.",
+    "En espera: este programa se ejecuta como administrador y OpenClick no puede hacer clic en él.",
+    "En espera: aquest programa s’executa com a administrador i l’OpenClick no hi pot fer clic."
+  ],
   "pause.resized": [
     "Paused: the window has another size. Check the target and resume.",
     "En pausa: la ventana tiene otro tamaño. Comprueba el objetivo y reanuda.",
@@ -113,6 +123,11 @@
     "Paused: the computer was asleep.",
     "En pausa: el ordenador se ha suspendido.",
     "En pausa: l’ordinador s’ha suspès."
+  ],
+  "pause.locked": [
+    "Paused: the screen was locked, or Windows asked you something.",
+    "En pausa: la pantalla se ha bloqueado o Windows te ha preguntado algo.",
+    "En pausa: la pantalla s’ha bloquejat o el Windows t’ha preguntat alguna cosa."
   ],
   "end.limit": [
     "Finished: the limit is reached.",
@@ -293,6 +308,12 @@
     "L’OpenClick continua fent clic. La seva icona és al costat del rellotge."
   ],
   "closed.keys": ["{keys} stops it.", "{keys} lo detiene.", "{keys} l’atura."],
+  "waits": [
+    "OpenClick waits next to the clock.",
+    "OpenClick espera junto al reloj.",
+    "L’OpenClick espera al costat del rellotge."
+  ],
+  "waits.keys": ["{keys} turns it on.", "{keys} lo activa.", "{keys} l’activa."],
   "moment": ["One moment…", "Un momento…", "Un moment…"],
   "clicks.one": ["1 click", "1 clic", "1 clic"],
   "clicks": ["{count} clicks", "{count} clics", "{count} clics"],

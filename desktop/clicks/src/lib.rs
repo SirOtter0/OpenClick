@@ -4,6 +4,7 @@
 
 mod choose;
 mod control;
+mod cursor;
 mod eyes;
 mod overlay;
 mod own;
@@ -15,6 +16,7 @@ mod window;
 
 pub use choose::Labels;
 use control::{Control, Press, SEARCH, State};
+use cursor::Cursor;
 use engine::model::{Place, Spot, Target, WindowSpec};
 use engine::rules::{self, Host, Method};
 use engine::run::{Found, Order, Outcome, Wait};
@@ -39,7 +41,7 @@ use windows::Win32::System::WindowsProgramming::{
 pub enum Refusal {
     /// A window of OpenClick.
     Own,
-    /// The taskbar, the Start menu or the desktop.
+    /// The taskbar, the Start menu, the desktop or something that belongs to them.
     Shell,
     /// It runs as administrator, and OpenClick does not.
     Administrator,
@@ -118,6 +120,8 @@ pub struct Desk {
     suggested: HashMap<String, Aim>,
     /// What is marked on the screen.
     overlay: Option<Overlay>,
+    /// For the clicks where the pointer is.
+    cursor: Cursor,
 }
 
 impl Desk {
@@ -131,6 +135,7 @@ impl Desk {
             aims: HashMap::new(),
             suggested: HashMap::new(),
             overlay: None,
+            cursor: Cursor::default(),
         }
     }
 
@@ -406,7 +411,10 @@ impl Aim {
 }
 
 impl Hand for Desk {
-    fn click(&mut self, target: &Target, order: &Order) -> Outcome {
+    fn click(&mut self, target: Option<&Target>, order: &Order) -> Outcome {
+        let Some(target) = target else {
+            return self.cursor.click(order, self.elevated);
+        };
         let Some(place) = self.aims.get(&target.id).map(|aim| &aim.place) else {
             return Outcome::Failed;
         };
@@ -445,7 +453,10 @@ impl Hand for Desk {
         Outcome::Blocked(Wait::Gone)
     }
 
-    fn look(&mut self, target: &Target, order: &Order) -> Found {
+    fn look(&mut self, target: Option<&Target>, order: &Order) -> Found {
+        let Some(target) = target else {
+            return self.cursor.look(order, self.elevated);
+        };
         let Some(place) = self.aims.get(&target.id).map(|aim| &aim.place) else {
             return Found::Failed;
         };

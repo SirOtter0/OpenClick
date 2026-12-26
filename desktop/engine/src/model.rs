@@ -65,6 +65,16 @@ pub enum Mode {
     Sequence,
 }
 
+/// Where the clicks go.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum At {
+    /// To the places that the person has chosen.
+    Targets,
+    /// To wherever the pointer is.
+    Pointer,
+}
+
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Unit {
@@ -165,7 +175,8 @@ pub struct Target {
 )]
 pub enum Step {
     Click {
-        target_id: String,
+        /// None is the first target of the list.
+        target_id: Option<String>,
         button: Option<Button>,
         interval_ms: Option<f64>,
         repeat: u32,
@@ -189,6 +200,7 @@ pub struct Profile {
     pub id: String,
     pub name: String,
     pub mode: Mode,
+    pub at: At,
     pub interval_ms: f64,
     pub unit: Unit,
     pub button: Button,
@@ -217,6 +229,16 @@ impl Keys {
     }
 }
 
+/// What the person has been told once, when they closed the panel.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Told {
+    /// That the clicks go on.
+    pub clicking: bool,
+    /// That OpenClick waits for its shortcut.
+    pub waiting: bool,
+}
+
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Library {
@@ -226,8 +248,7 @@ pub struct Library {
     pub theme: Theme,
     pub language: Language,
     pub keys: Keys,
-    /// Whether the person knows that clicks go on with the panel closed.
-    pub told: bool,
+    pub told: Told,
 }
 
 fn require(condition: bool, fault: Fault) -> Result<(), Fault> {
@@ -322,17 +343,43 @@ impl Place {
 }
 
 impl Profile {
+    /// Where the target of a step is in the list. A step that names none clicks the first one.
+    pub fn target_of(&self, id: Option<&str>) -> Option<usize> {
+        let mut targets = self.targets.iter();
+        targets.position(|target| id.is_none_or(|id| target.id == id))
+    }
+
+    /// The buttons with which the steps click this target.
+    pub fn buttons(&self, target: &Target) -> impl Iterator<Item = Button> {
+        let index = self.target_of(Some(&target.id));
+        let own = target.button.unwrap_or(self.button);
+        let steps = self.sequence.steps.iter();
+        steps.filter_map(move |step| match step {
+            Step::Click {
+                target_id, button, ..
+            } if self.target_of(target_id.as_deref()) == index => Some(button.unwrap_or(own)),
+            _ => None,
+        })
+    }
+
     /// The targets that a run clicks, in the order of the list.
     pub fn used(&self) -> Vec<&Target> {
-        let steps: HashSet<&str> = (self.sequence.steps.iter())
+        match (self.at, self.mode) {
+            (At::Pointer, _) => return Vec::new(),
+            (At::Targets, Mode::Click) => return self.targets.iter().collect(),
+            (At::Targets, Mode::Sequence) => {}
+        }
+        let steps: HashSet<usize> = (self.sequence.steps.iter())
             .filter_map(|step| match step {
-                Step::Click { target_id, .. } => Some(target_id.as_str()),
+                Step::Click { target_id, .. } => self.target_of(target_id.as_deref()),
                 Step::Wait { .. } => None,
             })
             .collect();
-        let used =
-            |target: &&Target| self.mode == Mode::Click || steps.contains(target.id.as_str());
-        self.targets.iter().filter(used).collect()
+        let targets = self.targets.iter().enumerate();
+        targets
+            .filter(|(index, _)| steps.contains(index))
+            .map(|(_, target)| target)
+            .collect()
     }
 
     pub fn check(&self) -> Result<(), Fault> {
@@ -363,7 +410,8 @@ impl Profile {
                     repeat,
                     ..
                 } => {
-                    require(ids.contains(target_id.as_str()), Fault::Invalid)?;
+                    let known = |id: &String| ids.contains(id.as_str());
+                    require(target_id.as_ref().is_none_or(known), Fault::Invalid)?;
                     require((1..=REPEATS).contains(repeat), Fault::Range)?;
                     interval_ms.map_or(Ok(()), check_interval)?;
                 }
@@ -388,6 +436,7 @@ impl Library {
                 id,
                 name: "Default".into(),
                 mode: Mode::Click,
+                at: At::Targets,
                 interval_ms: 100.0,
                 unit: Unit::Cps,
                 button: Button::Left,
@@ -403,9 +452,9 @@ impl Library {
             language: Language::Auto,
             keys: Keys {
                 stop: "Control+Shift+F8".into(),
-                toggle: None,
+                toggle: Some("Control+Shift+F7".into()),
             },
-            told: false,
+            told: Told::default(),
         }
     }
 

@@ -98,8 +98,10 @@ fn each_notice_has_words() {
         Notice::Waiting(Wait::Edge),
         Notice::Waiting(Wait::Gone),
         Notice::Waiting(Wait::Silent),
+        Notice::Waiting(Wait::Administrator),
         Notice::Paused(Pause::Resized),
         Notice::Paused(Pause::Slept),
+        Notice::Paused(Pause::Locked),
         Notice::Ended(End::Limit),
         Notice::Ended(End::Done),
         Notice::Ended(End::Closed),
@@ -113,6 +115,7 @@ fn each_notice_has_words() {
     // The person did it, so there is nothing to tell.
     assert_eq!(face::notice(ES(), Notice::Paused(Pause::Person)), None);
     assert_eq!(face::notice(ES(), Notice::Ended(End::Person)), None);
+    assert_eq!(face::notice(ES(), Notice::Waiting(Wait::Away)), None);
 }
 
 #[test]
@@ -152,6 +155,17 @@ fn a_wait_that_ends_is_running_again() {
     };
     run.looked(250.0, Found::Ready);
     assert_eq!(face(Some(run.status(251.0))).dot, Dot::Running);
+}
+
+#[test]
+fn a_pointer_that_is_elsewhere_is_no_trouble() {
+    let mut run = run();
+    click(&mut run, 0.0, Outcome::Blocked(Wait::Away));
+    let away = face(Some(run.status(0.0)));
+    assert_eq!(
+        (away.dot, away.line.as_str()),
+        (Dot::Running, "En marcha · 0 clics")
+    );
 }
 
 #[test]

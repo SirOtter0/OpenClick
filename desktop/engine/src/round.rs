@@ -1,6 +1,6 @@
 //! What to do with targets that are not where they were, for example after a restart. OpenClick
 //! shows each window that has something like them, and the person says whether it is the one.
-use crate::model::{Area, Mode, Place, Profile, Spot, Step, Target};
+use crate::model::{Area, Mode, Place, Profile, Spot, Target};
 use crate::rules::{self, Method};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -22,7 +22,7 @@ pub enum Ask {
 /// too.
 pub type Wanted = (Target, Method);
 
-/// The targets that a run clicks, or only this one.
+/// The targets that a run clicks, or only this one. The pointer needs none.
 pub fn wanted(profile: &Profile, only: Option<&str>) -> Vec<Wanted> {
     let own = |target: &Target| target.button.unwrap_or(profile.button);
     let method = |target: &Target, button| rules::method(&target.place, target.way, button);
@@ -34,14 +34,9 @@ pub fn wanted(profile: &Profile, only: Option<&str>) -> Vec<Wanted> {
     }
     let on_a_point = |target: &Target| match profile.mode {
         Mode::Click => method(target, own(target)) == Method::Point,
-        Mode::Sequence => profile.sequence.steps.iter().any(|step| match step {
-            Step::Click {
-                target_id, button, ..
-            } if *target_id == target.id => {
-                method(target, button.unwrap_or(own(target))) == Method::Point
-            }
-            _ => false,
-        }),
+        Mode::Sequence => profile
+            .buttons(target)
+            .any(|button| method(target, button) == Method::Point),
     };
     let one = |target: &Target| {
         let method = if on_a_point(target) {

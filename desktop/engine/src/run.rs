@@ -1,6 +1,6 @@
 //! One run, from Start to its end. It has no clock and touches no window: it is told the
 //! time and what happened to each click, and says what to do next.
-use crate::model::{Button, Limit, Mode};
+use crate::model::{At, Button, Limit, Mode};
 use crate::program::{Cursor, Instruction, Program, next_beat};
 use serde::Serialize;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -17,9 +17,20 @@ const LONG: f64 = 10_000.0;
 const SLEEP: f64 = 10_000.0;
 /// The same if a program that does not answer has held up the hand.
 const HANG: f64 = 60_000.0;
+/// The person moves the pointer and wants the clicks to follow.
+const FOLLOW: f64 = 50.0;
+const FOLLOW_SELDOM: f64 = 250.0;
+/// Somebody looks at that program at this moment.
+const SOON: f64 = 2_000.0;
+/// Until it asks again whether the person has finished.
+const MOMENT: f64 = 10.0;
 
 /// Never repeated, so that a late answer cannot be taken for one of another run.
 static TICKET: AtomicU64 = AtomicU64::new(1);
+
+fn ticket() -> u64 {
+    TICKET.fetch_add(1, Ordering::Relaxed)
+}
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -32,6 +43,17 @@ pub enum Wait {
     Gone,
     /// The program does not answer.
     Silent,
+    /// The pointer is on something that never gets a click, or it has just been there.
+    Away,
+    /// Windows does not let OpenClick click in a program that runs as administrator.
+    Administrator,
+}
+
+impl Wait {
+    /// Whether it waits for the pointer and not for a target.
+    fn follows(self) -> bool {
+        matches!(self, Wait::Away | Wait::Administrator)
+    }
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
@@ -41,6 +63,8 @@ pub enum Pause {
     /// The window has another size, so the point is another one.
     Resized,
     Slept,
+    /// The screen is locked, or Windows asks something and lets nobody else click.
+    Locked,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
@@ -68,7 +92,10 @@ pub enum Phase {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Order {
     pub ticket: u64,
-    pub target: usize,
+    /// Another one each time that the person starts or resumes the run.
+    pub start: u64,
+    /// None is where the pointer is.
+    pub target: Option<usize>,
     pub button: Button,
     pub interval_ms: f64,
     pub due: f64,
@@ -94,6 +121,9 @@ pub enum Outcome {
     Blocked(Wait),
     /// It had begun, so nobody knows. It counts and is not repeated.
     Unsure(Wait),
+    /// Nothing was sent, because the person needs the mouse or the keys for a moment.
+    Later,
+    Locked,
     Resized,
     Closed,
     Failed,
@@ -110,7 +140,11 @@ impl Outcome {
                 Wait::Edge => "edge",
                 Wait::Gone => "gone",
                 Wait::Silent => "silent",
+                Wait::Away => "away",
+                Wait::Administrator => "administrator",
             },
+            Outcome::Later => "later",
+            Outcome::Locked => "locked",
             Outcome::Resized => "resized",
             Outcome::Closed => "closed",
             Outcome::Failed => "failed",
@@ -122,6 +156,7 @@ impl Outcome {
 pub enum Found {
     Ready,
     Still(Wait),
+    Locked,
     Resized,
     Closed,
     Failed,
@@ -164,6 +199,7 @@ pub struct Stats {
 pub struct Status {
     #[serde(flatten)]
     pub phase: Phase,
+    pub at: At,
     pub stats: Stats,
 }
 
@@ -208,6 +244,7 @@ struct Flight {
 }
 
 pub struct Run {
+    start: u64,
     cursor: Cursor,
     mode: Mode,
     rate_ms: f64,
@@ -239,6 +276,7 @@ impl Run {
         };
         let delay = f64::from(delay_ms);
         Run {
+            start: ticket(),
             cursor,
             mode,
             rate_ms,
@@ -342,7 +380,8 @@ impl Run {
                 Instruction::Wait(_) => self.advance(fired, fired),
                 Instruction::Click(click) => {
                     let order = Order {
-                        ticket: TICKET.fetch_add(1, Ordering::Relaxed),
+                        ticket: ticket(),
+                        start: self.start,
                         target: click.target,
                         button: click.button,
                         interval_ms: click.interval_ms,
@@ -389,7 +428,9 @@ impl Run {
                 self.end(End::Limit, finished)
             }
             Outcome::Sent | Outcome::Unsure(_) | Outcome::Skipped => self.advance(fired, finished),
-            Outcome::Blocked(_) | Outcome::Resized => {}
+            // Nobody was late, so the beat begins again there.
+            Outcome::Later => self.deadline = finished + MOMENT,
+            Outcome::Blocked(_) | Outcome::Resized | Outcome::Locked => {}
             Outcome::Closed => self.end(End::Closed, finished),
             Outcome::Failed => self.end(End::Failed, finished),
         }
@@ -403,14 +444,25 @@ impl Run {
                 self.frozen = fired;
                 self.held = Some(order);
                 self.since = now;
-                self.look_at = now + LOOK;
+                self.look_at = now + self.gap(wait, now);
                 self.untold = true;
             }
             Outcome::Resized => self.halt(Pause::Resized, fired),
+            Outcome::Locked => self.halt(Pause::Locked, fired),
             _ => {}
         }
         if asleep {
             self.halt(Pause::Slept, self.position(self.began + finished));
+        }
+    }
+
+    /// Until the next look.
+    fn gap(&self, wait: Wait, now: f64) -> f64 {
+        match (wait.follows(), now - self.since < PATIENCE) {
+            (false, true) => LOOK,
+            (false, false) => LOOK_SELDOM,
+            (true, true) => FOLLOW,
+            (true, false) => FOLLOW_SELDOM,
         }
     }
 
@@ -421,24 +473,30 @@ impl Run {
     /// The answer to `Next::Look`.
     pub fn looked(&mut self, now: f64, found: Found) {
         let silent = found == Found::Still(Wait::Silent);
-        if !matches!(self.phase, Phase::Waiting(_)) || self.slept(now, silent) {
+        let Phase::Waiting(last) = self.phase else {
+            return;
+        };
+        if self.slept(now, silent) {
             return;
         }
         match found {
             Found::Ready => {
                 self.phase = Phase::Running;
-                self.began = now + SETTLE - self.frozen;
+                // The pointer has already rested.
+                let settle = if last.follows() { 0.0 } else { SETTLE };
+                self.began = now + settle - self.frozen;
                 self.untold = false;
             }
             Found::Still(wait) => {
                 self.phase = Phase::Waiting(wait);
-                let gap = if now - self.since < PATIENCE {
-                    LOOK
-                } else {
-                    LOOK_SELDOM
-                };
-                self.look_at = now + gap;
+                // It is about the program under the pointer, and this one has just come.
+                if wait == Wait::Administrator && last != wait {
+                    self.since = now;
+                    self.untold = true;
+                }
+                self.look_at = now + self.gap(wait, now);
             }
+            Found::Locked => self.halt(Pause::Locked, self.frozen),
             Found::Resized => self.halt(Pause::Resized, self.frozen),
             Found::Closed => self.end(End::Closed, self.frozen),
             Found::Failed => self.end(End::Failed, self.frozen),
@@ -453,6 +511,7 @@ impl Run {
 
     pub fn resume(&mut self, now: f64) {
         if matches!(self.phase, Phase::Paused(_)) {
+            self.start = ticket();
             self.phase = Phase::Running;
             self.began = now - self.frozen;
             self.last_call = now;
@@ -474,10 +533,17 @@ impl Run {
         };
     }
 
-    /// Tells once what the person did not do.
+    /// Tells once what the person did not do and cannot see.
     pub fn notice(&mut self, now: f64) -> Option<Notice> {
+        let follows = self.cursor.program.at == At::Pointer;
+        let waited = now - self.since;
         let notice = match self.phase {
-            Phase::Waiting(wait) if now - self.since >= LONG => Notice::Waiting(wait),
+            Phase::Waiting(Wait::Away) => return None,
+            Phase::Ended(End::Limit | End::Done) if follows => return None,
+            Phase::Waiting(Wait::Administrator) if waited >= SOON => {
+                Notice::Waiting(Wait::Administrator)
+            }
+            Phase::Waiting(wait) if waited >= LONG => Notice::Waiting(wait),
             Phase::Paused(pause) => Notice::Paused(pause),
             Phase::Ended(end) => Notice::Ended(end),
             _ => return None,
@@ -514,6 +580,7 @@ impl Run {
         };
         Status {
             phase: self.phase,
+            at: program.at,
             stats: Stats {
                 state: match self.phase {
                     Phase::Running | Phase::Waiting(_) => "RUNNING",

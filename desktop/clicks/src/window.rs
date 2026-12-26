@@ -22,10 +22,11 @@ use windows::Win32::UI::HiDpi::{
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CWP_SKIPDISABLED, CWP_SKIPINVISIBLE, ChildWindowFromPointEx, EnumWindows, FindWindowExW,
-    GA_ROOT, GWL_EXSTYLE, GetAncestor, GetClassNameW, GetClientRect, GetWindowLongW,
-    GetWindowThreadProcessId, HWND_TOP, IsIconic, IsWindow, IsWindowVisible, SMTO_ABORTIFHUNG,
-    SW_SHOWNOACTIVATE, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
-    SendMessageTimeoutW, SetWindowPos, ShowWindowAsync, WM_NULL, WS_EX_TOPMOST, WindowFromPoint,
+    GA_ROOT, GA_ROOTOWNER, GWL_EXSTYLE, GetAncestor, GetClassNameW, GetClientRect, GetShellWindow,
+    GetWindowLongW, GetWindowThreadProcessId, HWND_TOP, IsIconic, IsWindow, IsWindowVisible,
+    SMTO_ABORTIFHUNG, SW_SHOWNOACTIVATE, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOMOVE,
+    SWP_NOSIZE, SendMessageTimeoutW, SetWindowPos, ShowWindowAsync, WM_NULL, WS_EX_TOPMOST,
+    WindowFromPoint,
 };
 use windows::core::{BOOL, Error, HSTRING, PWSTR, w};
 
@@ -53,6 +54,48 @@ impl Window {
     pub fn root(self) -> Window {
         // SAFETY: see above.
         Window(unsafe { GetAncestor(self.0, GA_ROOT) })
+    }
+
+    /// The window that opened it, or itself.
+    fn owner(self) -> Window {
+        // SAFETY: see above.
+        Window(unsafe { GetAncestor(self.0, GA_ROOTOWNER) })
+    }
+
+    /// The taskbar, the Start menu, the desktop, and what they open: the hidden icons, their
+    /// menus and the notices.
+    fn of_the_shell(self, process: u32) -> bool {
+        let class = self.class();
+        let is = |classes: &[&str]| classes.contains(&class.as_str());
+        if is(&[
+            "Shell_TrayWnd",
+            "Shell_SecondaryTrayWnd",
+            "Progman",
+            "WorkerW",
+        ]) {
+            return true;
+        }
+        // SAFETY: see above.
+        let shell = Window(unsafe { GetShellWindow() }).process();
+        // The windows of folders belong to the same program.
+        let folders = [
+            "CabinetWClass",
+            "ExploreWClass",
+            "OperationStatusWindow",
+            "#32770",
+        ];
+        if process == shell && !is(&folders) {
+            return true;
+        }
+        let menus = [
+            "StartMenuExperienceHost.exe",
+            "SearchHost.exe",
+            "SearchApp.exe",
+            "ShellExperienceHost.exe",
+            "ShellHost.exe",
+        ];
+        file_of(process)
+            .is_some_and(|name| menus.iter().any(|menu| menu.eq_ignore_ascii_case(&name)))
     }
 
     pub fn exists(self) -> bool {
@@ -247,28 +290,12 @@ pub fn at(screen: POINT, elevated: bool) -> Result<(Window, Window), Refusal> {
     let part = Window::under(screen).ok_or(Refusal::Nothing)?;
     let window = part.root();
     let process = window.process();
-    if process == std::process::id() {
+    let own = std::process::id();
+    // A list that opens in the panel can be a window of the program that draws the panel.
+    if process == own || window.owner().process() == own {
         return Err(Refusal::Own);
     }
-    let class = window.class();
-    let shell = [
-        "Shell_TrayWnd",
-        "Shell_SecondaryTrayWnd",
-        "Progman",
-        "WorkerW",
-    ];
-    if shell.contains(&class.as_str()) {
-        return Err(Refusal::Shell);
-    }
-    let menus = [
-        "StartMenuExperienceHost.exe",
-        "SearchHost.exe",
-        "SearchApp.exe",
-        "ShellExperienceHost.exe",
-    ];
-    if let Some(name) = file_of(process)
-        && menus.iter().any(|menu| menu.eq_ignore_ascii_case(&name))
-    {
+    if window.of_the_shell(process) {
         return Err(Refusal::Shell);
     }
     if !elevated && self::elevated(process) {

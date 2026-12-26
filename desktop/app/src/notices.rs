@@ -56,25 +56,33 @@ fn identifier(app: &AppHandle) -> HSTRING {
     HSTRING::from(app.config().identifier.as_str())
 }
 
-/// The first time that the panel is closed during a run, because Windows may tuck the icon away.
+/// The first time that the panel is closed and OpenClick stays, because Windows may tuck the icon
+/// away. Once while it clicks, and once while it waits for its shortcut.
 pub fn closed(app: &AppHandle) {
     let app = app.clone();
     thread::spawn(move || {
         let shared = app.state::<Shared>();
-        let told = shared.book().library().is_none_or(|library| library.told);
-        if told {
-            return;
-        }
-        let words = shared.words();
-        let mut text = words.say("closed").to_owned();
-        if shared.can_stop_with_keys() {
-            let keys = words.keys(&shared.keys().stop);
-            text = format!(
-                "{text} {}",
-                words.say("closed.keys").replace("{keys}", &keys)
-            );
+        let told = shared.book().library().map(|library| library.told);
+        let (clicking, words) = (shared.active(), shared.words());
+        let with = |text, keys: &str| words.say(text).replace("{keys}", &words.keys(keys));
+        let mut text = match told {
+            Some(told) if clicking && !told.clicking => words.say("closed").to_owned(),
+            Some(told) if !clicking && !told.waiting => words.say("waits").to_owned(),
+            _ => return,
+        };
+        if clicking && shared.can_stop_with_keys() {
+            text = format!("{text} {}", with("closed.keys", &shared.keys().stop));
+        } else if let Some(keys) = shared.waits_for().filter(|_| !clicking) {
+            text = format!("{text} {}", with("waits.keys", &keys));
         }
         show(&app, &text);
-        let _ = shared.book().change(|library| library.told = true);
+        let _ = shared.book().change(|library| {
+            let told = &mut library.told;
+            *(if clicking {
+                &mut told.clicking
+            } else {
+                &mut told.waiting
+            }) = true;
+        });
     });
 }

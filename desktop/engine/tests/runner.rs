@@ -1,7 +1,7 @@
 mod common;
 
 use common::{profile, target};
-use engine::model::{Fault, Limit, Target};
+use engine::model::{At, Fault, Limit, Target};
 use engine::run::{End, Found, Notice, Order, Outcome, Pause, Phase, Wait};
 use engine::runner::{Clock, Event, Hand, Runner};
 use std::sync::mpsc::{Receiver, Sender, channel};
@@ -28,12 +28,12 @@ struct Script<F> {
     looks: Vec<Found>,
 }
 
-impl<F: FnMut(&Target, &Order) -> Outcome> Hand for Script<F> {
-    fn click(&mut self, target: &Target, order: &Order) -> Outcome {
+impl<F: FnMut(Option<&Target>, &Order) -> Outcome> Hand for Script<F> {
+    fn click(&mut self, target: Option<&Target>, order: &Order) -> Outcome {
         self.log.lock().expect("the log").push(Instant::now());
         (self.answer)(target, order)
     }
-    fn look(&mut self, _: &Target, _: &Order) -> Found {
+    fn look(&mut self, _: Option<&Target>, _: &Order) -> Found {
         self.looks.pop().unwrap_or(Found::Ready)
     }
 }
@@ -42,7 +42,7 @@ type Log = Arc<Mutex<Vec<Instant>>>;
 
 fn runner<F>(answer: F) -> (Runner<Script<F>>, Log, Receiver<Event>)
 where
-    F: FnMut(&Target, &Order) -> Outcome + Send + 'static,
+    F: FnMut(Option<&Target>, &Order) -> Outcome + Send + 'static,
 {
     let log = Log::default();
     let (tell, told) = channel();
@@ -92,6 +92,28 @@ fn keeps_the_pace() {
         closest > Some(Duration::from_millis(4)),
         "{closest:?} between two clicks"
     );
+}
+
+#[test]
+fn the_hand_gets_the_target_or_none_for_the_pointer() {
+    let (send, clicked) = channel();
+    let (runner, _log, _told) = runner(move |target, order| {
+        let id = target.map(|target| target.id.clone());
+        send.send((id, order.target)).expect("the test");
+        Outcome::Sent
+    });
+    let mut one = profile();
+    one.limit = Limit::Count { value: 1 };
+    one.targets.insert(0, target('b', None, None));
+    runner.start(&one).expect("a run");
+    assert_eq!(clicked.recv(), Ok((Some("b".repeat(24)), Some(0))));
+    until("the end", || {
+        phase(&runner) == Some(Phase::Ended(End::Limit))
+    });
+    one.at = At::Pointer;
+    runner.start(&one).expect("a run");
+    assert_eq!(clicked.recv(), Ok((None, None)));
+    assert_eq!(runner.status().map(|status| status.at), Some(At::Pointer));
 }
 
 #[test]
@@ -239,7 +261,7 @@ fn goes_on_by_itself_after_a_wait() {
 
 #[test]
 fn tells_changes_without_holding_the_lock() {
-    type Runs = Runner<Script<fn(&Target, &Order) -> Outcome>>;
+    type Runs = Runner<Script<fn(Option<&Target>, &Order) -> Outcome>>;
     let own: Arc<OnceLock<Runs>> = Arc::default();
     let seen = Arc::new(Mutex::new(Vec::new()));
     let (inside, phases) = (own.clone(), seen.clone());
@@ -247,7 +269,7 @@ fn tells_changes_without_holding_the_lock() {
         clock(),
         || Script {
             log: Log::default(),
-            answer: (|_, _| Outcome::Closed) as fn(&Target, &Order) -> Outcome,
+            answer: (|_, _| Outcome::Closed) as fn(Option<&Target>, &Order) -> Outcome,
             looks: Vec::new(),
         },
         move |event| {

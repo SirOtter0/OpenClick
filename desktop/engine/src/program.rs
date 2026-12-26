@@ -1,10 +1,10 @@
 //! A profile as a list of instructions. The rules are those of `src/core/program.ts`.
-use crate::model::{Button, Fault, Limit, Mode, Profile, Step, Target};
+use crate::model::{At, Button, Fault, Limit, Mode, Profile, Step};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Click {
-    /// Its place among the targets of the profile.
-    pub target: usize,
+    /// Its place among the targets of the profile. None is where the pointer is.
+    pub target: Option<usize>,
     pub button: Button,
     pub interval_ms: f64,
     pub repeat: u32,
@@ -18,6 +18,7 @@ pub enum Instruction {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Program {
+    pub at: At,
     pub instructions: Vec<Instruction>,
     /// 0 goes on until something else ends the run.
     pub loops: u32,
@@ -26,21 +27,31 @@ pub struct Program {
 
 /// A step decides over its target, and a target over its profile.
 pub fn compile(profile: &Profile) -> Result<Program, Fault> {
-    let click = |index: usize, target: &Target| Click {
-        target: index,
-        button: target.button.unwrap_or(profile.button),
-        interval_ms: target.interval_ms.unwrap_or(profile.interval_ms),
-        repeat: 1,
-    };
-    let targets = profile.targets.iter().enumerate();
-    if profile.mode == Mode::Click {
-        if profile.targets.is_empty() {
-            return Err(Fault::Empty);
+    let click = |index: Option<usize>| {
+        let target = index.map(|index| &profile.targets[index]);
+        let interval = target.and_then(|target| target.interval_ms);
+        Click {
+            target: index,
+            button: target
+                .and_then(|target| target.button)
+                .unwrap_or(profile.button),
+            interval_ms: interval.unwrap_or(profile.interval_ms),
+            repeat: 1,
         }
-        return Ok(Program {
-            instructions: targets
-                .map(|(index, target)| Instruction::Click(click(index, target)))
+    };
+    if profile.at == At::Targets && profile.targets.is_empty() {
+        return Err(Fault::Empty);
+    }
+    if profile.mode == Mode::Click {
+        let clicks = match profile.at {
+            At::Pointer => vec![click(None)],
+            At::Targets => (0..profile.targets.len())
+                .map(|index| click(Some(index)))
                 .collect(),
+        };
+        return Ok(Program {
+            at: profile.at,
+            instructions: clicks.into_iter().map(Instruction::Click).collect(),
             loops: 0,
             limit: profile.limit,
         });
@@ -59,11 +70,14 @@ pub fn compile(profile: &Profile) -> Result<Program, Fault> {
                 interval_ms,
                 repeat,
             } => {
-                let (index, target) = targets
-                    .clone()
-                    .find(|(_, target)| target.id == *target_id)
-                    .ok_or(Fault::Missing)?;
-                let own = click(index, target);
+                let index = match profile.at {
+                    At::Pointer => None,
+                    At::Targets => {
+                        let found = profile.target_of(target_id.as_deref());
+                        Some(found.ok_or(Fault::Missing)?)
+                    }
+                };
+                let own = click(index);
                 Ok(Instruction::Click(Click {
                     button: button.unwrap_or(own.button),
                     interval_ms: interval_ms.unwrap_or(own.interval_ms),
@@ -74,6 +88,7 @@ pub fn compile(profile: &Profile) -> Result<Program, Fault> {
         })
         .collect::<Result<_, _>>()?;
     Ok(Program {
+        at: profile.at,
         instructions,
         loops: profile.sequence.loops,
         limit: Limit::Infinite,

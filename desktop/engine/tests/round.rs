@@ -1,7 +1,7 @@
 mod common;
 
 use common::{place, profile};
-use engine::model::{Area, Button, ControlSpec, Mode, Place, Spot, Step, Target, Way};
+use engine::model::{Area, At, Button, ControlSpec, Mode, Place, Spot, Step, Target, Way};
 use engine::round::{Ask, Round, along, aside, wanted};
 use engine::rules::Method;
 
@@ -213,7 +213,7 @@ fn a_run_needs_its_targets_and_one_click_only_its_own() {
     // A step with the right button needs the place of the target too, and what no step uses
     // is not looked for.
     let step = |button| Step::Click {
-        target_id: a.clone(),
+        target_id: Some(a.clone()),
         button,
         interval_ms: None,
         repeat: 1,
@@ -224,6 +224,19 @@ fn a_run_needs_its_targets_and_one_click_only_its_own() {
     assert_eq!(needs(&profile, Some(&a)), [(a.clone(), Method::Press)]);
     profile.sequence.steps = vec![step(None)];
     assert_eq!(needs(&profile, None), [(a.clone(), Method::Press)]);
+    // A step that names none clicks the first one.
+    profile.sequence.steps = vec![Step::Click {
+        target_id: None,
+        button: Some(Button::Right),
+        interval_ms: None,
+        repeat: 1,
+    }];
+    assert_eq!(needs(&profile, None), [(a, Method::Point)]);
+    // Nothing has to be found for the pointer.
+    profile.at = At::Pointer;
+    assert_eq!(needs(&profile, None), []);
+    profile.mode = Mode::Click;
+    assert_eq!(needs(&profile, None), []);
 }
 
 const DESK: Area = Area {

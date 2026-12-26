@@ -4,7 +4,7 @@ use crate::ask::Question;
 use crate::keys::Which;
 use clicks::{Desk, Time};
 use engine::book::{self, Book, Fact};
-use engine::model::{Fault, Keys, Language, Library, Profile};
+use engine::model::{At, Fault, Keys, Language, Library, Profile};
 use engine::run::Status;
 use engine::runner::{Event, Runner};
 use engine::store::Store;
@@ -78,6 +78,16 @@ impl Shared {
     /// Not if another program has them.
     pub fn can_stop_with_keys(&self) -> bool {
         !lock(&self.taken).contains(&Which::Stop)
+    }
+
+    /// The keys that turn the clicks at the pointer on, if the person has chosen those clicks. For
+    /// them OpenClick stays open with nothing to do.
+    pub fn waits_for(&self) -> Option<String> {
+        let taken = lock(&self.taken).contains(&Which::Toggle);
+        let book = self.book();
+        let library = book.library()?;
+        let keys = library.keys.toggle.clone();
+        keys.filter(|_| library.active().at == At::Pointer && !taken)
     }
 
     pub fn profile(&self) -> Result<Profile, Fault> {

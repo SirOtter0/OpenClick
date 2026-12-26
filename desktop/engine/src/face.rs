@@ -26,7 +26,8 @@ pub fn face(words: Words, status: Option<&Status>) -> Face {
     let phase = status.map(|status| status.phase);
     let (dot, state) = match phase {
         None | Some(Phase::Ended(End::Person)) => (Dot::None, words.say("IDLE")),
-        Some(Phase::Running) => (Dot::Running, words.say("RUNNING")),
+        // The person knows where the pointer is, and nothing is wrong.
+        Some(Phase::Running | Phase::Waiting(Wait::Away)) => (Dot::Running, words.say("RUNNING")),
         Some(Phase::Waiting(_)) => (Dot::Waiting, words.say("WAITING")),
         Some(Phase::Paused(_)) => (Dot::Paused, words.say("PAUSED")),
         Some(Phase::Ended(_)) => (Dot::Ended, words.say("ENDED")),
@@ -42,20 +43,24 @@ pub fn face(words: Words, status: Option<&Status>) -> Face {
     }
 }
 
-/// Nothing for what the person did.
+/// Nothing for what the person did or sees.
 pub fn notice(words: Words, notice: Notice) -> Option<&'static str> {
     let key = match notice {
         Notice::Waiting(Wait::Sight) => "wait.sight",
         Notice::Waiting(Wait::Edge) => "wait.edge",
         Notice::Waiting(Wait::Gone) => "wait.gone",
         Notice::Waiting(Wait::Silent) => "wait.silent",
+        Notice::Waiting(Wait::Administrator) => "wait.administrator",
         Notice::Paused(Pause::Resized) => "pause.resized",
         Notice::Paused(Pause::Slept) => "pause.slept",
+        Notice::Paused(Pause::Locked) => "pause.locked",
         Notice::Ended(End::Limit) => "end.limit",
         Notice::Ended(End::Done) => "end.done",
         Notice::Ended(End::Closed) => "end.closed",
         Notice::Ended(End::Failed) => "end.failed",
-        Notice::Paused(Pause::Person) | Notice::Ended(End::Person) => return None,
+        Notice::Paused(Pause::Person)
+        | Notice::Ended(End::Person)
+        | Notice::Waiting(Wait::Away) => return None,
     };
     Some(words.say(key))
 }

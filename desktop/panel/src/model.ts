@@ -1,7 +1,8 @@
 // What Rust keeps in its file and tells about a run, and what the panel makes of it.
 import type { Snapshot } from '../../../src/core/engine';
 import { uid } from '../../../src/core/model';
-import type { Button, Limit, Locale, Sequence, Theme, Unit } from '../../../src/core/model';
+import type { Button, Limit, Locale, Theme, Unit } from '../../../src/core/model';
+import type { Step as Beat } from '../../../src/core/model';
 import { fromCps, interval, toCps } from '../../../src/core/validate';
 import { rounded } from '../../../src/ui/dom';
 import programs from '../../shared/programs.json';
@@ -27,17 +28,26 @@ export interface Target {
   button: Button | null;
   intervalMs: number | null;
 }
+/** Without a target a step clicks the first one, or where the pointer is. */
+export type Click = Omit<Extract<Beat, { kind: 'click' }>, 'targetId'> & {
+  targetId: string | null;
+};
+export type Wait = Extract<Beat, { kind: 'wait' }>;
+export type Step = Click | Wait;
+/** What gets the clicks. */
+export type At = 'targets' | 'pointer';
 export interface Profile {
   id: string;
   name: string;
   mode: 'click' | 'sequence';
+  at: At;
   intervalMs: number;
   unit: Unit;
   button: Button;
   limit: Limit;
   delayMs: number;
   targets: Target[];
-  sequence: Sequence;
+  sequence: { steps: Step[]; loops: number };
 }
 export interface Library {
   schema: 1;
@@ -46,7 +56,8 @@ export interface Library {
   theme: Theme;
   language: Locale | 'auto';
   keys: { stop: string; toggle: string | null };
-  told: boolean;
+  /** The notices that say where OpenClick is, which come once. */
+  told: { clicking: boolean; waiting: boolean };
 }
 
 /** What the person may do with the window, the strictest last. */
@@ -60,10 +71,10 @@ export interface Fact {
   advice: Advice;
 }
 
-export type Report = { stats: Snapshot } & (
+export type Report = { stats: Snapshot; at: At } & (
   | { phase: 'running'; why?: never }
-  | { phase: 'waiting'; why: 'sight' | 'edge' | 'gone' | 'silent' }
-  | { phase: 'paused'; why: 'person' | 'resized' | 'slept' }
+  | { phase: 'waiting'; why: 'sight' | 'edge' | 'gone' | 'silent' | 'away' | 'administrator' }
+  | { phase: 'paused'; why: 'person' | 'resized' | 'slept' | 'locked' }
   | { phase: 'ended'; why: 'person' | 'limit' | 'done' | 'closed' | 'failed' }
 );
 
@@ -76,6 +87,7 @@ export function newProfile(name: string): Profile {
     id: uid(),
     name,
     mode: 'click',
+    at: 'targets',
     intervalMs: 100,
     unit: 'cps',
     button: 'left',

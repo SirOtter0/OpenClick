@@ -51,12 +51,16 @@ fn main() {
         .build(tauri::generate_context!())
         .expect("Windows gives what a program needs")
         .run(|app, event| match event {
-            // The panel was closed. Without a run there is nothing left to do.
+            // The panel was closed. Without a run or a shortcut that turns the clicks on, there
+            // is nothing left to do.
             RunEvent::ExitRequested {
                 code: None, api, ..
-            } if app.state::<Shared>().active() => {
-                api.prevent_exit();
-                notices::closed(app);
+            } => {
+                let shared = app.state::<Shared>();
+                if shared.active() || shared.waits_for().is_some() {
+                    api.prevent_exit();
+                    notices::closed(app);
+                }
             }
             RunEvent::Exit => notices::clear(app),
             _ => {}

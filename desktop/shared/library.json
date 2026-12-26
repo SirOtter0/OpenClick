@@ -6,6 +6,7 @@
       "id": "00000000000000000000000a",
       "name": "Galletas",
       "mode": "click",
+      "at": "targets",
       "intervalMs": 100,
       "unit": "cps",
       "button": "left",
@@ -41,6 +42,7 @@
       "id": "00000000000000000000000b",
       "name": "Dos programas",
       "mode": "sequence",
+      "at": "targets",
       "intervalMs": 142.85714285714286,
       "unit": "ms",
       "button": "double",
@@ -80,10 +82,29 @@
         ],
         "loops": 0
       }
+    },
+    {
+      "id": "00000000000000000000000c",
+      "name": "Con el cursor",
+      "mode": "sequence",
+      "at": "pointer",
+      "intervalMs": 50,
+      "unit": "cps",
+      "button": "right",
+      "limit": { "kind": "count", "value": 100 },
+      "delayMs": 0,
+      "targets": [],
+      "sequence": {
+        "steps": [
+          { "kind": "click", "targetId": null, "button": null, "intervalMs": null, "repeat": 2 },
+          { "kind": "wait", "ms": 100 }
+        ],
+        "loops": 5
+      }
     }
   ],
   "theme": "dark",
   "language": "es",
   "keys": { "stop": "Control+Shift+F8", "toggle": "Control+Alt+F7" },
-  "told": true
+  "told": { "clicking": true, "waiting": false }
 }

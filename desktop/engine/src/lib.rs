@@ -5,6 +5,7 @@
 pub mod book;
 pub mod face;
 pub mod model;
+pub mod pointer;
 pub mod program;
 pub mod round;
 pub mod rules;

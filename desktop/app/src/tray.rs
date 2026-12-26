@@ -35,7 +35,10 @@ pub struct Tray {
 struct Look {
     face: Face,
     words: Words,
+    /// The keys that stop it.
     keys: String,
+    /// Which keys turn it on, if it waits for them.
+    waits: Option<String>,
 }
 
 impl Look {
@@ -103,10 +106,16 @@ impl Tray {
         let mut shown: Option<Look> = None;
         loop {
             let words = shared.words();
+            let face = face::face(words, shared.status().as_ref());
+            let waits = shared.waits_for().filter(|_| !face.active);
             let now = Look {
-                face: face::face(words, shared.status().as_ref()),
+                face,
                 words,
                 keys: words.keys(&shared.keys().stop),
+                waits: waits.map(|keys| {
+                    let keys = words.keys(&keys);
+                    words.say("waits.keys").replace("{keys}", &keys)
+                }),
             };
             if shown.as_ref() != Some(&now) {
                 let _ = self.show(&now, shown.as_ref());
@@ -130,10 +139,18 @@ impl Tray {
     }
 
     fn show(&self, now: &Look, before: Option<&Look>) -> tauri::Result<()> {
-        let Look { face, words, keys } = now;
+        let Look {
+            face,
+            words,
+            keys,
+            waits,
+        } = now;
         self.line.set_text(&face.line)?;
+        let lines = ["OpenClick", &face.line]
+            .into_iter()
+            .chain(waits.as_deref());
         self.icon
-            .set_tooltip(Some(format!("OpenClick\n{}", face.line)))?;
+            .set_tooltip(Some(lines.collect::<Vec<_>>().join("\n")))?;
         if before.is_some_and(|before| before.frame() == now.frame()) {
             return Ok(());
         }

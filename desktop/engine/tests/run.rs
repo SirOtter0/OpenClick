@@ -1,8 +1,8 @@
 mod common;
 
 use common::{profile, target};
-use engine::model::{Button, Fault, Limit, Mode, Profile, Step};
-use engine::program::compile;
+use engine::model::{At, Button, Fault, Limit, Mode, Profile, Step};
+use engine::program::{Instruction, compile};
 use engine::run::{End, Found, Next, Notice, Order, Outcome, Pause, Phase, Run, Wait};
 
 fn start(profile: &Profile) -> Run {
@@ -46,12 +46,220 @@ fn compiles_only_what_can_click() {
     waits.sequence.steps = vec![Step::Wait { ms: 10 }];
     assert_eq!(compile(&waits).err(), Some(Fault::Empty));
     waits.sequence.steps.push(Step::Click {
-        target_id: "f".repeat(24),
+        target_id: Some("f".repeat(24)),
         button: None,
         interval_ms: None,
         repeat: 1,
     });
     assert_eq!(compile(&waits).err(), Some(Fault::Missing));
+}
+
+/// Clicks where the pointer is, ten times a second, and has no target.
+fn at_pointer() -> Profile {
+    let mut profile = profile();
+    profile.at = At::Pointer;
+    profile.targets.clear();
+    profile
+}
+
+fn clicks(profile: &Profile) -> Vec<(Option<usize>, Button, f64, u32)> {
+    let program = compile(profile).expect("a program");
+    let clicks = program.instructions.iter().filter_map(|one| match one {
+        Instruction::Click(click) => {
+            Some((click.target, click.button, click.interval_ms, click.repeat))
+        }
+        Instruction::Wait(_) => None,
+    });
+    clicks.collect()
+}
+
+#[test]
+fn the_pointer_needs_no_target() {
+    let mut profile = at_pointer();
+    assert_eq!(clicks(&profile), [(None, Button::Left, 100.0, 1)]);
+    // Those that are there keep what is their own, and get no click.
+    profile.targets = vec![
+        target('a', Some(Button::Right), Some(20.0)),
+        target('b', None, None),
+    ];
+    assert_eq!(clicks(&profile), [(None, Button::Left, 100.0, 1)]);
+    profile.mode = Mode::Sequence;
+    assert_eq!(compile(&profile).err(), Some(Fault::Empty));
+    let step = |target_id, button, interval_ms| Step::Click {
+        target_id,
+        button,
+        interval_ms,
+        repeat: 3,
+    };
+    profile.sequence.steps = vec![
+        step(None, None, None),
+        step(Some("a".repeat(24)), Some(Button::Middle), Some(50.0)),
+    ];
+    assert_eq!(
+        clicks(&profile),
+        [
+            (None, Button::Left, 100.0, 3),
+            (None, Button::Middle, 50.0, 3)
+        ]
+    );
+}
+
+#[test]
+fn a_step_without_a_target_clicks_the_first_one() {
+    let mut profile = profile();
+    profile.targets = vec![
+        target('a', Some(Button::Right), None),
+        target('b', None, None),
+    ];
+    profile.mode = Mode::Sequence;
+    profile.sequence.steps = vec![Step::Click {
+        target_id: None,
+        button: None,
+        interval_ms: None,
+        repeat: 1,
+    }];
+    assert_eq!(clicks(&profile), [(Some(0), Button::Right, 100.0, 1)]);
+    profile.targets.clear();
+    assert_eq!(compile(&profile).err(), Some(Fault::Empty));
+}
+
+#[test]
+fn the_hands_of_the_person_go_first() {
+    let mut three = at_pointer();
+    three.limit = Limit::Count { value: 3 };
+    let mut run = start(&three);
+    send(&mut run, 0.0);
+    // Somebody holds Ctrl for 60 ms.
+    let mut now = 100.0;
+    for _ in 0..6 {
+        let order = click(&mut run, now);
+        run.clicked(order.ticket, now, Outcome::Later);
+        assert_eq!(run.phase(), Phase::Running);
+        assert_eq!(run.next(now), Next::Until(now + 10.0));
+        now += 10.0;
+    }
+    send(&mut run, now);
+    let stats = run.status(now).stats;
+    assert_eq!(
+        (stats.actions, stats.max_lag_ms),
+        (2, 0.0),
+        "nobody was late"
+    );
+    // The beat goes on from there.
+    assert_eq!(run.next(now), Next::Until(now + 100.0));
+    send(&mut run, now + 100.0);
+    assert_eq!(run.phase(), Phase::Ended(End::Limit));
+}
+
+#[test]
+fn where_the_pointer_may_not_click_it_waits_and_looks_often() {
+    let mut second = at_pointer();
+    second.limit = Limit::Duration { value: 1000 };
+    let mut run = start(&second);
+    let order = click(&mut run, 0.0);
+    run.clicked(order.ticket, 0.0, Outcome::Blocked(Wait::Away));
+    assert_eq!(run.phase(), Phase::Waiting(Wait::Away));
+    let mut now = 0.0;
+    let mut gaps = Vec::new();
+    while now < 40_000.0 {
+        let Next::Until(at) = run.next(now) else {
+            panic!("no look planned");
+        };
+        gaps.push(at - now);
+        now = at;
+        look(&mut run, now);
+        run.looked(now, Found::Still(Wait::Away));
+    }
+    assert!(gaps[..600].iter().all(|gap| *gap == 50.0));
+    assert!(gaps[600..].iter().all(|gap| *gap == 250.0));
+    assert_eq!(
+        run.notice(now),
+        None,
+        "the person has the mouse in the hand"
+    );
+    let Next::Until(at) = run.next(now) else {
+        panic!("no look planned");
+    };
+    look(&mut run, at);
+    run.looked(at, Found::Ready);
+    // The pointer has rested long enough already.
+    send(&mut run, at);
+    let status = run.status(at);
+    assert_eq!(status.stats.run_elapsed_ms, 0.0, "the time stands still");
+}
+
+#[test]
+fn a_program_of_the_administrator_is_told_soon() {
+    let mut run = start(&at_pointer());
+    let order = click(&mut run, 0.0);
+    run.clicked(order.ticket, 0.0, Outcome::Blocked(Wait::Away));
+    let mut now = 0.0;
+    let mut wait = |run: &mut Run, until: f64, why: Wait| {
+        while now < until {
+            now += 50.0;
+            look(run, now);
+            run.looked(now, Found::Still(why));
+        }
+    };
+    wait(&mut run, 12_000.0, Wait::Away);
+    wait(&mut run, 13_900.0, Wait::Administrator);
+    assert_eq!(run.notice(13_900.0), None, "it only came by");
+    wait(&mut run, 14_100.0, Wait::Administrator);
+    assert_eq!(
+        run.notice(14_100.0),
+        Some(Notice::Waiting(Wait::Administrator))
+    );
+    assert_eq!(run.notice(14_101.0), None);
+}
+
+#[test]
+fn a_locked_screen_pauses_the_pointer() {
+    let mut run = start(&at_pointer());
+    send(&mut run, 0.0);
+    let order = click(&mut run, 100.0);
+    run.clicked(order.ticket, 100.0, Outcome::Locked);
+    assert_eq!(run.phase(), Phase::Paused(Pause::Locked));
+    assert_eq!(run.notice(100.0), Some(Notice::Paused(Pause::Locked)));
+    run.resume(5000.0);
+    let order = click(&mut run, 5000.0);
+    run.clicked(order.ticket, 5000.0, Outcome::Blocked(Wait::Away));
+    look(&mut run, 5050.0);
+    run.looked(5050.0, Found::Locked);
+    assert_eq!(run.phase(), Phase::Paused(Pause::Locked));
+    assert_eq!(run.status(5050.0).stats.actions, 1);
+}
+
+#[test]
+fn whoever_holds_the_pointer_sees_the_end() {
+    let mut one = at_pointer();
+    one.limit = Limit::Count { value: 1 };
+    let mut run = start(&one);
+    send(&mut run, 0.0);
+    assert_eq!(run.phase(), Phase::Ended(End::Limit));
+    assert_eq!(run.notice(0.0), None);
+    let mut run = start(&at_pointer());
+    let order = click(&mut run, 0.0);
+    run.clicked(order.ticket, 0.0, Outcome::Failed);
+    assert_eq!(run.notice(0.0), Some(Notice::Ended(End::Failed)));
+}
+
+#[test]
+fn an_order_says_to_which_start_it_belongs() {
+    let mut run = start(&at_pointer());
+    let first = click(&mut run, 0.0);
+    run.clicked(first.ticket, 0.0, Outcome::Later);
+    let second = click(&mut run, 10.0);
+    assert_eq!(second.start, first.start);
+    assert_ne!(second.ticket, first.ticket);
+    run.clicked(second.ticket, 10.0, Outcome::Blocked(Wait::Away));
+    assert_eq!(look(&mut run, 60.0).start, first.start);
+    run.pause(70.0);
+    run.resume(80.0);
+    let third = click(&mut run, 80.0);
+    assert_ne!(third.start, first.start, "the person has resumed it");
+    let mut other = start(&at_pointer());
+    let fourth = click(&mut other, 0.0);
+    assert!(fourth.start != first.start && fourth.start != third.start);
 }
 
 #[test]
@@ -87,7 +295,7 @@ fn an_unsure_click_is_not_repeated() {
     assert_eq!(run.phase(), Phase::Waiting(Wait::Silent));
     assert_eq!(run.status(3000.0).stats.actions, 1);
     let waiting = look(&mut run, 3250.0);
-    assert_eq!(waiting.target, 0, "the one that did not answer");
+    assert_eq!(waiting.target, Some(0), "the one that did not answer");
     run.looked(3251.0, Found::Ready);
     let Next::Until(due) = run.next(3251.0) else {
         panic!("no beat");
@@ -96,7 +304,7 @@ fn an_unsure_click_is_not_repeated() {
         due, 3851.0,
         "half a second, and the interval of the spent click"
     );
-    assert_eq!(click(&mut run, due).target, 1);
+    assert_eq!(click(&mut run, due).target, Some(1));
 }
 
 #[test]
@@ -104,7 +312,7 @@ fn an_unsure_last_click_ends_the_sequence() {
     let mut once = profile();
     once.mode = Mode::Sequence;
     once.sequence.steps = vec![Step::Click {
-        target_id: once.targets[0].id.clone(),
+        target_id: Some(once.targets[0].id.clone()),
         button: None,
         interval_ms: None,
         repeat: 1,
@@ -226,7 +434,7 @@ fn a_sequence_waits_at_the_missing_target() {
     two.mode = Mode::Sequence;
     two.targets.push(target('b', None, None));
     let step = |id: &str| Step::Click {
-        target_id: id.into(),
+        target_id: Some(id.into()),
         button: None,
         interval_ms: None,
         repeat: 1,
@@ -236,11 +444,11 @@ fn a_sequence_waits_at_the_missing_target() {
     let mut run = start(&two);
     send(&mut run, 0.0);
     let order = click(&mut run, 100.0);
-    assert_eq!(order.target, 1);
+    assert_eq!(order.target, Some(1));
     run.clicked(order.ticket, 100.0, Outcome::Blocked(Wait::Gone));
-    assert_eq!(look(&mut run, 350.0).target, 1);
+    assert_eq!(look(&mut run, 350.0).target, Some(1));
     run.looked(350.0, Found::Ready);
-    assert_eq!(click(&mut run, 850.0).target, 1);
+    assert_eq!(click(&mut run, 850.0).target, Some(1));
 }
 
 #[test]
@@ -344,6 +552,8 @@ fn stop_wins_over_everything() {
         Outcome::Skipped,
         Outcome::Blocked(Wait::Sight),
         Outcome::Unsure(Wait::Silent),
+        Outcome::Later,
+        Outcome::Locked,
         Outcome::Resized,
         Outcome::Closed,
         Outcome::Failed,
@@ -438,6 +648,10 @@ fn the_answer_of_a_single_click_has_a_name() {
         (Outcome::Blocked(Wait::Edge), "edge"),
         (Outcome::Blocked(Wait::Gone), "gone"),
         (Outcome::Unsure(Wait::Silent), "silent"),
+        (Outcome::Blocked(Wait::Away), "away"),
+        (Outcome::Blocked(Wait::Administrator), "administrator"),
+        (Outcome::Later, "later"),
+        (Outcome::Locked, "locked"),
         (Outcome::Resized, "resized"),
         (Outcome::Closed, "closed"),
         (Outcome::Failed, "failed"),

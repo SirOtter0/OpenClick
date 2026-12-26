@@ -1,6 +1,6 @@
 //! What the person has set up, as the program works with it. Every change is first written to
 //! the file, so that both always say the same.
-use crate::model::{Fault, Library, Mode, Profile, Step, Target};
+use crate::model::{Fault, Library, Mode, Profile, Target};
 use crate::rules::{self, Advice, Method};
 use crate::store::{Loaded, Store};
 use serde::Serialize;
@@ -50,8 +50,8 @@ impl Book {
         }
     }
 
-    /// Takes what the panel sends. The keys and whether the person has seen the first notice
-    /// are not up to the panel.
+    /// Takes what the panel sends. The keys and what the person has been told are not up to
+    /// the panel.
     pub fn save(&mut self, library: Library) -> Result<(), Fault> {
         let old = self.content.as_ref().map_err(|issue| issue.fault())?;
         let keys = old.keys.clone();
@@ -109,15 +109,9 @@ pub fn facts(profile: &Profile) -> Vec<Fact> {
         let own = target.button.unwrap_or(profile.button);
         let advice = |button| rules::advice(place, rules::method(place, target.way, button));
         // The steps can use another button, and that one may need the window in sight.
-        let steps = profile.sequence.steps.iter().filter_map(|step| match step {
-            Step::Click {
-                target_id, button, ..
-            } if *target_id == target.id => Some(button.unwrap_or(own)),
-            _ => None,
-        });
         let strictest = match profile.mode {
             Mode::Click => None,
-            Mode::Sequence => steps.map(advice).max(),
+            Mode::Sequence => profile.buttons(target).map(advice).max(),
         };
         Fact {
             id: target.id.clone(),

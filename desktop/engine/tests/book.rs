@@ -48,7 +48,7 @@ fn the_panel_cannot_change_the_keys_or_the_first_notice() {
     let mut book = folder.book();
     book.change(|library| {
         library.keys.stop = "Control+F9".into();
-        library.told = true;
+        library.told.clicking = true;
     })
     .unwrap();
     let mut sent = Library::fresh();
@@ -57,7 +57,7 @@ fn the_panel_cannot_change_the_keys_or_the_first_notice() {
     let library = book.library().unwrap();
     assert_eq!(library.profiles, sent.profiles);
     assert_eq!(library.keys.stop, "Control+F9");
-    assert!(library.told);
+    assert!(library.told.clicking && !library.told.waiting);
     assert_eq!(&folder.saved(), library);
 }
 
@@ -156,7 +156,7 @@ fn facts_say_what_the_person_may_do_with_the_window() {
 fn the_strictest_step_of_a_sequence_decides() {
     let mut profile = profile();
     let step = |button| Step::Click {
-        target_id: "a".repeat(24),
+        target_id: Some("a".repeat(24)),
         button,
         interval_ms: None,
         repeat: 1,

@@ -1,9 +1,10 @@
-//! The shortcuts that work in every program. Windows tells only about these keys, and OpenClick
-//! hears nothing else of the keyboard.
+//! The shortcuts that work in every program. Windows tells only about these keys. While OpenClick
+//! clicks where the pointer is, it also asks whether Control, Shift, Alt or the Windows key is
+//! down, see `clicks/src/cursor.rs`. It hears nothing else of the keyboard.
 use crate::ask::{self, Wish};
 use crate::panel;
 use crate::state::{Shared, lock};
-use engine::model::{Fault, Keys};
+use engine::model::{At, Fault, Keys};
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -102,12 +103,14 @@ fn pressed(app: &AppHandle, which: Which) {
     thread::spawn(move || toggle(&app));
 }
 
-/// Starts, pauses or resumes. When there is something to ask, the panel opens.
+/// Starts, pauses or resumes. The clicks at the pointer it turns on and off. When there is
+/// something to ask, the panel opens.
 pub fn toggle(app: &AppHandle) {
     let shared = app.state::<Shared>();
     let status = shared.status().filter(|status| status.active());
     let wish = match status {
         Some(status) if status.paused() => Wish::Resume,
+        Some(status) if status.at == At::Pointer => return shared.stop(),
         Some(_) => return shared.runner.pause(),
         None => Wish::Start,
     };

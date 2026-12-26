@@ -1,7 +1,7 @@
 mod common;
 
 use common::{profile, target};
-use engine::model::{Fault, Library, Mode, Profile, Step};
+use engine::model::{At, Fault, Library, Mode, Profile, Step, Told};
 use serde_json::{Value, json};
 
 const SAMPLE: &str = include_str!("../../shared/library.json");
@@ -47,8 +47,9 @@ fn a_fresh_library_is_valid() {
     assert!(profile.targets.is_empty());
     assert_eq!(profile.interval_ms, 100.0);
     assert_eq!(library.keys.stop, "Control+Shift+F8");
-    assert_eq!(library.keys.toggle, None);
-    assert!(!library.told);
+    assert_eq!(library.keys.toggle.as_deref(), Some("Control+Shift+F7"));
+    assert_eq!(profile.at, At::Targets);
+    assert_eq!(library.told, Told::default());
 }
 
 #[test]
@@ -64,6 +65,8 @@ fn accepts_the_edges() {
         ("/profiles/1/limit/value", json!(604_800_000)),
         ("/keys/toggle", Value::Null),
         ("/keys/toggle", json!("Super+KeyJ")),
+        ("/profiles/0/at", json!("pointer")),
+        ("/profiles/1/sequence/steps/0/targetId", Value::Null),
     ] {
         assert_eq!(with(pointer, value.clone()), Ok(()), "{pointer} {value}");
     }
@@ -76,7 +79,7 @@ fn refuses_what_the_panel_never_writes() {
     let step = sample()["profiles"][1]["sequence"]["steps"][1].clone();
     for (pointer, value, fault) in [
         ("/schema", json!(2), Fault::Version),
-        ("/active", json!("00000000000000000000000c"), Fault::Invalid),
+        ("/active", json!("00000000000000000000000d"), Fault::Invalid),
         ("/profiles", json!([]), Fault::Invalid),
         (
             "/profiles",
@@ -95,6 +98,9 @@ fn refuses_what_the_panel_never_writes() {
         ("/profiles/0/name", json!("a\nb"), Fault::Invalid),
         ("/profiles/0/name", json!("n".repeat(61)), Fault::Invalid),
         ("/profiles/0/mode", json!("macro"), Fault::Invalid),
+        ("/profiles/0/at", json!("cursor"), Fault::Invalid),
+        ("/profiles/0/at", Value::Null, Fault::Invalid),
+        ("/told", json!(true), Fault::Invalid),
         ("/profiles/0/intervalMs", json!(9.9), Fault::Range),
         ("/profiles/0/intervalMs", json!(86_400_001), Fault::Range),
         ("/profiles/0/intervalMs", Value::Null, Fault::Invalid),
@@ -253,12 +259,22 @@ fn only_the_targets_in_use_have_to_be_there() {
     profile.mode = Mode::Sequence;
     assert_eq!(used(&profile), "");
     let step = |id: char| Step::Click {
-        target_id: id.to_string().repeat(24),
+        target_id: Some(id.to_string().repeat(24)),
         button: None,
         interval_ms: None,
         repeat: 1,
     };
-    profile.sequence.steps = vec![step('c'), Step::Wait { ms: 5 }, step('a'), step('c')];
+    profile.sequence.steps = vec![step('c'), Step::Wait { ms: 5 }, step('b'), step('c')];
     // In the order of the list, each of them once.
-    assert_eq!(used(&profile), "ac");
+    assert_eq!(used(&profile), "bc");
+    // A step that names none clicks the first one.
+    profile.sequence.steps.push(Step::Click {
+        target_id: None,
+        button: None,
+        interval_ms: None,
+        repeat: 1,
+    });
+    assert_eq!(used(&profile), "abc");
+    profile.at = At::Pointer;
+    assert_eq!(used(&profile), "", "the pointer needs no target");
 }
