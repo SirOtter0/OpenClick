@@ -101,10 +101,11 @@
   ],
 
   "closed": [
-    "OpenClick keeps clicking. Its icon is next to the clock. {keys} stops it.",
-    "OpenClick sigue haciendo clic. Su icono está junto al reloj. {keys} lo detiene.",
-    "L’OpenClick continua fent clic. La seva icona és al costat del rellotge. {keys} l’atura."
+    "OpenClick keeps clicking. Its icon is next to the clock.",
+    "OpenClick sigue haciendo clic. Su icono está junto al reloj.",
+    "L’OpenClick continua fent clic. La seva icona és al costat del rellotge."
   ],
+  "closed.keys": ["{keys} stops it.", "{keys} lo detiene.", "{keys} l’atura."],
   "clicks.one": ["1 click", "1 clic", "1 clic"],
   "clicks": ["{count} clicks", "{count} clics", "{count} clics"],
   "open": ["Open the panel", "Abrir el panel", "Obre el tauler"],

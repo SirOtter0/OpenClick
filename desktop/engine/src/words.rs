@@ -40,6 +40,15 @@ impl Words {
         WORDS.get(key).map_or(key, |texts| &texts[self.0])
     }
 
+    /// The names of the controls, by their type in UI Automation.
+    pub fn kinds(self) -> HashMap<i32, String> {
+        let names = WORDS.iter().filter_map(|(key, texts)| {
+            let kind = key.strip_prefix("kind.")?.parse().ok()?;
+            Some((kind, texts[self.0].clone()))
+        });
+        names.collect()
+    }
+
     /// Shortcuts are saved as `Control+Shift+F8`.
     pub fn keys(self, keys: &str) -> String {
         let name = |key: &str| {

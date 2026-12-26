@@ -167,6 +167,17 @@ pub struct Status {
     pub stats: Stats,
 }
 
+impl Status {
+    /// There is something to stop.
+    pub fn active(&self) -> bool {
+        !matches!(self.phase, Phase::Ended(_))
+    }
+
+    pub fn paused(&self) -> bool {
+        matches!(self.phase, Phase::Paused(_))
+    }
+}
+
 #[derive(Default)]
 struct Counter {
     first: f64,

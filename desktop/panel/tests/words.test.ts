@@ -45,7 +45,7 @@ test('its own words win, and the others are those of the extension', () => {
   expect(say('es', 'IDLE')).toBe('Inactivo');
   expect(say('ca', 'stop')).toBe('Atura');
   expect(say('en', 'storage')).toMatch(/antivirus/);
-  expect(say('es', 'closed', { keys: 'Ctrl + Mayús + F8' })).toContain('Ctrl + Mayús + F8 lo');
+  expect(say('es', 'closed.keys', { keys: 'Ctrl + Mayús + F8' })).toContain('Ctrl + Mayús + F8 lo');
 });
 
 test('a hundred clicks a second is the most', () => {

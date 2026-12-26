@@ -223,7 +223,7 @@ fn require(condition: bool, fault: Fault) -> Result<(), Fault> {
     if condition { Ok(()) } else { Err(fault) }
 }
 
-fn check_id(id: &str) -> Result<(), Fault> {
+pub fn check_id(id: &str) -> Result<(), Fault> {
     let hexadecimal = |c: u8| c.is_ascii_digit() || (b'a'..=b'f').contains(&c);
     require(
         id.len() == 24 && id.bytes().all(hexadecimal),

@@ -153,3 +153,23 @@ fn a_wait_that_ends_is_running_again() {
     run.looked(250.0, Found::Ready);
     assert_eq!(face(Some(run.status(251.0))).dot, Dot::Running);
 }
+
+#[test]
+fn the_types_of_controls_have_names() {
+    let kinds = Words::new(Language::Es, []).kinds();
+    assert_eq!(kinds[&50_000], "Botón");
+    assert_eq!(kinds[&50_005], "Enlace");
+    assert!(kinds.len() > 10);
+}
+
+#[test]
+fn a_run_can_be_stopped_until_it_has_ended() {
+    let mut run = run();
+    assert!(run.status(0.0).active());
+    click(&mut run, 0.0, Outcome::Blocked(Wait::Gone));
+    assert!(run.status(0.0).active());
+    run.pause(1.0);
+    assert!(run.status(1.0).active());
+    run.stop(2.0);
+    assert!(!run.status(2.0).active());
+}

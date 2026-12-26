@@ -37,8 +37,8 @@ pub fn face(words: Words, status: Option<&Status>) -> Face {
             Some(status) => format!("{state} · {}", words.clicks(status.stats.actions)),
             None => state.into(),
         },
-        active: phase.is_some_and(|phase| !matches!(phase, Phase::Ended(_))),
-        paused: matches!(phase, Some(Phase::Paused(_))),
+        active: status.is_some_and(Status::active),
+        paused: status.is_some_and(Status::paused),
     }
 }
 
