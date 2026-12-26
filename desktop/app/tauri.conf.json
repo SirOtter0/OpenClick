@@ -3,7 +3,9 @@
   "productName": "OpenClick",
   "mainBinaryName": "OpenClick",
   "identifier": "io.github.sirotter0.openclick",
-  "build": { "frontendDist": "../panel/dist" },
+  "build": {
+    "frontendDist": "../panel/dist"
+  },
   "app": {
     "windows": [],
     "security": {
@@ -11,5 +13,30 @@
       "capabilities": ["panel"]
     }
   },
-  "bundle": { "icon": ["icons/icon.ico"] }
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/icon.ico"],
+    "publisher": "SirOtter0",
+    "homepage": "https://github.com/SirOtter0/OpenClick",
+    "copyright": "Copyright (c) 2026 SirOtter0 and OpenClick contributors",
+    "category": "Utility",
+    "shortDescription": "Clicks the place you choose in a program while you do other things.",
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper",
+        "silent": true
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "sidebarImage": "installer/side.bmp",
+        "languages": ["English", "Spanish", "Catalan"],
+        "customLanguageFiles": {
+          "Catalan": "installer/Catalan.nsh"
+        }
+      }
+    }
+  }
 }

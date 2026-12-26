@@ -1,0 +1,8 @@
+{
+  "name": "openclick-desktop-tools",
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.1"
+  }
+}

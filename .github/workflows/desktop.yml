@@ -75,6 +75,35 @@ jobs:
           path: desktop/target/release/OpenClick.exe
           if-no-files-found: error
           retention-days: 1
+      - run: pnpm install --frozen-lockfile
+        working-directory: desktop
+      - run: node desktop/installer.mjs
+      # This is what a release gets, so it has to be there for longer.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installer
+          path: desktop/dist/*
+          if-no-files-found: error
+          retention-days: 90
+  install:
+    needs: [build, program]
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          gh run download $env:GITHUB_RUN_ID --repo $env:GITHUB_REPOSITORY --name tools --dir tools
+          gh run download $env:GITHUB_RUN_ID --repo $env:GITHUB_REPOSITORY --name program --dir program
+          gh run download $env:GITHUB_RUN_ID --repo $env:GITHUB_REPOSITORY --name installer --dir installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+      - run: node desktop/check/install.mjs (Get-Item installer/*-setup.exe).FullName edge program/OpenClick.exe
+        env:
+          CHECK_TOOLS: tools
+          CHECK_PICTURES: ${{ contains(github.event.head_commit.message, '[pictures]') }}
   app:
     needs: [build, program]
     runs-on: windows-latest
