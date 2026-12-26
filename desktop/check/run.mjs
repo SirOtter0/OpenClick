@@ -116,6 +116,9 @@ const screenOff = () =>
 
 /** Everything in its place, the notes in front and the pointer in them. */
 async function tidy() {
+  // Windows brings the console of the other helpers to the front when a desktop is closed.
+  for (const { class: kind, window } of await windows())
+    if (kind === 'CASCADIA_HOSTING_WINDOW_CLASS') await person('minimize', { window });
   await person('place', { window: desk.cover, x: 900, y: 640, w: 400, h: 200 });
   await person('place', { window: target.window, ...BOX });
   await person('place', { window: desk.notes, ...NOTES });
@@ -523,13 +526,14 @@ const chosen = async () => {
 
 /** The person points at the target, with the notes in front as always. */
 async function choices() {
-  const id = host === 'firefox' ? '' : 'cookie';
+  const id = 'cookie';
   let first;
   await scene('choosing with the mouse', async () => {
     const { clicks } = target.count();
     await choose();
     await person('move', AT);
-    await says(`${title} · Button`);
+    const label = await says(`${title} · Button`);
+    assert.ok(label.area[2] - label.area[0] > 200, `the label is cut: ${label.area}`);
     const frame = (await drawn()).find((one) => !one.title);
     const [left, top, right, bottom] = frame.area;
     assert.deepEqual([right - left, bottom - top], [312, 312], 'the frame');
