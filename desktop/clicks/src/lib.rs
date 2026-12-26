@@ -115,6 +115,8 @@ pub struct Desk {
     patience: Patience,
     screen: Screen,
     elevated: bool,
+    /// When each program was asked for the first time.
+    met: HashMap<u32, Instant>,
     aims: HashMap<String, Aim>,
     /// What is marked on the screen.
     overlay: Option<Overlay>,
@@ -128,6 +130,7 @@ impl Desk {
             patience: Patience::new(),
             screen: Screen::new(),
             elevated: window::elevated(std::process::id()),
+            met: HashMap::new(),
             aims: HashMap::new(),
             overlay: None,
         }
@@ -140,8 +143,10 @@ impl Desk {
         let mut aim = self.glance(screen)?;
         let start = Instant::now();
         while aim.control.is_none() && rules::browser(&aim.place.window) && start.elapsed() < WAKE {
-            // A browser that has shown its page twice has nothing more to say.
-            let awake = aim.page.is_some();
+            // It can show the page before what is in it. After that time, a browser that has
+            // shown its page twice has nothing more to say.
+            let known = self.met.get(&aim.process);
+            let awake = aim.page.is_some() && known.is_none_or(|first| first.elapsed() >= WAKE);
             thread::sleep(AGAIN);
             aim = self.glance(screen)?;
             if awake && aim.page.is_some() {
@@ -186,6 +191,8 @@ impl Desk {
             height,
             dpi: window.dpi(),
         };
+        let process = window.process();
+        self.met.entry(process).or_insert_with(Instant::now);
         let ((control, page), _) = match &self.eyes {
             Some(eyes) => self.patience.ask(ANSWER, || eyes.look(screen, window)),
             None => Default::default(),
@@ -204,7 +211,7 @@ impl Desk {
         Ok(Aim {
             place,
             window,
-            process: window.process(),
+            process,
             inner,
             offset: inner.place_of(screen),
             size: inner.size().unwrap_or_default(),
