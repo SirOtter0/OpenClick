@@ -1,7 +1,8 @@
 import { el } from '../../../src/ui/dom';
 import { rust } from './bridge';
 import type { Opening } from './bridge';
-import { big, quiet } from './parts';
+import { big, round } from './parts';
+import { picture } from './pictures';
 import { say } from './words';
 import type { Word } from './words';
 
@@ -16,20 +17,18 @@ export function recovery(root: HTMLElement, opening: Opening | null, open: () =>
     rust.recover().then(open, open);
   };
   document.documentElement.lang = locale;
+  const dock = el(
+    'div',
+    'dock',
+    el('span'),
+    big('again', t('again'), picture('loop', 44), open),
+    issue === 'damaged' && round('recover', t('recover'), picture('plus', 28), recover),
+  );
   const shell = el(
     'div',
     'shell',
     el('div', 'body trouble', el('h1', '', t('damaged')), el('p', '', t(reasons[issue]))),
-    el(
-      'footer',
-      '',
-      el(
-        'div',
-        'buttons',
-        big('again', t('again'), open),
-        issue === 'damaged' && quiet('recover', t('recover'), recover),
-      ),
-    ),
+    el('footer', '', dock),
   );
   shell.dataset.face = 'rest';
   root.replaceChildren(shell);

@@ -123,15 +123,33 @@ export function intervalOf(unit: Unit, rate: number): number {
   return unit === 'cps' ? fromCps(rate) : interval(Math.round(rate * 1e6) / 1e3);
 }
 
-/** The speeds that the line below the number can choose. */
-export const marks: readonly number[] = [
-  ...[1, 2, 3, 4, 5, 6, 8, 10, 12],
-  ...[15, 20, 25, 30, 40, 50, 60, 80, 100],
-];
+/** The speeds that are easy to say, from the smallest number to the largest. */
+export const scales: Readonly<Record<Unit, readonly number[]>> = {
+  cps: [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100],
+  ms: [
+    ...[0.01, 0.02, 0.05, 0.1, 0.2, 0.25, 0.5, 1, 1.5, 2, 3, 4, 5, 6, 8],
+    ...[10, 15, 20, 30, 45, 60, 120, 300, 600],
+  ],
+};
 /** Where the nearest of them is. */
-export function markOf(cps: number): number {
-  const away = marks.map((mark) => Math.abs(mark - cps));
+export function markOf(scale: readonly number[], value: number): number {
+  const away = scale.map((mark) => Math.abs(mark - value));
   return away.indexOf(Math.min(...away));
+}
+/** The next one up or down. */
+export function along(scale: readonly number[], value: number, by: 1 | -1): number {
+  const next = by > 0 ? scale.find((mark) => mark > value) : scale.findLast((mark) => mark < value);
+  return next ?? scale.at(by > 0 ? -1 : 0) ?? value;
+}
+/** One more or one less of the first digit: 90, 100, 200. */
+export function nudge(value: number, by: 1 | -1, least = 0): number {
+  if (!value) return Math.max(0, by);
+  const size = 10 ** Math.floor(Math.log10(value));
+  const whole = rounded(value / size);
+  // Below 100 come tens.
+  const step = Math.max(by < 0 && whole === 1 ? size / 10 : size, least);
+  const steps = rounded(value / step);
+  return rounded((by > 0 ? Math.floor(steps) + 1 : Math.ceil(steps) - 1) * step);
 }
 
 /** 2:08, or 1:02:08. */
@@ -144,16 +162,45 @@ export function clock(ms: number): string {
 }
 
 /** What a run does with the only target, or what the profile says for all of them. */
-export function done({ button, intervalMs, targets }: Profile) {
-  const own = targets.length === 1 ? targets[0] : undefined;
+export function done({ button, intervalMs, targets, at }: Profile) {
+  const own = at === 'targets' && targets.length === 1 ? targets[0] : undefined;
   return { button: own?.button ?? button, intervalMs: own?.intervalMs ?? intervalMs };
 }
 
 /** The targets that a run clicks. */
-export function used({ mode, targets, sequence }: Profile): Target[] {
+export function used({ mode, at, targets, sequence }: Profile): Target[] {
+  if (at === 'pointer') return [];
   if (mode === 'click') return targets;
-  const clicked = new Set(sequence.steps.map((step) => step.kind === 'click' && step.targetId));
+  const first = targets[0]?.id;
+  const clicked = new Set(
+    sequence.steps.map((step) => step.kind === 'click' && (step.targetId ?? first)),
+  );
   return targets.filter((target) => clicked.has(target.id));
+}
+/** The shortest time between two of its clicks. */
+export function quickest(profile: Profile): number {
+  const { at, mode, targets, sequence, intervalMs } = profile;
+  const known = at === 'pointer' ? [] : targets;
+  const all = [
+    ...(mode === 'click' ? known : []),
+    ...(mode === 'click' ? [] : sequence.steps.filter((step) => step.kind === 'click')),
+  ].map((item) => {
+    if (!('targetId' in item) || item.intervalMs !== null) return item.intervalMs ?? intervalMs;
+    const target = known.find(({ id }) => id === item.targetId) ?? known[0];
+    return target?.intervalMs ?? intervalMs;
+  });
+  return all.length ? Math.min(...all) : intervalMs;
+}
+/** There is something to click. */
+export function ready(profile: Profile): boolean {
+  if (profile.at === 'targets') return used(profile).length > 0;
+  return profile.mode === 'click' || profile.sequence.steps.some(({ kind }) => kind === 'click');
+}
+/** A step that was made without a target goes to the first one. */
+export function complete({ targets, sequence }: Profile): void {
+  const [first] = targets;
+  if (first)
+    for (const step of sequence.steps) if (step.kind === 'click') step.targetId ??= first.id;
 }
 
 export function programName(program: string): string {
@@ -187,12 +234,12 @@ export function stateOf(report: Report | null) {
   }
 }
 
-/** The color of the whole window: quiet, clicking, or in need of the person. */
+/** The color of the whole window: quiet, clicking, or until the person does something. */
 export type Face = 'rest' | 'run' | 'wait';
 export function faceOf(report: Report | null): Face {
-  if (report?.phase === 'running') return 'run';
-  const waits = report?.phase === 'waiting';
-  return waits || (report?.phase === 'paused' && report.why !== 'person') ? 'wait' : 'rest';
+  if (!report || report.phase === 'ended') return 'rest';
+  // The pointer is only on its way to the game.
+  return report.phase === 'running' || report.why === 'away' ? 'run' : 'wait';
 }
 
 /** The answer of Try. `none` says that no way is left. */
@@ -210,8 +257,10 @@ export interface Line {
   bare?: true;
   /** The whole text tells how the run goes. */
   run?: true;
-  /** What the button in the line says. */
+  /** The person says whether the click counted. This is what the no is called. */
   ask?: 'try.another' | 'try.nothing';
+  /** A shortcut, which comes before the words. */
+  keys?: string;
 }
 
 /** The one line above the buttons. */
@@ -220,8 +269,10 @@ export function lineOf(
   tried: Tried | null,
   advice: Advice | null,
 ): Line | null {
-  if (report?.phase === 'waiting')
-    return { word: `wait.${report.why}`, strong: true, bare: true, run: true };
+  if (report?.phase === 'waiting') {
+    const line = { word: `wait.${report.why}`, bare: true, run: true } as const;
+    return report.why === 'away' ? line : { ...line, strong: true };
+  }
   if (report?.phase === 'paused' && report.why !== 'person')
     return { word: `pause.${report.why}`, strong: true, bare: true, run: true };
   if (report?.phase === 'ended' && report.why !== 'person') {

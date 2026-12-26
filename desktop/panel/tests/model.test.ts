@@ -2,19 +2,24 @@ import { expect, test } from 'vitest';
 import saved from '../../shared/library.json';
 import words from '../../shared/words.json';
 import {
+  along,
   bare,
   clock,
+  complete,
   done,
   faceOf,
   intervalOf,
   lineOf,
   markOf,
-  marks,
   nameOf,
   newProfile,
   newTarget,
+  nudge,
   paced,
+  quickest,
   rateOf,
+  ready,
+  scales,
   stateOf,
   strictest,
   used,
@@ -66,12 +71,33 @@ test('the speed is written in clicks a second or in seconds', () => {
   expect(() => intervalOf('ms', 0.009)).toThrow();
 });
 
-test('the line below the speed has marks that are easy to say', () => {
-  expect([marks[0], marks.at(-1)]).toEqual([1, 100]);
-  expect(marks).toEqual([...marks].sort((a, b) => a - b));
-  expect(marks.map(markOf)).toEqual(marks.map((_, at) => at));
+test('the speed moves along marks that are easy to say', () => {
+  const { cps, ms } = scales;
+  expect([cps[0], cps.at(-1), ms[0], ms.at(-1)]).toEqual([1, 100, 0.01, 600]);
+  for (const marks of [cps, ms]) {
+    expect(marks).toEqual([...marks].sort((a, b) => a - b));
+    expect(marks.map((mark) => markOf(marks, mark))).toEqual(marks.map((_, at) => at));
+  }
   // Any other speed is at the nearest one.
-  expect([markOf(0.2), markOf(9.4), markOf(13)]).toEqual([0, marks.indexOf(10), marks.indexOf(12)]);
+  expect([0.2, 9.4, 13].map((value) => cps[markOf(cps, value)])).toEqual([1, 10, 12]);
+  // One step from there goes to the next mark, and the ends stay where they are.
+  expect([along(cps, 10, 1), along(cps, 10, -1)]).toEqual([12, 8]);
+  expect([along(cps, 11, 1), along(cps, 11, -1)]).toEqual([12, 10]);
+  expect([along(cps, 100, 1), along(cps, 0.5, -1), along(cps, 0.5, 1)]).toEqual([100, 1, 1]);
+});
+
+test('a number changes by one of its first digit', () => {
+  expect([nudge(1, 1), nudge(9, 1), nudge(10, 1), nudge(100, 1)]).toEqual([2, 10, 20, 200]);
+  expect([nudge(100, -1), nudge(200, -1), nudge(20, -1), nudge(10, -1)]).toEqual([90, 100, 10, 9]);
+  expect([nudge(150, 1), nudge(150, -1), nudge(12.5, -1)]).toEqual([200, 100, 10]);
+  expect([nudge(0.5, 1), nudge(0.5, -1), nudge(1, -1), nudge(0.7, 1)]).toEqual([
+    0.6, 0.4, 0.9, 0.8,
+  ]);
+  expect([nudge(0, 1), nudge(0, -1)]).toEqual([1, 0]);
+  // Whole seconds, if nobody asks for less.
+  expect([nudge(1, -1, 1), nudge(0.5, 1, 1), nudge(2.5, -1, 1), nudge(100, -1, 1)]).toEqual([
+    ...[0, 1, 2, 90],
+  ]);
 });
 
 test('time is written like on a clock', () => {
@@ -89,12 +115,93 @@ test('the only target counts with what it has of its own', () => {
   expect(done({ ...game, targets: [own] })).toEqual({ button: 'right', intervalMs: 250 });
   // With several of them each one has its own, and the profile speaks for the others.
   expect(done({ ...game, targets: [own, far] })).toEqual(base);
+  // It waits while the clicks go where the pointer is.
+  expect(done({ ...game, at: 'pointer', targets: [own] })).toEqual(base);
 });
 
 test('only what a sequence clicks counts', () => {
   const profile = { ...structuredClone(two), targets: [cookie, far] };
   expect(used({ ...profile, mode: 'click' })).toEqual([cookie, far]);
   expect(used({ ...profile, mode: 'sequence' })).toEqual([far]);
+  // A step without a target clicks the first one.
+  const step = {
+    kind: 'click',
+    targetId: null,
+    button: null,
+    intervalMs: null,
+    repeat: 1,
+  } as const;
+  const steps = { steps: [step], loops: 1 };
+  expect(used({ ...profile, mode: 'sequence', sequence: steps })).toEqual([cookie]);
+  for (const mode of ['click', 'sequence'] as const)
+    expect(used({ ...profile, mode, at: 'pointer' })).toEqual([]);
+});
+
+test('the shortest time between two clicks of a run', () => {
+  const step = {
+    kind: 'click',
+    targetId: null,
+    button: null,
+    intervalMs: null,
+    repeat: 1,
+  } as const;
+  const own = { ...cookie, intervalMs: 20 };
+  const steps = [{ ...step }, { ...step, intervalMs: 5 }, { kind: 'wait', ms: 1 } as const];
+  const profile = {
+    ...game,
+    targets: [own, { ...far, intervalMs: 40 }],
+    sequence: { steps, loops: 1 },
+  };
+  expect(quickest(profile)).toBe(20);
+  expect(quickest({ ...profile, at: 'pointer' })).toBe(100);
+  expect(quickest({ ...profile, targets: [] })).toBe(100);
+  expect(quickest({ ...profile, mode: 'sequence' })).toBe(5);
+  const one = { steps: [{ ...step }], loops: 1 };
+  expect(quickest({ ...profile, mode: 'sequence', sequence: one })).toBe(20);
+  expect(quickest({ ...profile, mode: 'sequence', sequence: one, at: 'pointer' })).toBe(100);
+});
+
+test('a run needs something to click', () => {
+  const click = {
+    kind: 'click',
+    targetId: null,
+    button: null,
+    intervalMs: null,
+    repeat: 1,
+  } as const;
+  const wait = { kind: 'wait', ms: 5 } as const;
+  const profile = (change: object, steps: Library['profiles'][0]['sequence']['steps'] = []) =>
+    ({ ...game, targets: [], sequence: { steps, loops: 1 }, ...change }) as typeof game;
+  const line = { mode: 'sequence' };
+  expect(ready(profile({}))).toBe(false);
+  expect(ready(profile({ targets: [cookie] }))).toBe(true);
+  expect(ready(profile({ at: 'pointer' }))).toBe(true);
+  expect(ready(profile({ ...line, targets: [cookie] }, [wait]))).toBe(false);
+  expect(ready(profile({ ...line, targets: [cookie] }, [click]))).toBe(true);
+  expect(ready(profile(line, [click]))).toBe(false);
+  expect(ready(profile({ ...line, at: 'pointer' }, [wait]))).toBe(false);
+  expect(ready(profile({ ...line, at: 'pointer' }, [wait, click]))).toBe(true);
+});
+
+test('steps without a target get the first one as soon as there is one', () => {
+  const click = {
+    kind: 'click',
+    targetId: null,
+    button: null,
+    intervalMs: null,
+    repeat: 1,
+  } as const;
+  const steps = [{ ...click }, { kind: 'wait', ms: 5 }, { ...click, targetId: far.id }] as const;
+  const profile = (targets: (typeof cookie)[]) =>
+    structuredClone({ ...game, targets, sequence: { steps: [...steps], loops: 1 } });
+  const ids = (one: typeof game) =>
+    one.sequence.steps.map((step) => (step.kind === 'click' ? step.targetId : step.ms));
+  const some = profile([cookie, far]);
+  complete(some);
+  expect(ids(some)).toEqual([cookie.id, 5, far.id]);
+  const none = profile([]);
+  complete(none);
+  expect(ids(none)).toEqual([null, 5, far.id]);
 });
 
 test('the target has the name of its program and of what is pressed', () => {
@@ -133,7 +240,10 @@ test('the window has another color while it clicks and while it needs the person
     [null, 'rest'],
     [report('running'), 'run'],
     [report('waiting', 'edge'), 'wait'],
-    [report('paused', 'person'), 'rest'],
+    // At the pointer this is only the way to the game.
+    [report('waiting', 'away'), 'run'],
+    [report('waiting', 'administrator'), 'wait'],
+    [report('paused', 'person'), 'wait'],
     [report('paused', 'slept'), 'wait'],
     [report('paused', 'resized'), 'wait'],
     [report('ended', 'limit'), 'rest'],
@@ -148,6 +258,9 @@ test('the reason of the run comes first, then the answer of Try, then the advice
   });
   expect(lineOf(report('paused', 'slept'), sent, 'free')).toEqual({
     ...{ word: 'pause.slept', strong: true, bare: true, run: true },
+  });
+  expect(lineOf(report('waiting', 'away'), sent, null)).toEqual({
+    ...{ word: 'wait.away', bare: true, run: true },
   });
   // The click before a run has nothing to say any more.
   expect(lineOf(report('running'), sent, 'free')).toEqual({ word: 'advice.free' });

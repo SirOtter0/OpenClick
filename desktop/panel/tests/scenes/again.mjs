@@ -35,8 +35,9 @@ scene('a double click on Start does not say yes', {}, async (p) => {
   await opened(p);
   // The dialog has just come below the pointer.
   const { x, y, width, height } = await p.box('ok');
+  assert.ok(Math.abs(x + width / 2 - 190) < 24, 'yes is where Start was');
   await p.page.mouse.click(x + width / 2, y + height / 2);
-  await p.page.waitForTimeout(500);
+  await p.page.waitForTimeout(550);
   assert.equal(await dialog(p).count(), 1);
   await p.page.mouse.click(x + width / 2, y + height / 2);
   await closed(p);
@@ -113,7 +114,7 @@ scene('trying asks too, and then clicks', {}, async (p) => {
   await p.click('ok');
   await closed(p);
   await p.page.waitForSelector('#another');
-  assert.equal(await p.text('line'), es('try.sent') + ' ' + es('try.another'));
+  assert.equal(await p.text('line'), es('try.count'));
   assert.equal(await p.state(), '');
 });
 
@@ -176,7 +177,7 @@ scene('the new place of a target is not lost with the next change', {}, async (p
   await p.click('ok');
   await closed(p);
   await p.click('stop');
-  await p.choose('button', 'right');
+  await p.click('button-right');
   await p.until((profile) => profile.button === 'right');
   assert.deepEqual((await p.profile()).targets[0].place.point, { x: 77, y: 88 });
 });

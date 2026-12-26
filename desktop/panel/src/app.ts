@@ -1,24 +1,42 @@
 import { uid } from '../../../src/core/model';
 import type { Button, Unit } from '../../../src/core/model';
 import { detect } from '../../../src/i18n/page';
-import { btn, el, identify, label, tool } from '../../../src/ui/dom';
+import { el, identify, label } from '../../../src/ui/dom';
+import type { Child } from '../../../src/ui/dom';
 import { faultOf, rust } from './bridge';
 import type { Answer, Intent, Opening, Pulse, Question, Said, Which } from './bridge';
-import { clicks, profileChoice } from './clicks';
+import { clicks, limited } from './clicks';
 import { help } from './help';
 import { namesOf } from './keys';
-import { bare, faceOf, lineOf, nameOf, newTarget, rateOf, stateOf, strictest, used } from './model';
+import {
+  bare,
+  complete,
+  done,
+  faceOf,
+  lineOf,
+  nameOf,
+  newTarget,
+  paced,
+  quickest,
+  rateOf,
+  ready,
+  stateOf,
+  strictest,
+  used,
+} from './model';
 import type { Fact, Library, Line, Place, Profile, Report, Target, Tried, Way } from './model';
 import { leave } from './motion';
-import { big, quiet, refresh, tell } from './parts';
-import type { Page, Wire } from './parts';
-import { profiles } from './profiles';
+import { alive, big, caps, pictures, refresh, round, tell, tool } from './parts';
+import type { Dock, Page, Wire } from './parts';
+import { drawn, hare, mouse, picture } from './pictures';
+import type { Picture } from './pictures';
+import { profileChoice, profiles } from './profiles';
 import { steps } from './sequence';
 import { settings } from './settings';
-import { details } from './stats';
+import { details, result, resultButton } from './stats';
 import { targetList, targetPage } from './targets';
 import { say, some } from './words';
-import type { Phrase, Word } from './words';
+import type { Word } from './words';
 
 type Screen =
   ('main' | 'targets' | 'target' | 'steps') | ('stats' | 'profiles' | 'settings' | 'help');
@@ -29,6 +47,8 @@ interface Box {
   submit?: () => void | false;
   action?: string;
   danger?: boolean;
+  /** What it has counts at once, so there is nothing to cancel. */
+  light?: boolean;
   /** Another button, after the one that submits. */
   more?: HTMLElement | false;
   /** However it is closed. */
@@ -42,8 +62,10 @@ interface Notice {
   /** Where the person can do something about it. */
   go?: 'settings';
 }
-/** A double click on Start must not press Stop, which takes its place. */
-const TWICE = 400;
+/** The second half of a double click comes this soon, and this near. */
+const TWICE = { ms: 500, px: 24 };
+/** Everything that a click changes the screen with. */
+const PRESSED = 'button, .press';
 
 export class App {
   facts: Fact[];
@@ -80,9 +102,9 @@ export class App {
   private order = 0;
   private timer: number | undefined;
   private opener = '';
-  /** The buttons at the bottom, and since when they are there. */
-  private pair = '';
-  private since = -TWICE;
+  private beside = false;
+  /** The last click, and what it was on. */
+  private last = { time: -TWICE.ms, x: 0, y: 0, on: '' };
   private readonly shell = el('div', 'shell');
   private readonly box = el('dialog');
   private readonly alert = el('div', 'alert');
@@ -108,6 +130,13 @@ export class App {
     root.replaceChildren(this.shell, this.box, this.voice);
     document.addEventListener('keydown', (event) => this.key(event));
     document.addEventListener('click', (event) => this.twice(event), true);
+    // Beside a dialog that has nothing to cancel. A hand that slips out of a field is not there.
+    this.box.addEventListener('mousedown', ({ target }) => {
+      this.beside = target === this.box && 'light' in this.box.dataset;
+    });
+    this.box.addEventListener('click', ({ target }) => {
+      if (this.beside && target === this.box) this.dismiss();
+    });
     document.addEventListener('visibilitychange', () => void this.ask());
     this.box.addEventListener('cancel', (event) => {
       event.preventDefault();
@@ -147,14 +176,13 @@ export class App {
   private get paused() {
     return this.report?.phase === 'paused';
   }
-  /** There is something to click. */
   get ready() {
-    return used(this.profile).length > 0;
+    return ready(this.profile);
   }
   /** The only target. With several of them each has its own Try. */
   get single(): Target | undefined {
-    const { mode, targets } = this.profile;
-    return mode === 'click' && targets.length === 1 ? targets[0] : undefined;
+    const { mode, at, targets } = this.profile;
+    return mode === 'click' && at === 'targets' && targets.length === 1 ? targets[0] : undefined;
   }
   /** The end of a run is told until the person does something else. */
   private get current() {
@@ -172,9 +200,24 @@ export class App {
   nameOf(target: Target, clicked = target.button ?? this.profile.button) {
     return nameOf(this.locale, target, this.methodOf(target, clicked));
   }
-  /** "10 times a second", or "0.1 seconds apart" */
-  rate(intervalMs: number, unit: Unit = this.profile.unit): Phrase {
+  /** "10 clicks a second", or "0.1 seconds apart" */
+  rate(intervalMs: number, unit: Unit = this.profile.unit): string {
     return some(this.locale, `rate.${unit}`, rateOf(unit, intervalMs));
+  }
+  /** Another speed. The only target may have had one of its own. */
+  pace(intervalMs: number) {
+    this.profile.intervalMs = intervalMs;
+    if (this.single) this.single.intervalMs = null;
+  }
+  /** Another kind of click. */
+  clicking(button: Button) {
+    const { profile, single } = this;
+    this.edit(() => {
+      profile.button = button;
+      if (single) single.button = null;
+      const now = done(profile).intervalMs;
+      if (paced(button, now) !== now) this.pace(paced(button, now));
+    });
   }
 
   private key(event: KeyboardEvent) {
@@ -185,12 +228,18 @@ export class App {
     const escape = event.key === 'Escape' && !event.repeat;
     if (escape && !this.box.open && this.busy) this.act('stop');
   }
-  /** The second half of a double click falls on buttons that have just come. A key does not. */
+  /** The second half of a double click falls on what has just come there. A key does not. */
   private twice(event: MouseEvent) {
-    const late = performance.now() - this.since >= TWICE;
-    if (late || !event.detail || !(event.target as Element).closest('.buttons')) return;
-    event.preventDefault();
-    event.stopPropagation();
+    if (!event.detail) return;
+    const { last } = this;
+    const { clientX: x, clientY: y, timeStamp: time } = event;
+    const node = (event.target as Element).closest<HTMLElement>(PRESSED);
+    const on = node ? `${node.id} ${node.getAttribute('aria-label') ?? node.textContent}` : '';
+    const near = time - last.time < TWICE.ms && Math.hypot(x - last.x, y - last.y) < TWICE.px;
+    if (near && last.on && (on !== last.on || node?.dataset.once !== undefined)) {
+      event.preventDefault();
+      event.stopPropagation();
+    } else this.last = { time, x, y, on };
   }
 
   /** Says whether the run has another state. */
@@ -334,7 +383,7 @@ export class App {
    *  they are right. */
   private question({ program, targets, at, of }: Question) {
     const { t } = this;
-    const next = quiet('next', t('ask.next'), () => this.reply('next'));
+    const next = round('next', t('ask.next'), picture('loop', 28), () => this.reply('next'));
     const turn = t('ask.turn', { at: String(at), of: String(of) });
     const again = this.asking && at > 1;
     this.asking = true;
@@ -392,6 +441,7 @@ export class App {
       const save = () => {
         if (target) Object.assign(target, { place, way: place.control ? way : 'auto' });
         else targets.push(newTarget(id, place));
+        complete(this.profile);
       };
       this.edit(save, true, target ? '' : `edit-${targets.length + 1}`);
     });
@@ -447,7 +497,8 @@ export class App {
   /** A number counts as soon as it is right. */
   readonly number: Wire = (input, accept) => {
     input.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' && input.reportValidity()) input.blur();
+      // In a dialog the same key says that this is all.
+      if (event.key === 'Enter' && !input.form && input.reportValidity()) input.blur();
     });
     return this.wire(input, () => this.edit(() => accept(input.valueAsNumber), false));
   };
@@ -499,8 +550,8 @@ export class App {
     const all = 'button, input, select, footer, [tabindex="0"]';
     for (const node of this.shell.querySelectorAll<HTMLElement>(all)) {
       const words = '=' + (node.getAttribute('aria-label') ?? node.textContent);
-      // The two at the bottom change what they do, and then they are not the same any more.
-      const other = !node.id || node.closest('.buttons');
+      // This one starts, pauses and resumes, and then it is not the same any more.
+      const other = !node.id || node.id === 'primary';
       let place = (node.id && '#' + node.id) + (other ? words : '');
       while (places.has(place)) place += '=';
       places.set(place, node);
@@ -516,7 +567,11 @@ export class App {
    *  held would press them. */
   private focus(place: string, own = false) {
     if (!place) return;
-    const same = this.places().get(place);
+    const places = this.places();
+    // Whoever has paused may want to go on with the same key.
+    const [pause, resume] = ['#primary=' + this.t('pause'), '#primary=' + this.t('resume')];
+    const other = own && { [pause]: resume, [resume]: pause }[place];
+    const same = places.get(place) ?? places.get(other || '');
     const next = this.shell.querySelector<HTMLElement>(own ? '.big:enabled' : 'footer');
     const near = same?.matches(':disabled') === false ? same : next;
     if (near) near.focus({ preventScroll: true });
@@ -537,10 +592,11 @@ export class App {
       this.alert.hidden = true;
     };
     const { word, values, go } = notice;
-    const there = go && btn(t(go), () => this.go(go));
-    const link = there && identify('to-' + go, there);
-    const text = el('span', '', t(word, values), there && ' ', link);
-    this.alert.replaceChildren(text, tool(t('close'), close, 'close'));
+    const there = go && tool('to-' + go, t(go), picture('gear', 22), () => this.go(go));
+    const shut = tool('close', t('close'), picture('close', 22), close);
+    this.alert.replaceChildren(
+      ...el('div', '', el('span', '', t(word, values)), there, shut).childNodes,
+    );
   }
 
   private get title() {
@@ -550,15 +606,27 @@ export class App {
     return screen === 'main' || screen === 'target' ? '' : t(screen);
   }
   private header() {
-    const { t, screen, busy } = this;
+    const { t, screen, busy, profile } = this;
     const state = busy && el('b', 'state', t(stateOf(this.report)));
-    if (screen === 'main') {
-      const open = tool(t('settings'), () => this.go('settings'), 'settings');
-      open.querySelector('path')?.setAttribute('d', SLIDERS);
-      return el('header', '', state || profileChoice(this), identify('settings', open));
+    if (screen !== 'main') {
+      const back = tool('back', t('back'), picture('back', 26), () => this.back());
+      return el('header', '', back, el('h1', '', this.title), state);
     }
-    const back = tool(t('back'), () => this.back(), 'back');
-    return el('header', '', identify('back', back), el('h1', '', this.title), state);
+    const mode = pictures<Profile['mode']>(
+      'mode',
+      t('mode'),
+      profile.mode,
+      [
+        { value: 'click', title: t('mode.click'), art: mouse(null, 19) },
+        { value: 'sequence', title: t('mode.sequence'), art: picture('steps', 22) },
+      ],
+      (mode) =>
+        this.edit(() => {
+          profile.mode = mode;
+        }),
+    );
+    const open = tool('settings', t('settings'), picture('gear', 26), () => this.go('settings'));
+    return el('header', '', state || profileChoice(this) || el('span'), !busy && mode, open);
   }
   private page(): Page {
     const { screen, target } = this;
@@ -570,16 +638,32 @@ export class App {
     if (screen === 'help') return help(this);
     return screen === 'stats' ? details(this) : clicks(this);
   }
-  /** Stop is on every screen, at the same place. */
-  private running(): NonNullable<Page['buttons']> {
-    const { t, paused } = this;
-    const stop = () => this.act('stop');
-    if (paused)
-      return [
-        big('primary', t('resume'), () => this.act('resume')),
-        quiet('stop', t('stop'), stop),
-      ];
-    return [big('stop', t('stop'), stop), quiet('primary', t('pause'), () => this.act('pause'))];
+  /** Stop is on every screen, at the place of Start. */
+  private running(): Dock {
+    const { t, paused, screen } = this;
+    const stop = big('stop', t('stop'), picture('stop', 42), () => this.act('stop'));
+    return [
+      paused
+        ? round('primary', t('resume'), picture('play', 28), () => this.act('resume'))
+        : round('primary', t('pause'), picture('pause', 28), () => this.act('pause')),
+      limited(this) ? el('div', 'way', stop, this.progress()) : stop,
+      screen === 'main' &&
+        round('statistics', t('details'), picture('chart', 28), () => this.go('stats')),
+    ];
+  }
+  /** A ring around Stop that closes until the limit. */
+  private progress() {
+    const ring = drawn(
+      `<svg width="100" height="100" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47"/>
+      <circle class="done" cx="50" cy="50" r="47" pathLength="100"/></svg>`,
+    );
+    const node = identify('progress', label(el('div', 'progress', ring), this.t('progress')));
+    node.setAttribute('role', 'progressbar');
+    return alive(node, () => {
+      const part = Math.round((this.report?.stats.progress ?? 0) * 100);
+      node.setAttribute('aria-valuenow', String(part));
+      ring.lastElementChild?.setAttribute('stroke-dasharray', `${part} 200`);
+    });
   }
 
   /** `own` is what the person has just done here. */
@@ -596,23 +680,21 @@ export class App {
     // It is gone, because it was deleted or could not be saved.
     if (this.screen === 'target' && !this.target) this.screen = this.trail.pop()?.screen ?? 'main';
     const page = this.page();
-    const buttons = this.busy ? this.running() : page.buttons;
+    const dock = this.busy ? this.running() : page.dock;
     const area = el('div', 'body ' + this.screen, ...page.body);
-    const pair = el('div', 'buttons', ...(buttons ?? []));
-    const footer = el('footer', '', this.lines, pair);
+    const footer = el('footer', '', this.lines, docked(dock));
     footer.tabIndex = -1;
     shell.dataset.face = face;
-    shell.replaceChildren(this.header(), this.alert, area, ...(buttons ? [footer] : []));
-    if (this.pair !== pair.textContent) this.since = performance.now();
-    this.pair = pair.textContent;
+    shell.classList.toggle('main', this.screen === 'main');
+    shell.classList.toggle('running', this.report?.phase === 'running');
+    shell.replaceChildren(this.header(), this.alert, area, ...(dock ? [footer] : []));
     this.patch();
     // Nothing can be changed during a run, so there is nothing to do with a row.
     if (this.busy) lockRows(area);
     area.scrollTop = scrolled;
-    const here = show ? document.getElementById(show)?.closest('.row') : null;
-    if (here) here.scrollIntoView({ block: 'nearest' });
+    if (show) reveal(show);
     else if (!keep)
-      area.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'center' });
+      area.querySelector('.profile[aria-pressed="true"]')?.scrollIntoView({ block: 'center' });
     // With nothing inside that can have the focus, the keyboard still has to scroll it.
     const still = !area.querySelector(':is(button, input, select):enabled');
     if (still && area.scrollHeight > area.clientHeight) {
@@ -627,45 +709,83 @@ export class App {
   private get line(): Line | null {
     const { slow, screen, target, profile, tried, busy } = this;
     if (slow) return { word: slow };
-    if (!busy && screen === 'profiles') return null;
-    if (!busy && screen === 'targets') return { word: 'targets.order' };
     if (!busy && screen === 'steps')
       return profile.sequence.steps.length ? null : { word: 'steps.help' };
-    const clicked = target ? [target] : used(profile);
-    const ids = clicked.map(({ id }) => id);
+    if (!busy && screen !== 'main' && !target) return null;
+    const ids = (target ? [target] : used(profile)).map(({ id }) => id);
     const line = lineOf(target && !busy ? null : this.current, tried, strictest(this.facts, ids));
-    if (line || clicked.length) return line;
-    return { word: profile.mode === 'click' ? 'pick.help' : 'steps.help' };
+    if (line || target) return line;
+    if (!this.ready) {
+      const clicks = profile.mode === 'click' || used({ ...profile, mode: 'click' }).length === 0;
+      const some = profile.sequence.steps.some(({ kind }) => kind === 'click');
+      return { word: clicks && (profile.mode === 'click' || some) ? 'pick.help' : 'steps.help' };
+    }
+    return profile.at === 'pointer' ? this.switch : null;
   }
-  /** What changes without a redraw: the counter, the words of the numbers and the lines. */
+  /** While the mouse itself clicks, only the keyboard is free to end that. */
+  private get switch(): Line | null {
+    const { library, taken, busy, paused } = this;
+    const { stop, toggle } = library.keys;
+    if (toggle && !taken.includes('toggle'))
+      return { word: paused ? 'keys.on' : busy ? 'keys.off' : 'keys.toggles', keys: toggle };
+    if (!busy) return { word: 'pointer.help' };
+    return paused || taken.includes('stop') ? null : { word: 'keys.off', keys: stop };
+  }
+  /** What changes without a redraw: the counter, the numbers and the lines. */
   private patch() {
     refresh(this.shell);
+    refresh(this.box);
     this.alert.hidden = !this.notice;
-    const { t, profile, target, line } = this;
-    const text = line ? (line.bare ? bare(t(line.word)) : t(line.word)) : '';
+    const { t, profile, target, line, busy, locale } = this;
+    const ask = line?.ask;
+    const said = !line ? '' : line.bare ? bare(t(line.word)) : t(ask ? 'try.count' : line.word);
+    const before = ask ? t('try.sent') : line?.keys && namesOf(locale, line.keys);
     const state = t(stateOf(this.current));
-    tell(this.voice, line?.run ? t(line.word) : [state, text].filter(Boolean).join('. '));
-    const clicked = target ? [target] : used(profile);
-    const fast = clicked.some(({ intervalMs }) => (intervalMs ?? profile.intervalMs) < 25);
-    const told = JSON.stringify([line, text, fast]);
+    const heard = [before, said].filter(Boolean).join(' ');
+    tell(this.voice, line?.run ? t(line.word) : [state, heard].filter(Boolean).join('. '));
+    const speed = target ? (target.intervalMs ?? profile.intervalMs) : quickest(profile);
+    const fast = !busy && (target !== undefined || this.screen === 'main') && speed < 25;
+    const over = this.screen === 'main' && !fast && !ask ? result(this) : '';
+    const told = JSON.stringify([line, said, fast, over, locale]);
     if (this.told === told) return;
     this.told = told;
-    const held = this.lines.contains(document.activeElement);
-    const again = line?.ask && btn(t(line.ask), () => this.another());
-    this.lines.replaceChildren(
-      identify(
-        'line',
-        el(
-          'p',
-          line?.strong ? 'strong' : '',
-          text,
-          again && ' ',
-          again && identify('another', again),
-        ),
+    const held = this.lines.contains(document.activeElement) && document.activeElement?.id;
+    const art = line && looks[line.word];
+    const text = identify(
+      'line',
+      el(
+        'p',
+        line?.strong ? 'strong' : '',
+        art && picture(art, 22),
+        line?.keys && caps(locale, line.keys),
+        line?.keys && ' ',
+        said && el('span', '', said),
       ),
-      ...(fast ? [identify('fast', el('p', '', t('fast')))] : []),
     );
-    if (held) (again || document.getElementById('try'))?.focus();
+    const yes = () => {
+      this.tried = null;
+      this.draw(true, true);
+    };
+    const parts: Child[] = [
+      over && resultButton(this, over),
+      ask
+        ? el(
+            'div',
+            'ask',
+            text,
+            tool('counted', t('ask.yes'), picture('check'), yes),
+            tool('another', t(ask), picture('close'), () => this.another()),
+          )
+        : text,
+      fast && identify('fast', el('p', '', hare(), el('span', '', t('fast')))),
+    ];
+    this.lines.replaceChildren(...el('div', '', ...parts).childNodes);
+    if (held)
+      (
+        document.getElementById(held) ??
+        document.getElementById('try') ??
+        this.shell.querySelector<HTMLElement>('.big:enabled')
+      )?.focus();
   }
 
   close() {
@@ -686,24 +806,26 @@ export class App {
     const ok = this.box.querySelector<HTMLButtonElement>('#ok');
     if (ok) ok.disabled = !allowed;
   }
-  modal({ title, body, submit, action, danger, more, closed, careful }: Box) {
-    const { t } = this;
-    const ok = submit && big('ok', action ?? t('save'), () => {});
-    if (ok) ok.type = 'submit';
-    if (danger) ok?.classList.add('danger');
-    const cancel = quiet('cancel', t(submit ? 'cancel' : 'close'), () => this.dismiss());
-    const buttons = el('div', 'buttons', ok, more, cancel);
-    const form = el('form', '', el('h2', '', title), body, buttons);
+  modal({ title, body, submit, action, danger, light, more, closed, careful }: Box) {
+    const { t, box } = this;
+    const art = picture(danger ? 'trash' : 'check', 42);
+    const ok = big('ok', action ?? t(light ? 'done' : 'save'), art, () => {});
+    ok.type = 'submit';
+    if (danger) ok.classList.add('danger');
+    const cancel = round('cancel', t('cancel'), picture('close', 28), () => this.dismiss());
+    const dock = docked([!light && cancel, ok, more]);
+    const form = el('form', '', el('h2', '', title), body, dock);
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       if (submit?.() !== false) this.close();
     });
-    if (!this.box.contains(document.activeElement)) this.opener = this.focused;
-    this.box.setAttribute('aria-label', title);
-    this.box.replaceChildren(form);
-    this.since = performance.now();
-    if (closed) this.box.addEventListener('close', closed, { once: true });
-    if (!this.box.open) this.box.showModal();
+    if (!box.contains(document.activeElement)) this.opener = this.focused;
+    box.setAttribute('aria-label', title);
+    if (light) box.dataset.light = '';
+    else delete box.dataset.light;
+    box.replaceChildren(form);
+    if (closed) box.addEventListener('close', closed, { once: true });
+    if (!box.open) box.showModal();
     if (careful) cancel.focus();
   }
   /** The question says it all. */
@@ -712,12 +834,42 @@ export class App {
   }
 }
 
-/** Two lines with a knob: what is behind this button is set once. */
-const SLIDERS =
-  'M4 8h8M18 8h2M4 16h2M12 16h8M12.5 8a2.75 2.75 0 1 0 5.5 0a2.75 2.75 0 1 0-5.5 0' +
-  'M6 16a2.75 2.75 0 1 0 5.5 0a2.75 2.75 0 1 0-5.5 0';
+/** What goes with a line. */
+const looks: Partial<Record<Word, Picture>> = {
+  'pick.help': 'aim',
+  trying: 'glass',
+  moment: 'glass',
+  'try.skipped': 'close',
+  'try.none': 'close',
+  'advice.free': 'cover',
+  'advice.part': 'eye',
+  'advice.point': 'eye',
+  'wait.sight': 'eye',
+  'wait.edge': 'eye',
+  'wait.gone': 'aim',
+  'wait.silent': 'glass',
+  'wait.away': 'pointer',
+  'wait.administrator': 'shield',
+  'pause.resized': 'window',
+  'pause.slept': 'moon',
+  'pause.locked': 'shield',
+  'end.limit': 'check',
+  'end.done': 'check',
+  'end.closed': 'close',
+  'end.failed': 'close',
+  'pointer.help': 'pointer',
+};
 
+/** The big button is always in the middle. */
+const docked = (dock: Dock = [false, false]) =>
+  el('div', 'dock', ...[0, 1, 2].map((i) => dock[i] || el('span')));
+
+/** A row gets its height when it comes into sight, so the first try can end beside it. */
+function reveal(id: string, tries = 4) {
+  document.getElementById(id)?.closest('.item')?.scrollIntoView({ block: 'nearest' });
+  if (tries) requestAnimationFrame(() => reveal(id, tries - 1));
+}
 function lockRows(area: HTMLElement) {
-  for (const button of area.querySelectorAll<HTMLButtonElement>('.row button'))
+  for (const button of area.querySelectorAll<HTMLButtonElement>('.entry button'))
     button.disabled = true;
 }

@@ -16,18 +16,25 @@ const heading = (p) => p.page.locator('dialog h2').textContent();
 const closed = (p) => p.page.waitForFunction(() => !document.querySelector('dialog[open]'));
 
 scene('a sequence from nothing', {}, async (p) => {
-  await p.choose('button', 'sequence');
+  await p.click('mode-sequence');
   await p.until((profile) => profile.mode === 'sequence');
-  assert.deepEqual(await p.sentence(), ['Hacer una secuencia', 'de', '1 vez']);
-  assert.deepEqual([await p.count('primary'), await p.text('line')], [0, es('steps.help')]);
+  // The mouse and its speed belong to simple clicks.
+  for (const id of ['primary', 'button-left', 'rate', 'rate-slider', 'limit'])
+    assert.equal(await p.count(id), 0, id);
+  assert.equal(await p.text('line'), es('steps.help'));
+  await picture(p.page, 'sequence-empty');
+  await inspect(p.page, 'an empty sequence');
   await p.click('add-steps');
   assert.equal(await p.title(), 'Pasos');
   await p.click('add-click');
   assert.equal(await heading(p), 'Añadir un clic');
-  assert.deepEqual(await p.sentence('dialog'), [
-    ...['Hacer clic', 'en un botón de Google Chrome', '1 vez', 'a la velocidad del perfil'],
-  ]);
-  await p.write('repeat-step', '3');
+  assert.deepEqual(
+    [await p.chosen('edit'), await p.value('repeat-step'), await p.count('edit-speed')],
+    ['left', '1', 0],
+  );
+  assert.equal(await p.value('step-target'), COOKIE);
+  await p.write('repeat-step', '2');
+  await p.click('more');
   await p.page.keyboard.press('Enter');
   await p.until((profile) => profile.sequence.steps.length === 1);
   assert.equal(await p.focused(), 'add-click');
@@ -44,18 +51,25 @@ scene('a sequence from nothing', {}, async (p) => {
   });
   assert.deepEqual(
     [await p.text('edit-1'), await p.text('edit-2')],
-    ['3 clicsUn botón de Google Chrome', 'Esperar 1,5 segundos'],
+    // The only target is not worth a word.
+    ['3 clics', 'Esperar 1,5 segundos'],
   );
   await p.click('back');
-  assert.deepEqual(await p.sentence(), ['Hacer una secuencia', 'de 2 pasos', '1 vez']);
+  assert.equal(await p.name('strip'), '2 pasos');
+  assert.deepEqual(await p.page.locator('.strip .bead').allTextContents(), ['×3', '1,5 s']);
   assert.deepEqual([await p.enabled('primary'), await p.count('try')], [true, 0]);
+  assert.equal(await p.text('limit'), '1 vuelta');
   await p.click('steps');
   assert.equal(await p.title(), 'Pasos');
   await p.click('back');
-  // The way back to simple clicks is the same.
-  await p.choose('button', 'right');
-  await p.until(({ mode, button }) => mode === 'click' && button === 'right');
-  assert.equal((await p.sentence())[0], 'Hacer clic derecho');
+  assert.equal(await p.focused(), 'steps');
+  // The pictures of the steps lead there too.
+  await p.page.locator('.strip').click();
+  assert.equal(await p.title(), 'Pasos');
+  await p.click('back');
+  await p.click('mode-click');
+  await p.until(({ mode }) => mode === 'click');
+  assert.equal(await p.chosen('button'), 'left');
 });
 
 scene('a step that is given up changes nothing', { library: sequence([click()]) }, async (p) => {
@@ -64,30 +78,30 @@ scene('a step that is given up changes nothing', { library: sequence([click()]) 
   await p.click('edit-1');
   assert.equal(await heading(p), 'Paso 1');
   await p.write('repeat-step', '7');
-  await p.choose('edit-button', 'right');
+  await p.click('edit-right');
   await p.page.keyboard.press('Escape');
   await closed(p);
   assert.deepEqual(await p.asked(), []);
-  assert.equal(await p.text('edit-1'), '1 clicUn botón de Google Chrome');
+  assert.equal(await p.text('edit-1'), '1 clic');
   assert.equal(await p.focused(), 'edit-1');
 });
 
 scene('a step has its own type and speed', { library: sequence([click()]) }, async (p) => {
   await p.click('steps');
   await p.click('edit-1');
-  await p.choose('edit-button', 'middle');
-  await p.choose('timing', 'custom');
-  assert.equal((await p.sentence('dialog'))[3], '10 veces por segundo');
+  await p.click('edit-middle');
+  assert.equal(await p.focused(), 'edit-middle');
+  await p.click('timing');
+  assert.equal(await p.value('edit-speed'), '10');
+  await inspect(p.page, 'a step with its own speed');
+  await picture(p.page, 'step-own');
   await p.write('edit-speed', '12.5');
   await p.click('ok');
   await p.until((profile) => profile.sequence.steps[0].intervalMs === 80);
-  assert.equal(
-    await p.text('edit-1'),
-    '1 clic centralUn punto de Google Chrome, 12,5 veces por segundo',
-  );
+  assert.equal(await p.text('edit-1'), '1 clic central12,5 clics por segundo');
   await p.click('edit-1');
-  await p.choose('edit-button', 'double');
-  assert.equal((await p.sentence('dialog'))[3], '1 vez por segundo');
+  await p.click('edit-double');
+  assert.equal(await p.value('edit-speed'), '1');
   await p.click('ok');
   await p.until((profile) => profile.sequence.steps[0].intervalMs === 1000);
   // A wrong number stays in the dialog.
@@ -132,7 +146,6 @@ scene(
     await p.rust((place) => window.fake.places.push(place), cookie());
     await p.click('add-click');
     await p.page.waitForSelector('dialog[open]');
-    assert.equal((await p.sentence('dialog'))[1], 'en un botón de Google Chrome');
     await p.click('ok');
     await p.until((profile) => profile.sequence.steps.length === 1);
     const { targets, sequence } = await p.profile();
@@ -145,25 +158,27 @@ scene('a step can go to a new place', { library: sequence([click()]) }, async (p
   await p.click('steps');
   await p.click('edit-1');
   await p.write('repeat-step', '4');
+  const shown = () =>
+    p.page.evaluate(() => {
+      const list = document.querySelector('dialog[open] #step-target');
+      const number = document.querySelector('dialog[open] #repeat-step');
+      return [list?.selectedOptions[0].textContent, number?.value];
+    });
   // Given up: the step is still there as it was left.
   await p.choose('step-target', 'new');
+  await p.page.waitForFunction(() => window.fake.asked.some(([command]) => command === 'pick'));
   await p.page.waitForSelector('dialog[open] #ok:enabled');
-  await p.says('repeat-step', '');
-  assert.deepEqual((await p.sentence('dialog')).slice(1, 3), [
-    'en un botón de Google Chrome',
-    '4 veces',
-  ]);
+  assert.deepEqual(await shown(), ['Un botón de Google Chrome', '4']);
   // The new place belongs to the step. Without the step it is gone too.
   const elsewhere = async () => {
     await p.rust((place) => window.fake.places.push(place), place);
     await p.choose('step-target', 'new');
     await p.page.waitForFunction(() =>
-      /notepad/.test(document.querySelector('dialog[open]')?.textContent),
+      /notepad/.test(
+        document.querySelector('dialog[open] #step-target')?.selectedOptions[0].textContent,
+      ),
     );
-    assert.deepEqual((await p.sentence('dialog')).slice(1, 3), [
-      'en un punto de notepad (2)',
-      '4 veces',
-    ]);
+    assert.deepEqual(await shown(), ['Un punto de notepad (2)', '4']);
   };
   await elsewhere();
   await p.click('cancel');
@@ -177,17 +192,18 @@ scene('a step can go to a new place', { library: sequence([click()]) }, async (p
 });
 
 scene('a sequence has its own number of rounds', { library: sequence([click()]) }, async (p) => {
-  assert.equal(await p.count('limit'), 0);
-  assert.equal((await p.sentence())[2], '1 vez');
-  await p.write('loop-count', '5');
+  assert.equal(await p.text('limit'), '1 vuelta');
+  await p.click('limit');
+  assert.equal(await p.chosen('limit'), 'times');
+  await p.write('limit-value', '5');
   await p.until((profile) => profile.sequence.loops === 5);
-  assert.equal((await p.sentence())[2], '5 veces');
-  await p.choose('loops', 'infinite');
+  await inspect(p.page, 'rounds');
+  await p.click('limit-infinite');
   await p.until((profile) => profile.sequence.loops === 0);
-  assert.equal((await p.sentence())[2], 'hasta que la detengas');
-  await p.click('primary');
-  await p.page.waitForSelector('#stop');
-  assert.equal(await p.enabled('loops'), false);
+  await p.click('ok');
+  assert.equal(await p.text('limit'), 'Sin límite');
+  // The limit of the simple clicks is another one.
+  assert.deepEqual((await p.profile()).limit, { kind: 'infinite' });
 });
 
 scene(
@@ -196,23 +212,37 @@ scene(
   async (p) => {
     await p.click('primary');
     await p.page.waitForSelector('#stop');
+    const lit = () => p.page.locator('.bead.now').allTextContents();
+    assert.deepEqual(await lit(), ['×1']);
     const at = { actionIndex: 1, actionCount: 2, progress: 0.5, actions: 2 };
     await p.rust((at) => window.fake.now('running', undefined, at), at);
     await p.says('stat-actions', '2');
-    assert.deepEqual(await p.sentence(), ['Hacer una secuencia', 'paso 2 de 2', '3 veces']);
-    assert.equal(await p.page.locator('#progress').evaluate((bar) => bar.value), 0.5);
+    assert.deepEqual([await lit(), await p.name('strip')], [['0,9 s'], 'paso 2 de 2']);
+    assert.equal(await p.page.getAttribute('#progress', 'aria-valuenow'), '50');
     await p.click('statistics');
     assert.match(await p.page.locator('dl').textContent(), /Vueltas0$/);
   },
 );
 
-const longest = () =>
-  sequence(
-    Array.from({ length: 2000 }, (_, i) =>
+scene('of many steps the one that runs is in sight', { library: longest(9) }, async (p) => {
+  const beads = () => p.page.locator('.strip .bead').allTextContents();
+  assert.deepEqual(await beads(), ['×1', '1,5 s', '×3', '+6']);
+  await p.phase('running', undefined, { actionIndex: 4, actionCount: 9 });
+  assert.deepEqual(await beads(), ['1,5 s', '×5', '1,5 s', '×7']);
+  assert.deepEqual(await p.page.locator('.bead.now').allTextContents(), ['×5']);
+  await picture(p.page, 'sequence-long');
+  await p.phase('running', undefined, { actionIndex: 8, actionCount: 9 });
+  assert.deepEqual(await p.page.locator('.bead.now').allTextContents(), ['×9']);
+});
+
+function longest(length) {
+  return sequence(
+    Array.from({ length }, (_, i) =>
       i % 2 ? { kind: 'wait', ms: 1500 } : click({ repeat: i + 1 }),
     ),
   );
-scene('two thousand steps can be used', { library: longest() }, async (p) => {
+}
+scene('two thousand steps can be used', { library: longest(2000) }, async (p) => {
   await p.click('steps');
   assert.equal(await p.enabled('add-click'), false);
   // The last one is as near as the first one.

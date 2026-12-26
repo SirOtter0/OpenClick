@@ -1,85 +1,99 @@
-// What is not needed every day, as sentences and as three ways to other screens.
+// What is not needed every day: a picture, a name and its control in each row.
 import { LIMITS } from '../../../src/core/model';
-import { btn, el, identify, label, numeric, rounded, textInput } from '../../../src/ui/dom';
+import { el, identify, numeric, rounded, textInput } from '../../../src/ui/dom';
 import type { App } from './app';
 import type { Which } from './bridge';
 import { namesOf, pressed } from './keys';
-import { choice, door, line, lock, measured, phrase, quiet, words } from './parts';
+import { caps, door, item, lock, names, pictures, round, stepper } from './parts';
 import type { Page } from './parts';
+import { picture } from './pictures';
+import type { Picture } from './pictures';
 import { nameOfProfile } from './profiles';
-import { counted, number } from './words';
-
-const languages = { en: 'English', es: 'español', ca: 'català' };
+import { number } from './words';
 
 export function settings(app: App): Page {
   const { library, profile, t, locale, busy } = app;
-  const language = choice<typeof library.language>({
-    id: 'language',
-    title: t('language'),
-    value: library.language,
-    options: ['auto', 'en', 'es', 'ca'],
-    say: (one) =>
-      t('set.language', { language: one === 'auto' ? t('set.system') : languages[one] }),
-    run: (value) =>
+  const languages = [
+    ['auto', t('language.auto')],
+    ['en', 'English'],
+    ['es', 'español'],
+    ['ca', 'català'],
+  ] as const;
+  const language = names<typeof library.language>(
+    'language',
+    t('language'),
+    library.language,
+    languages,
+    (value) =>
       app.edit(() => {
         library.language = value;
       }),
-  });
-  const theme = choice<typeof library.theme>({
-    id: 'theme',
-    title: t('theme'),
-    value: library.theme,
-    options: ['auto', 'light', 'dark'],
-    say: (theme) => t(`colors.${theme}`),
-    run: (value) =>
+  );
+  const theme = pictures<typeof library.theme>(
+    'theme',
+    t('theme'),
+    library.theme,
+    [
+      { value: 'auto', title: t('auto'), art: picture('auto', 21) },
+      { value: 'light', title: t('light'), art: picture('sun', 21) },
+      { value: 'dark', title: t('dark'), art: picture('moon', 21) },
+    ],
+    (value) =>
       app.edit(() => {
         library.theme = value;
       }),
-  });
-  const seconds = () => profile.delayMs / 1000;
-  const delay = numeric('delay', t('delay'), rounded(seconds()), 0, LIMITS.interval / 1000, 'any');
+  );
+  const seconds = rounded(profile.delayMs / 1000);
+  const delay = numeric('delay', t('delay'), seconds, 0, LIMITS.interval / 1000, 'any');
   app.number(delay, (value) => {
     profile.delayMs = Math.round(value * 1000);
   });
+  const wait = stepper(delay, [t('decrease'), t('increase')], { least: 1, unit: 's' });
+  const to = (screen: 'targets' | 'profiles' | 'help', art: Picture, detail = '') =>
+    door(
+      screen,
+      picture(art),
+      t(screen),
+      () => app.go(screen),
+      el('span', 'detail long', detail),
+      picture('next', 18),
+    );
   return {
     body: [
-      el(
-        'div',
-        'say small',
-        shortcut(app, 'stop'),
-        taken(app, 'stop'),
-        shortcut(app, 'toggle'),
-        taken(app, 'toggle'),
-        lock(line(measured(delay, () => counted(locale, 'set.delay', seconds()))), busy),
-        line(language),
-        line(theme),
-      ),
-      door(
-        'targets',
-        t('targets'),
-        () => app.go('targets'),
-        number(locale, profile.targets.length),
-      ),
-      door('profiles', t('profiles'), () => app.go('profiles'), nameOfProfile(app, profile)),
-      door('help', t('help'), () => app.go('help')),
-      el('p', 'note', t('set.about', { version: app.version })),
+      shortcut(app, 'stop'),
+      taken(app, 'stop'),
+      shortcut(app, 'toggle'),
+      taken(app, 'toggle'),
+      lock(item(picture('glass'), t('delay'), wait), busy),
+      item(picture('sun'), t('theme'), theme),
+      item(picture('globe'), t('language'), language),
+      to('targets', 'aim', number(locale, profile.targets.length)),
+      to('profiles', 'mark', nameOfProfile(app, profile)),
+      to('help', 'help'),
+      el('p', 'note', t('about', { version: app.version })),
     ],
   };
 }
 
+/** What the second shortcut does depends on what gets the clicks. */
+const nameOfKeys = ({ t, profile }: App, which: Which) =>
+  t(which === 'toggle' && profile.at === 'pointer' ? 'toggle.pointer' : which);
+
 function shortcut(app: App, which: Which) {
-  const { locale, t, busy } = app;
-  const keys = app.library.keys[which];
-  const names = keys ? namesOf(locale, keys) : t('set.none');
-  const button = btn('', () => press(app, which), 'keys');
-  button.append(words(names));
-  // Alone, the keys do not say what they do.
-  label(button, t(`set.${which}`, { keys: names }));
-  if (!keys) button.classList.add('none');
-  return lock(
-    line(...phrase(t(`set.${which}`), { keys: identify('keys-' + which, button) })),
-    busy,
+  const { locale, t, busy, library } = app;
+  const keys = library.keys[which];
+  const title = nameOfKeys(app, which);
+  const run = () => press(app, which);
+  const shown = keys ? caps(locale, keys) : el('span', 'detail', t('keys.add'));
+  const button = door(
+    'keys-' + which,
+    picture(which === 'stop' ? 'stop' : 'play'),
+    title,
+    run,
+    shown,
   );
+  button.disabled = busy;
+  return button;
 }
 function taken(app: App, which: Which) {
   const { library, locale, t } = app;
@@ -90,7 +104,7 @@ function taken(app: App, which: Which) {
 }
 
 /** The person presses the new keys. Meanwhile the old ones do nothing. */
-function press(app: App, which: Which) {
+export function press(app: App, which: Which) {
   const { library, locale, t } = app;
   const other = library.keys[which === 'stop' ? 'toggle' : 'stop'];
   const input = identify('new-keys', textInput(t('keys.new'), ''));
@@ -112,13 +126,13 @@ function press(app: App, which: Which) {
     told.textContent = take(press);
     app.permit(keys !== '');
   });
-  const none = quiet('no-keys', t('keys.none'), () => {
+  const none = round('no-keys', t('keys.none'), picture('trash', 28), () => {
     app.close();
     app.shortcut(which, null);
   });
   app.modal({
-    title: t(which),
-    body: el('div', '', el('label', 'field', t('keys.new'), input), told),
+    title: nameOfKeys(app, which),
+    body: el('div', '', el('div', 'field', input), told),
     more: which === 'toggle' && library.keys.toggle !== null && none,
     submit: () => app.shortcut(which, keys),
     closed: () => app.listen(false),

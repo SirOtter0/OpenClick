@@ -17,16 +17,18 @@ const closed = (p) => until(p, () => !document.querySelector('dialog[open]'));
 scene('the language and the colors change at once', {}, async (p) => {
   await p.click('settings');
   assert.equal(await p.title(), 'Ajustes');
-  assert.deepEqual(await p.sentence(), [
-    'Detener con Ctrl + Mayús + F8',
-    'Iniciar y pausar con Ctrl + Alt + F7',
-    'Esperar 0 segundos antes de empezar',
-    'Textos en español',
-    'Colores oscuros',
-  ]);
+  assert.deepEqual(
+    [await p.text('keys-stop'), await p.text('keys-toggle')],
+    ['Detener Ctrl Mayús F8', 'Iniciar y pausar Ctrl Alt F7'],
+  );
+  assert.deepEqual(
+    [await p.value('delay'), await p.value('language'), await p.chosen('theme')],
+    ['0', 'es', 'dark'],
+  );
   await p.choose('language', 'ca');
   assert.equal(await p.title(), 'Ajustos');
-  await p.choose('theme', 'light');
+  await p.click('theme-light');
+  assert.equal(await p.focused(), 'theme-light');
   await until(p, () => window.fake.library.theme === 'light');
   assert.equal((await p.saved()).language, 'ca');
   assert.deepEqual(
@@ -41,12 +43,13 @@ scene('the wait before the first click', {}, async (p) => {
   await p.until((profile) => profile.delayMs === 2500);
   await p.write('delay', '1');
   await p.until((profile) => profile.delayMs === 1000);
-  assert.equal((await p.sentence())[2], 'Esperar 1 segundo antes de empezar');
-  // A number of one digit is hard to hit, so its words lead to it as well.
-  await p.click('keys-stop');
-  await p.click('cancel');
-  await p.page.click('text=antes de empezar');
-  assert.equal(await p.focused(), 'delay');
+  await p.click('more');
+  await p.until((profile) => profile.delayMs === 2000);
+  for (let i = 0; i < 25; i++) await p.click('less');
+  // It never goes below nothing.
+  await p.until((profile) => profile.delayMs === 0);
+  await p.click('more');
+  await p.until((profile) => profile.delayMs === 1000);
   await p.click('back');
   assert.equal(await p.focused(), 'settings');
 });
@@ -71,7 +74,7 @@ scene('Stop gets other keys', {}, async (p) => {
   await p.page.waitForFunction(() => /F9/.test(document.getElementById('keys-stop')?.textContent));
   assert.equal(await p.focused(), 'keys-stop');
   // The next change of something else does not bring the old ones back.
-  await p.choose('theme', 'light');
+  await p.click('theme-light');
   await until(p, () => window.fake.library.theme === 'light');
   assert.equal((await p.saved()).keys.stop, 'Control+Shift+F9');
 });
@@ -119,14 +122,12 @@ scene('start and pause can have keys, and lose them again', {}, async (p) => {
   await p.page.keyboard.press('Alt+Shift+KeyJ');
   await p.click('ok');
   await until(p, () => window.fake.library.keys.toggle === 'Alt+Shift+KeyJ');
-  await until(p, () =>
-    /Alt \+ Mayús \+ J/.test(document.getElementById('keys-toggle')?.textContent),
-  );
+  await until(p, () => /Alt Mayús J/.test(document.getElementById('keys-toggle')?.textContent));
   await p.click('keys-toggle');
   await p.click('no-keys');
   await closed(p);
   await until(p, () => window.fake.library.keys.toggle === null);
-  await p.says('keys-toggle', 'un atajo');
+  await p.says('keys-toggle', 'Iniciar y pausar Elegir teclas');
 });
 
 scene('another program has the new keys', {}, async (p) => {
@@ -141,8 +142,8 @@ scene('another program has the new keys', {}, async (p) => {
 });
 
 scene('another program has the keys of Stop from the start', { taken: ['stop'] }, async (p) => {
-  const text = es('taken', { keys: OLD });
-  assert.equal(await alert(p), `${text} Ajustes`);
+  assert.equal(await alert(p), es('taken', { keys: OLD }));
+  assert.equal(await p.name('to-settings'), 'Ajustes');
   await inspect(p.page, 'taken');
   await picture(p.page, 'taken');
   await p.click('to-settings');
@@ -150,7 +151,7 @@ scene('another program has the keys of Stop from the start', { taken: ['stop'] }
   assert.equal(await p.page.locator('.alert:not([hidden])').count(), 0);
   await inspect(p.page, 'taken, in the settings');
   await picture(p.page, 'taken-settings');
-  assert.equal(await p.text('taken-stop'), text);
+  assert.equal(await p.text('taken-stop'), es('taken', { keys: OLD }));
   await p.click('keys-stop');
   await p.page.keyboard.press('Control+Shift+F9');
   await p.click('ok');
@@ -169,6 +170,18 @@ scene('a run keeps its keys', { report: ['running'] }, async (p) => {
   await p.click('stop');
   await p.page.waitForSelector('#keys-stop:enabled');
 });
+
+scene(
+  'the second shortcut has the name of what it does',
+  { library: library((profile) => (profile.at = 'pointer')) },
+  async (p) => {
+    await p.click('settings');
+    assert.equal(await p.text('keys-toggle'), 'Activar y desactivar Ctrl Alt F7');
+    await p.click('help');
+    const text = await p.page.locator('.body').textContent();
+    assert.ok(text.includes('Ctrl + Alt + F7 lo activa y desactiva.'));
+  },
+);
 
 scene('the help names the keys that stop it', {}, async (p) => {
   await p.click('settings');

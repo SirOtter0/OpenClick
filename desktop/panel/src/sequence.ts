@@ -1,15 +1,16 @@
-// The steps of a sequence. Each one is a sentence too, with a dialog of its own.
+// The steps of a sequence. Each one has a dialog of its own.
 import { LIMITS, uid } from '../../../src/core/model';
 import type { Button } from '../../../src/core/model';
 import { el, numeric, rounded } from '../../../src/ui/dom';
 import type { App } from './app';
 import { newTarget } from './model';
 import type { Click, Step, Target, Wait } from './model';
-import { big, choice, line, measured, quiet, row } from './parts';
+import { big, fill, item, names, round, row, stepper } from './parts';
 import type { Page } from './parts';
-import { timing, verbOf } from './targets';
+import { mouse, picture } from './pictures';
+import { kindsOf, timing } from './targets';
 import type { Own } from './targets';
-import { counted, sentence, some } from './words';
+import { sentence, some } from './words';
 
 /** The steps of the profile, one after another. */
 export function steps(app: App): Page {
@@ -17,7 +18,7 @@ export function steps(app: App): Page {
   const { steps } = p.sequence;
   const tools = { up: t('up'), down: t('down'), remove: t('remove') };
   const rows = steps.map((step, i) => {
-    const [title, detail] = describe(app, step);
+    const [title, detail, art] = describe(app, step);
     const remove = () => {
       app.edit(() => steps.splice(i, 1));
       // Not the next Delete button. A held key would clear row after row.
@@ -25,25 +26,37 @@ export function steps(app: App): Page {
       (next ?? document.getElementById('add-click'))?.focus();
     };
     const open = () => editStep(app, i, structuredClone(step));
-    return row(i, steps.length, title, detail, tools, open, (to) => app.move(steps, i, to), remove);
+    const move = (to: number) => app.move(steps, i, to);
+    return row(i, steps.length, art, title, detail, tools, open, move, remove);
   });
-  const click = big('add-click', t('steps.click'), () => addClick(app));
-  const wait = quiet('add-wait', t('steps.wait'), () =>
+  const click = big('add-click', t('steps.click'), mouse(null, 34), () => addClick(app));
+  const wait = round('add-wait', t('steps.wait'), picture('glass', 28), () =>
     editStep(app, steps.length, { kind: 'wait', ms: 500 }),
   );
   click.disabled = wait.disabled = steps.length >= LIMITS.steps;
-  return { body: rows, buttons: [click, wait] };
+  return { body: rows, dock: [false, click, wait] };
 }
 
-/** "3 clicks" and "A button in Google Chrome (2)". Only a speed of its own is worth a word. */
-function describe(app: App, step: Step): [title: string, detail: string] {
+/** The target of a step. At the pointer it has none. */
+function targetOf({ profile: p }: App, step: Click, targets = p.targets): Target | undefined {
+  if (p.at === 'pointer') return undefined;
+  return targets.find(({ id }) => id === step.targetId) ?? targets[0];
+}
+
+/** "3 clicks" and "A button in Google Chrome (2)". Only what is not the same everywhere is worth
+ *  a word. */
+function describe(app: App, step: Step): [title: string, detail: string, art: Node] {
   const { locale, profile: p } = app;
-  if (step.kind === 'wait') return [some(locale, 'step.wait', step.ms / 1000).full, ''];
-  const target = p.targets.find(({ id }) => id === step.targetId);
+  if (step.kind === 'wait')
+    return [some(locale, 'step.wait', step.ms / 1000), '', picture('glass')];
+  const target = targetOf(app, step);
   const button = step.button ?? target?.button ?? p.button;
-  const name = target ? sentence(nameIn(app, p.targets, target, button)) : '';
-  const rate = step.intervalMs === null ? '' : ', ' + app.rate(step.intervalMs).full;
-  return [some(locale, `step.${button}`, step.repeat).full, name + rate];
+  const detail = [
+    target && p.targets.length > 1 && sentence(nameIn(app, p.targets, target, button)),
+    step.intervalMs !== null && app.rate(step.intervalMs),
+  ];
+  const title = some(locale, `step.${button}`, step.repeat);
+  return [title, detail.filter(Boolean).join(', '), mouse(button, 21)];
 }
 
 /** With several targets their numbers tell them apart. */
@@ -53,12 +66,12 @@ function nameIn(app: App, targets: Target[], target: Target, button: Button) {
 }
 
 function addClick(app: App) {
-  const { targets, sequence } = app.profile;
-  const at = sequence.steps.length;
+  const { targets, sequence, at } = app.profile;
   const step: Click = { kind: 'click', targetId: null, button: null, intervalMs: null, repeat: 1 };
   const [first] = targets;
-  if (first) editStep(app, at, { ...step, targetId: first.id });
-  else elsewhere(app, at, step);
+  if (first) step.targetId = first.id;
+  if (first || at === 'pointer') editStep(app, sequence.steps.length, step);
+  else elsewhere(app, sequence.steps.length, step);
 }
 /** The step gets a new target. If the person gives up, it keeps the one that it had. */
 function elsewhere(app: App, at: number, step: Click, old?: Target) {
@@ -77,19 +90,18 @@ function editStep(app: App, at: number, step: Step, fresh?: Target) {
   const number = String(at + 1);
   const added = t(step.kind === 'wait' ? 'steps.wait' : 'steps.click');
   const title = at < sequence.steps.length ? t('step.title', { at: number }) : added;
-  const body = el('div', 'say');
+  const body = el('div', 'set list');
   const targets = fresh ? [...p.targets, fresh] : p.targets;
   const draw = () => {
-    const held = body.contains(document.activeElement) ? document.activeElement?.id : '';
-    const lines =
-      step.kind === 'wait'
-        ? [line(pause(app, step))]
-        : clicking(app, step, targets, draw, () => {
-            app.close();
-            elsewhere(app, at, step, fresh);
-          });
-    body.replaceChildren(...lines);
-    if (held) document.getElementById(held)?.focus();
+    if (step.kind === 'wait') {
+      fill(body, [pause(app, step)]);
+      return;
+    }
+    const other = () => {
+      app.close();
+      elsewhere(app, at, step, fresh);
+    };
+    fill(body, clicking(app, step, targets, draw, other));
   };
   draw();
   app.modal({
@@ -108,55 +120,45 @@ function editStep(app: App, at: number, step: Step, fresh?: Target) {
 }
 
 function pause(app: App, step: Wait) {
+  const { t } = app;
   const seconds = rounded(step.ms / 1000);
-  const field = numeric('wait', app.t('wait'), seconds, 0.001, LIMITS.interval / 1000, 'any');
+  const field = numeric('wait', t('wait'), seconds, 0.001, LIMITS.interval / 1000, 'any');
   app.draft(field, (value) => {
     step.ms = Math.round(value * 1000);
   });
-  return measured(field, () => counted(app.locale, 'step.wait', step.ms / 1000));
+  return stepper(field, [t('decrease'), t('increase')], { unit: 's' });
 }
 
 function clicking(app: App, step: Click, targets: Target[], draw: () => void, other: () => void) {
-  const { t, locale, profile: p } = app;
-  const target = targets.find(({ id }) => id === step.targetId);
+  const { t, profile: p } = app;
+  const target = targetOf(app, step, targets);
   const usual = target?.button ?? p.button;
   const usualMs = target?.intervalMs ?? p.intervalMs;
   const change = (values: Partial<Own>) => {
     Object.assign(step, values);
     draw();
   };
-  const where = choice({
-    id: 'step-target',
-    title: t('target'),
-    value: step.targetId ?? '',
-    options: [
-      ...targets.map(({ id }) => id),
-      ...(p.targets.length < LIMITS.targets ? ['new'] : []),
-    ],
-    say: (id) => {
-      const one = targets.find((target) => target.id === id);
-      return one
-        ? nameIn(app, targets, one, step.button ?? one.button ?? p.button)
-        : t('target.new');
-    },
-    run: (id) => {
-      if (id === 'new') {
-        other();
-        return;
-      }
-      step.targetId = id;
-      draw();
-    },
-    lead: t('at', { target: '' }),
+  const options = targets.map((one) => {
+    const button = step.button ?? one.button ?? p.button;
+    return [one.id, sentence(nameIn(app, targets, one, button))] as const;
+  });
+  if (p.targets.length < LIMITS.targets) options.push(['new', t('target.new')]);
+  const where = names('step-target', t('target'), target?.id ?? '', options, (id) => {
+    if (id === 'new') {
+      other();
+      return;
+    }
+    step.targetId = id;
+    draw();
   });
   const repeat = numeric('repeat-step', t('repeatStep'), step.repeat, 1, LIMITS.repeats, '1');
   app.draft(repeat, (value) => {
     step.repeat = value;
   });
   return [
-    line(verbOf(app, step, usual, usualMs, change)),
-    line(where),
-    line(measured(repeat, () => counted(locale, 'loops.times', step.repeat))),
-    line(timing(app, step, usualMs, change, app.draft)),
+    kindsOf(app, step, usual, usualMs, change),
+    stepper(repeat, [t('decrease'), t('increase')], { before: '×' }),
+    p.at === 'targets' && item(picture('window'), '', where),
+    ...timing(app, step, usualMs, change, app.draft),
   ];
 }

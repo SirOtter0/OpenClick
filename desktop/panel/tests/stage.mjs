@@ -78,24 +78,31 @@ export async function open(options = {}) {
     state: () => page.evaluate(() => document.querySelector('.state')?.textContent ?? ''),
     /** What the whole window tells with its color. */
     face: () => page.evaluate(() => document.querySelector('.shell').dataset.face),
-    /** The sentence as a person reads it, with one entry for each line. */
-    sentence: (where = '.shell') =>
-      page.evaluate((where) => {
-        const read = (node) => {
-          if (node.nodeType === 3) return node.data;
-          if (node.matches('select, svg, progress, [type=range]')) return '';
-          return node.matches('input') ? node.value : [...node.childNodes].map(read).join('');
-        };
-        const lines = [...document.querySelectorAll(where + ' .say > *')];
-        return lines.map((line) => read(line).trim()).filter(Boolean);
-      }, where),
-    /** A person looks before the next click on a button that has just changed. */
+    /** A person who presses twice at one place looks what is there in between. */
     click: async (id) => {
       const button = page.locator('#' + id);
-      if (await button.evaluate((node) => node.closest('.buttons') !== null))
-        await page.waitForTimeout(450);
+      const { x, y, width, height } = await button.boundingBox();
+      const { last } = panel;
+      const named = id + (await panel.name(id));
+      const now = { x: x + width / 2, y: y + height / 2, time: performance.now() };
+      const near = last && last.named !== named && Math.hypot(now.x - last.x, now.y - last.y) < 40;
+      if (near && now.time - last.time < 550) await page.waitForTimeout(550);
       await button.click();
+      panel.last = { ...now, named, time: performance.now() };
     },
+    last: null,
+    /** Which of the pictures with this start of their ID is chosen. */
+    chosen: (name) =>
+      page.evaluate((name) => {
+        const all = [...document.querySelectorAll(`[id^="${name}-"][aria-pressed="true"]`)];
+        return all.map(({ id }) => id.slice(name.length + 1)).join();
+      }, name),
+    /** What a reader says of it, in the longest words that it has. */
+    name: (id) =>
+      page.evaluate((id) => {
+        const node = document.getElementById(id);
+        return node.getAttribute('aria-label') ?? (node.title || node.textContent);
+      }, id),
     /** Through the settings, where everything is that is not needed every day. */
     to: async (name) => {
       await page.click('#settings');
@@ -118,7 +125,7 @@ export async function open(options = {}) {
     title: () => page.locator('h1').textContent(),
     /** What a dialog says before its buttons, one entry for each line. */
     dialog: () =>
-      page.locator('dialog[open] :is(h2, form > p, form > div:not(.buttons) p)').allTextContents(),
+      page.locator('dialog[open] :is(h2, form > p, form > div:not(.dock) p)').allTextContents(),
     /** The profile that is in use, as Rust has it. */
     profile: async () => {
       const { active, profiles } = await page.evaluate(() => window.fake.library);
@@ -164,53 +171,40 @@ export async function inspect(page, name, without = []) {
     await document.fonts.ready;
     const cut = [];
     for (const node of document.querySelectorAll(
-      'button,input,h1,h2,p,dt,dd,.state,.say,.say > *,.row,.alert,.buttons,section,header,footer,.shell,dialog',
+      'button,input,h1,h2,p,dt,dd,small,.state,.item,.alert,.dock,section,header,footer,.shell,dialog',
     ))
-      // Only a screen reader gets the voice.
-      if (node.id !== 'voice' && node.clientWidth && node.scrollWidth > node.clientWidth + 1)
+      // Only a screen reader gets the voice. A name that is too long ends in dots.
+      if (
+        node.id !== 'voice' &&
+        !node.matches('.long, .long *') &&
+        node.clientWidth &&
+        node.scrollWidth > node.clientWidth + 1
+      )
         cut.push([node.id || node.className || node.tagName, node.scrollWidth - node.clientWidth]);
-    // What can be changed is underlined, and nothing else. The speed has its slider there.
-    const marks = [];
-    for (const node of document.querySelectorAll('.say > :not(.rate) .words:not(:empty)')) {
-      const control =
-        node.closest('button') ??
-        node.querySelector('input') ??
-        node.closest('.choice').querySelector('select');
-      const end = node.closest('.link')?.getBoundingClientRect().bottom ?? Infinity;
-      const whole = [...node.getClientRects()].some(({ bottom }) => bottom <= end + 0.5);
-      const drawn = whole && parseFloat(getComputedStyle(node).borderBottomWidth) > 1;
-      if (drawn === control.disabled) marks.push([control.id, drawn]);
-    }
-    // A number has the room that it needs and no more.
-    const gaps = [];
-    for (const input of document.querySelectorAll('.say input[type=number]')) {
-      const text = input.parentElement.appendChild(document.createElement('span'));
-      const { padding, fontVariantNumeric } = getComputedStyle(input);
-      Object.assign(text.style, { position: 'absolute', whiteSpace: 'pre', fontVariantNumeric });
-      text.textContent = input.value;
-      const [, right = 0, , left = right] = padding.split(' ').map(parseFloat);
-      const [field, needed] = [input, text].map((node) => node.getBoundingClientRect());
-      const spare = field.width - left - right - needed.width;
-      // It stands on the same line as the words.
-      const drop = field.y + (field.height - parseFloat(getComputedStyle(input).paddingBottom)) / 2;
-      const askew = Math.abs(drop - needed.y - needed.height / 2) > 0.3;
-      text.remove();
-      if (spare < 0 || spare > 3 || askew) gaps.push([input.id, spare, drop]);
-    }
-    // All lines are equally high, whatever they have.
-    const rows = [];
-    for (const node of document.querySelectorAll('.say > p:not(.told)')) {
-      const { paddingTop, paddingBottom, lineHeight } = getComputedStyle(node);
-      const { height } = node.getBoundingClientRect();
-      const count =
-        (height - parseFloat(paddingTop) - parseFloat(paddingBottom)) / parseFloat(lineHeight);
-      if (Math.abs(count - Math.round(count)) > 0.02) rows.push([node.textContent, height]);
-    }
+    const buttons = [...document.querySelectorAll('button:enabled, a')].filter(
+      (node) =>
+        node.clientWidth && !(document.querySelector('dialog[open]') && !node.closest('dialog')),
+    );
+    // A finger or a shaking hand finds everything.
+    const small = buttons
+      .map((node) => [node.id, node.getBoundingClientRect()])
+      .filter(([, { width, height }]) => width < 32 || height < 32)
+      .map(([id, { width, height }]) => [id, width, height]);
+    // Nothing lies over the middle of a button that is in view.
+    const covered = buttons
+      .filter((node) => {
+        const { x, y, width, height } = node.getBoundingClientRect();
+        const area = node.closest('.body, dialog')?.getBoundingClientRect();
+        const middle = [x + width / 2, y + height / 2];
+        if (area && (middle[1] < area.top || middle[1] > area.bottom)) return false;
+        const there = document.elementFromPoint(...middle);
+        return there !== null && !node.contains(there);
+      })
+      .map(({ id, textContent }) => id || textContent);
     return {
       cut,
-      marks,
-      gaps,
-      rows,
+      small,
+      covered,
       wide: document.documentElement.scrollWidth - innerWidth,
       nameless: [...document.querySelectorAll('button, input, select')]
         .filter(
@@ -220,14 +214,17 @@ export async function inspect(page, name, without = []) {
         .map((node) => node.outerHTML),
     };
   });
-  const fine = { cut: [], marks: [], gaps: [], rows: [], wide: 0, nameless: [] };
+  const fine = { cut: [], small: [], covered: [], wide: 0, nameless: [] };
   assert.deepEqual(found, fine, name);
   const { violations } = await new AxeBuilder({ page })
     .withTags(WCAG)
     .disableRules(without)
     .setLegacyMode(true)
     .analyze();
-  const told = violations.map(({ id, nodes }) => [id, nodes.map((node) => node.failureSummary)]);
+  const told = violations.map(({ id, nodes }) => [
+    id,
+    nodes.map((node) => [node.target.join(' '), node.failureSummary]),
+  ]);
   assert.deepEqual(told, [], name);
 }
 

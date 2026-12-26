@@ -1,17 +1,21 @@
-// What the screens are made of: sentences whose underlined words can be changed, two kinds of
-// buttons, and rows.
-import { btn, el, icon, identify, label, tool } from '../../../src/ui/dom';
-import type { Child, Icon } from '../../../src/ui/dom';
-import type { Phrase } from './words';
+// What the screens are made of: round buttons with a picture and a word, rows, and numbers with
+// a minus and a plus.
+import { btn, el, identify, label } from '../../../src/ui/dom';
+import type { Child } from '../../../src/ui/dom';
+import { namesOf } from './keys';
+import type { Locale } from '../../../src/core/model';
+import { nudge } from './model';
+import { picture } from './pictures';
 
-/** A screen: what it shows, and the one or two buttons that stay below it. */
+/** A screen: what it shows, and the buttons that stay below it. The big one is in the middle. */
 export interface Page {
   body: Child[];
-  buttons?: [big: HTMLElement, quiet?: HTMLElement | false];
+  dock?: Dock;
 }
+export type Dock = [left: Child, middle: Child, right?: Child];
 
 const living = new WeakMap<Element, () => void>();
-/** Something that follows the values while the person types. */
+/** Something that follows the values while they change. */
 export function alive<T extends HTMLElement>(node: T, update: () => void): T {
   update();
   living.set(node, update);
@@ -21,12 +25,24 @@ export function alive<T extends HTMLElement>(node: T, update: () => void): T {
 export function refresh(root: ParentNode) {
   for (const node of root.querySelectorAll('[data-live]')) living.get(node)?.();
 }
-/** An open list and a reader notice every change, even one that changes nothing. */
+/** A reader notices every change, even one that changes nothing. */
 export function tell(node: Element, text: string) {
   if (node.textContent !== text) node.textContent = text;
 }
+/** What a reader calls it, and what the pointer shows. */
+export function entitle<T extends HTMLElement>(node: T, title: string): T {
+  if (node.title === title) return node;
+  node.title = title;
+  return label(node, title);
+}
+/** Draws the inside again, and the focus stays where it was. */
+export function fill(body: HTMLElement, children: Child[]) {
+  const held = body.contains(document.activeElement) ? document.activeElement?.id : '';
+  body.replaceChildren(...el('div', '', ...children).childNodes);
+  if (held) document.getElementById(held)?.focus();
+}
 
-/** What cannot be changed now looks like the rest of the sentence. */
+/** What cannot be changed now looks quiet. */
 export function lock<T extends HTMLElement>(node: T, locked = true): T {
   const all = 'button, input, select';
   if (locked)
@@ -34,158 +50,169 @@ export function lock<T extends HTMLElement>(node: T, locked = true): T {
   return node;
 }
 
-/** A text with something else than words in its holes. */
-export function phrase(text: string, holes: Readonly<Record<string, Child>>): Child[] {
-  return text.split(/(\{\w+\})/).map((part) => {
-    const name = /^\{(\w+)\}$/.exec(part)?.[1];
-    return name === undefined ? part : holes[name];
-  });
-}
-
-/** Words that are underlined, because they can be changed. */
-export const words = (text: string) => el('span', 'words', text);
-/** A place in the sentence that is still empty. */
-export function hole(run: () => void) {
-  const blank = el('span', 'hole');
-  // The big button does the same for the keyboard and for a reader.
-  blank.addEventListener('click', run);
-  return blank;
-}
-/** A whole line that leads somewhere, with the underlined words in its hole. */
-export function link(id: string, text: string, name: string, run: () => void) {
-  const button = btn('', run, 'link');
-  for (const part of phrase(text, { target: words(name) })) if (part) button.append(part);
-  button.title = button.textContent;
+/** A round picture with its word below. */
+export function round(id: string, title: string, art: Node, run: () => void, cls = '') {
+  const button = btn('', run, ('round ' + cls).trim());
+  button.append(el('span', 'disc', art), el('small', '', title));
   return identify(id, button);
 }
+/** The one thing to do now. */
+export const big = (id: string, title: string, art: Node, run: () => void) =>
+  round(id, title, art, run, 'big');
+/** A picture alone, for what everybody knows. */
+export function tool(id: string, title: string, art: Node, run: () => void) {
+  const button = btn('', run, 'tool');
+  button.append(art);
+  return identify(id, entitle(button, title));
+}
 
-/** Words that open a list. They may have a number with a field of its own. */
-export function choice<T extends string>({
-  id,
-  title,
-  value,
-  options,
-  say,
-  run,
-  lead = '',
-  field,
-}: {
-  id: string;
-  /** What a screen reader calls it. */
-  title: string;
+export interface Option<T extends string> {
   value: T;
-  options: readonly T[];
-  say: (option: T) => Phrase | string;
-  run: (option: T) => void;
-  /** What comes before, without a line below it. */
-  lead?: string;
-  field?: HTMLInputElement | undefined;
-}) {
+  title: string;
+  art: Child;
+}
+/** Some pictures, and one of them is chosen. The start of their IDs is the same. */
+export function pictures<T extends string>(
+  id: string,
+  title: string,
+  chosen: T,
+  options: readonly Option<T>[],
+  run: (value: T) => void,
+  /** With their words below them, or side by side in one bar. */
+  words = false,
+) {
+  const node = label(el('div', words ? 'kinds' : 'switch'), title);
+  node.setAttribute('role', 'group');
+  for (const { value, title, art } of options) {
+    const choose = () => run(value);
+    const name = `${id}-${value}`;
+    const mark = art instanceof Node ? art : el('span', 'text', art);
+    const button = words ? round(name, title, mark, choose) : tool(name, title, mark, choose);
+    // A word is its own name. The longer one is only for the pointer.
+    if (mark !== art) button.removeAttribute('aria-label');
+    button.setAttribute('aria-pressed', String(value === chosen));
+    node.append(button);
+  }
+  return node;
+}
+
+/** A list of names. The browser opens it, so it can be longer than the window. */
+export function names<T extends string>(
+  id: string,
+  title: string,
+  chosen: T,
+  options: readonly (readonly [value: T, name: string])[],
+  run: (value: T) => void,
+) {
   const list = identify(id, label(el('select'), title));
-  const items = options.map((option) => {
-    const item = el('option');
-    item.value = option;
-    item.selected = option === value;
-    return item;
-  });
-  list.append(...items);
+  for (const [value, name] of options) {
+    const item = el('option', '', name);
+    item.value = value;
+    item.selected = value === chosen;
+    list.append(item);
+  }
   list.addEventListener('change', () => run(list.value as T));
-  const before = words('');
-  const after = words('');
-  const last = el('span', 'last');
-  const mark = icon('down', 13);
-  let shown: string | undefined;
-  // A reader gets all of this from the list itself.
-  for (const node of [before, after]) node.setAttribute('aria-hidden', 'true');
-  const update = () => {
-    const texts = options.map((option) => {
-      const text = say(option);
-      return typeof text === 'string' ? { open: text, full: text } : text;
-    });
-    for (const [i, item] of items.entries()) tell(item, texts[i]?.full ?? '');
-    const [start = '', end = ''] = (texts[options.indexOf(value)]?.open ?? '').split('{n}');
-    const text = field ? end : start;
-    if (field) tell(before, start);
-    if (text === shown) return;
-    shown = text;
-    // The mark never stands alone in a line.
-    const cut = text.lastIndexOf(' ') + 1;
-    last.replaceChildren(text.slice(cut), mark);
-    after.replaceChildren(text.slice(0, cut), last);
-  };
-  return alive(el('span', 'choice', lead, before, field && fitted(field), after, list), update);
+  return el('span', 'names', list, picture('down', 18));
 }
 
 /** Gives a field its use: what happens with a number that can be. */
 export type Wire = (input: HTMLInputElement, accept: (value: number) => void) => HTMLInputElement;
 
-/** A field is as wide as the number in it. The same number lies below it, and nobody sees it. */
-function fitted(input: HTMLInputElement) {
-  const node = words('');
-  node.classList.add('amount');
-  node.append(input);
-  const fit = () => {
-    if (!input.validity.badInput) node.dataset.text = input.value || '0';
+/** A number with less and more. Both write into the field, as the person would. */
+export function stepper(
+  input: HTMLInputElement,
+  [less, more]: readonly [string, string],
+  options: { least?: number; suffix?: string; before?: Child; unit?: Child } = {},
+) {
+  const { least = 0, suffix = '', before, unit } = options;
+  const by = (step: 1 | -1) => () => {
+    const now = input.validity.valid ? input.valueAsNumber : Number(input.min);
+    const next = nudge(now, step, least);
+    input.value = String(Math.min(Number(input.max), Math.max(Number(input.min), next)));
+    input.dispatchEvent(new Event('input'));
   };
-  input.addEventListener('input', () => {
-    // The browser does not tell what it has while that is no number.
-    if (input.validity.badInput) node.dataset.text += '0';
-    fit();
-  });
-  return alive(node, fit);
+  const change = (button: HTMLElement) => {
+    // The hand stays at the number, so that Enter says that this is all.
+    button.addEventListener('mousedown', (event) => {
+      event.preventDefault();
+      input.focus();
+    });
+    return button;
+  };
+  return el(
+    'div',
+    'stepper',
+    change(tool('less' + suffix, less, picture('minus'), by(-1))),
+    el('span', 'amount', before, input, unit),
+    change(tool('more' + suffix, more, picture('plus'), by(1))),
+  );
 }
-/** A number among words that cannot be changed. They lead to it, because it can be tiny. */
-export function measured(field: HTMLInputElement, say: () => string) {
-  const before = el('span');
-  const after = el('span');
-  return alive(el('label', '', before, fitted(field), after), () => {
-    const [start = '', end = ''] = say().split('{n}');
-    tell(before, start);
-    tell(after, end);
-  });
-}
 
-/** The one thing to do now, and the other one. */
-export const big = (id: string, title: string, run: () => void) =>
-  identify(id, btn(title, run, 'big'));
-export const quiet = (id: string, title: string, run: () => void) =>
-  identify(id, btn(title, run, 'quiet'));
-
-/** One line of a sentence. */
-export const line = (...parts: Child[]) => el('p', '', ...parts);
-
-/** A line of a list that leads to another screen. */
-export function door(id: string, title: string, run: () => void, detail = '') {
-  const button = btn(title, run, 'door');
-  button.append(el('span', 'detail', detail), icon('next', 13));
+/** A picture in a circle, at the start of a row. */
+export const pic = (art: Node) => el('span', 'pic', art);
+/** One thing after another in a list. */
+export const item = (art: Node, title: Child, ...rest: Child[]) =>
+  el('div', 'item', pic(art), el('span', 'name', title), ...rest);
+/** A row that leads somewhere, or does something, wherever it is pressed. */
+export function door(id: string, art: Node, title: string, run: () => void, ...rest: Child[]) {
+  const button = btn('', run, 'item');
+  button.append(pic(art), el('span', 'name', title));
+  // Without the spaces a reader would make one word of all.
+  for (const part of rest) if (part) button.append(' ', part);
   return identify(id, button);
+}
+/** Something that is on or off. */
+export function toggle(
+  id: string,
+  art: Node,
+  title: string,
+  on: boolean,
+  run: (on: boolean) => void,
+) {
+  const button = btn('', () => run(!on), 'item toggle');
+  button.append(pic(art), el('span', 'name', title), el('span', 'track'));
+  button.setAttribute('role', 'switch');
+  button.setAttribute('aria-checked', String(on));
+  return identify(id, button);
+}
+
+/** Keys as they look on the keyboard. */
+export function caps(locale: Locale, keys: string) {
+  const all = namesOf(locale, keys).split(' + ');
+  return el('span', 'caps', ...all.flatMap((key, i) => [i > 0 && ' ', el('kbd', '', key)]));
 }
 
 /** One of several things in an order. */
 export function row(
   at: number,
   of: number,
+  art: Node,
   title: string,
   detail: string,
-  tools: Record<'up' | 'down' | 'remove', string>,
+  names: Record<'up' | 'down' | 'remove', string>,
   open: () => void,
   move: (to: number) => void,
   remove: () => void,
 ) {
   const number = String(at + 1);
   const main = btn('', open, 'open');
-  main.append(el('span', 'name', title), el('span', 'detail', detail));
-  const act = (name: keyof typeof tools, symbol: Icon, run: () => void) =>
-    identify(`${name}-${number}`, tool(tools[name], run, symbol));
-  const up = act('up', 'up', () => move(at - 1));
-  const down = act('down', 'down', () => move(at + 1));
+  main.append(el('span', 'name', title), detail && el('span', 'detail', detail));
+  const act = (name: keyof typeof names, art: Node, run: () => void) => {
+    const button = tool(`${name}-${number}`, names[name], art, run);
+    // The next row comes to the same place, and the second half of a double click with it.
+    button.dataset.once = '';
+    return button;
+  };
+  const up = act('up', picture('up', 22), () => move(at - 1));
+  const down = act('down', picture('down', 22), () => move(at + 1));
   up.disabled = at === 0;
   down.disabled = at === of - 1;
   return el(
     'div',
-    'row',
-    el('span', 'at', number),
+    'item entry',
+    of > 1 && el('span', 'at', number),
+    pic(art),
     identify('edit-' + number, main),
-    el('span', 'tools', up, down, act('remove', 'trash', remove)),
+    el('span', 'tools', up, down, act('remove', picture('trash', 22), remove)),
   );
 }

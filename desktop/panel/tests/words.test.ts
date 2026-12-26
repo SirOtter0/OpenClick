@@ -27,9 +27,9 @@ test('one is not some', () => {
     // clicks to count, and fills them in.
     if (one && key !== 'clicks') expect(one[1].map(marks), key).toEqual(texts.map(marks));
   }
-  expect(counted('es', 'rate.cps', 10)).toBe('{n} veces por segundo');
-  expect(counted('es', 'rate.cps', 1)).toBe('{n} vez por segundo');
-  expect(counted('ca', 'limit.duration', 0.5)).toBe('durant {n} minuts');
+  expect(counted('es', 'rate.cps', 10)).toBe('{n} clics por segundo');
+  expect(counted('es', 'rate.cps', 1)).toBe('{n} clic por segundo');
+  expect(counted('ca', 'limit.times', 0.5)).toBe('{n} voltes');
   expect(counted('en', 'count.time', 1, { time: '0:01' })).toBe('click in 0:01');
 });
 

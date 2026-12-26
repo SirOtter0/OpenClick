@@ -61,7 +61,8 @@ export function fake(setup) {
     /** The run gets another phase. */
     now(phase, why, more) {
       const state = states[phase];
-      rust.report = { phase, ...(why && { why }), stats: stats({ state, ...more }) };
+      const { at } = profile();
+      rust.report = { phase, at, ...(why && { why }), stats: stats({ state, ...more }) };
     },
   };
   const prepared = (pending) => {

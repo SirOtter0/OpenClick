@@ -4,48 +4,16 @@
   "WAITING": ["Waiting", "En espera", "En espera"],
   "PAUSED": ["Paused", "En pausa", "En pausa"],
   "ENDED": ["Finished", "Terminado", "Acabat"],
-
-  "verb.left": ["Click", "Hacer clic", "Fes clic"],
-  "verb.right": ["Right-click", "Hacer clic derecho", "Fes clic dret"],
-  "verb.middle": ["Middle-click", "Hacer clic central", "Fes clic central"],
-  "verb.double": ["Double-click", "Hacer doble clic", "Fes doble clic"],
-  "verb.sequence": ["Run a sequence", "Hacer una secuencia", "Fes una seqüència"],
-  "at": ["{target}", "en {target}", "a {target}"],
   "target.name": ["{what} in {program}", "{what} de {program}", "{what} de {program}"],
-  "target.several": [
-    "{count} targets, one after another",
-    "{count} objetivos, por turnos",
-    "{count} objectius, per torns"
-  ],
-  "rate.cps": ["{n} times a second", "{n} veces por segundo", "{n} vegades per segon"],
-  "rate.cps.one": ["{n} time a second", "{n} vez por segundo", "{n} vegada per segon"],
   "rate.ms": ["{n} seconds apart", "{n} segundos entre clics", "{n} segons entre clics"],
   "rate.ms.one": ["{n} second apart", "{n} segundo entre clics", "{n} segon entre clics"],
-  "rate.profile": [
-    "at the speed of the profile",
-    "a la velocidad del perfil",
-    "a la velocitat del perfil"
-  ],
-  "rate.unit": ["Unit", "Unidad", "Unitat"],
-  "limit.infinite": ["until you stop it", "hasta que lo detengas", "fins que l’aturis"],
-  "limit.count": ["for {n} clicks", "hasta llegar a {n} clics", "fins a {n} clics"],
-  "limit.count.one": ["for {n} click", "hasta llegar a {n} clic", "fins a {n} clic"],
-  "limit.duration": ["for {n} minutes", "durante {n} minutos", "durant {n} minuts"],
-  "limit.duration.one": ["for {n} minute", "durante {n} minuto", "durant {n} minut"],
-  "steps.of": ["of {n} steps", "de {n} pasos", "de {n} passos"],
-  "steps.of.one": ["of {n} step", "de {n} paso", "de {n} pas"],
   "steps.at": ["step {at} of {of}", "paso {at} de {of}", "pas {at} de {of}"],
-  "loops.infinite": ["until you stop it", "hasta que la detengas", "fins que l’aturis"],
-  "loops.times": ["{n} times", "{n} veces", "{n} vegades"],
-  "loops.times.one": ["{n} time", "{n} vez", "{n} vegada"],
-
   "pick": ["Choose where", "Elegir dónde", "Tria on"],
   "pick.help": [
     "Point at a button in any program.",
     "Señala un botón en cualquier programa.",
     "Assenyala un botó en qualsevol programa."
   ],
-  "try": ["Try one click", "Probar un clic", "Prova un clic"],
   "trying": ["Trying…", "Probando…", "S’està provant…"],
   "try.sent": ["One click sent.", "Un clic enviado.", "Un clic enviat."],
   "try.another": [
@@ -173,40 +141,25 @@
     "OpenClick no encuentra el objetivo. Muéstralo en {program} o elígelo otra vez.",
     "OpenClick no troba l’objectiu. Mostra’l a {program} o torna’l a triar."
   ],
-
   "count.time": ["clicks in {time}", "clics en {time}", "clics en {time}"],
   "count.time.one": ["click in {time}", "clic en {time}", "clic en {time}"],
   "count.wait": ["seconds until it starts", "segundos para empezar", "segons per començar"],
   "count.wait.one": ["second until it starts", "segundo para empezar", "segon per començar"],
-  "details": ["Details", "Detalles", "Detalls"],
   "stat.clicks": ["Clicks", "Clics", "Clics"],
   "stat.time": ["Time", "Tiempo", "Temps"],
   "stat.real": ["Real speed", "Velocidad real", "Velocitat real"],
-  "stat.asked": ["Requested speed", "Velocidad pedida", "Velocitat demanada"],
   "stat.mean": ["Average delay", "Retraso medio", "Retard mitjà"],
   "stat.peak": ["Longest delay", "Retraso máximo", "Retard màxim"],
   "stat.loops": ["Rounds", "Vueltas", "Voltes"],
-  "stat.cps": ["{n} a second", "{n} por segundo", "{n} per segon"],
   "stat.reset": ["Reset to zero", "Poner a cero", "Posa a zero"],
   "stat.note": [
     "These are the clicks that the program has accepted. A game may not count them.",
     "Son los clics que el programa ha aceptado. Un juego puede no contarlos.",
     "Són els clics que el programa ha acceptat. Un joc pot no comptar-los."
   ],
-
-  "targets.order": [
-    "One click on each, in this order.",
-    "Un clic en cada uno, por este orden.",
-    "Un clic a cada un, en aquest ordre."
-  ],
   "targets.add": ["Add another", "Añadir otro", "Afegeix-ne un altre"],
   "target.title": ["Target {at}", "Objetivo {at}", "Objectiu {at}"],
-  "target.spot": ["at {x}, {y}", "en {x}, {y}", "a {x}, {y}"],
-  "target.new": ["somewhere else", "otro sitio", "un altre lloc"],
   "way": ["How to click", "Cómo hacer clic", "Com fer clic"],
-  "way.auto": ["automatically", "de forma automática", "de forma automàtica"],
-  "way.press": ["by pressing the control", "pulsando el control", "prement el control"],
-  "way.point": ["with a click on the point", "con un clic en el punto", "amb un clic al punt"],
   "steps.help": [
     "Clicks and waits, one after another.",
     "Clics y esperas, uno tras otro.",
@@ -226,35 +179,7 @@
   "step.middle.one": ["{n} middle click", "{n} clic central", "{n} clic central"],
   "step.double": ["{n} double clicks", "{n} dobles clics", "{n} dobles clics"],
   "step.double.one": ["{n} double click", "{n} doble clic", "{n} doble clic"],
-
-  "set.stop": ["Stop with {keys}", "Detener con {keys}", "Atura amb {keys}"],
-  "set.toggle": [
-    "Start and pause with {keys}",
-    "Iniciar y pausar con {keys}",
-    "Inicia i pausa amb {keys}"
-  ],
   "toggle": ["Start and pause", "Iniciar y pausar", "Inicia i pausa"],
-  "set.none": ["a shortcut", "un atajo", "una drecera"],
-  "set.delay": [
-    "Wait {n} seconds before starting",
-    "Esperar {n} segundos antes de empezar",
-    "Espera {n} segons abans de començar"
-  ],
-  "set.delay.one": [
-    "Wait {n} second before starting",
-    "Esperar {n} segundo antes de empezar",
-    "Espera {n} segon abans de començar"
-  ],
-  "set.language": ["Text in {language}", "Textos en {language}", "Textos en {language}"],
-  "set.system": ["the language of Windows", "el idioma de Windows", "l’idioma del Windows"],
-  "colors.auto": ["Colors of Windows", "Colores de Windows", "Colors del Windows"],
-  "colors.light": ["Light colors", "Colores claros", "Colors clars"],
-  "colors.dark": ["Dark colors", "Colores oscuros", "Colors foscos"],
-  "set.about": [
-    "OpenClick {version}, MIT license",
-    "OpenClick {version}, licencia MIT",
-    "OpenClick {version}, llicència MIT"
-  ],
   "taken": [
     "Another program uses {keys}, so it does not stop OpenClick. Choose another shortcut.",
     "Otro programa usa {keys}, así que no detiene OpenClick. Elige otro atajo.",
@@ -301,7 +226,6 @@
     "¿Eliminar este perfil y sus objetivos?",
     "Vols eliminar aquest perfil i els seus objectius?"
   ],
-
   "closed": [
     "OpenClick keeps clicking. Its icon is next to the clock.",
     "OpenClick sigue haciendo clic. Su icono está junto al reloj.",
@@ -322,7 +246,6 @@
   "resume": ["Resume", "Reanudar", "Reprèn"],
   "stop": ["Stop", "Detener", "Atura"],
   "exit": ["Exit", "Salir", "Surt"],
-
   "choose.hint": [
     "Click or Enter: choose · Esc: cancel",
     "Clic o Intro: elegir · Esc: cancelar",
@@ -349,7 +272,6 @@
     "Aquí no hay nada en lo que hacer clic",
     "Aquí no hi ha res on fer clic"
   ],
-
   "kind.point": ["Point", "Punto", "Punt"],
   "kind.control": ["Control", "Control", "Control"],
   "kind.50000": ["Button", "Botón", "Botó"],
@@ -364,7 +286,6 @@
   "kind.50020": ["Text", "Texto", "Text"],
   "kind.50026": ["Area", "Zona", "Zona"],
   "kind.50031": ["Button", "Botón", "Botó"],
-
   "a.point": ["a point", "un punto", "un punt"],
   "a.control": ["a control", "un control", "un control"],
   "a.50000": ["a button", "un botón", "un botó"],
@@ -379,12 +300,11 @@
   "a.50020": ["a text", "un texto", "un text"],
   "a.50026": ["an area", "una zona", "una zona"],
   "a.50031": ["a button", "un botón", "un botó"],
-
   "help.click": ["How it clicks", "Cómo hace clic", "Com fa clic"],
   "help.click.text": [
-    "OpenClick asks Windows to press the button, as a screen reader does, or sends the click to a point of the window. Your mouse and your keyboard stay free. A page cannot tell these clicks from yours.",
-    "OpenClick le pide a Windows que pulse el botón, como hace un lector de pantalla, o envía el clic a un punto de la ventana. Tu ratón y tu teclado quedan libres. Una página no puede distinguir estos clics de los tuyos.",
-    "L’OpenClick demana al Windows que premi el botó, com fa un lector de pantalla, o envia el clic a un punt de la finestra. El ratolí i el teclat queden lliures. Una pàgina no pot distingir aquests clics dels teus."
+    "On a fixed place, OpenClick asks Windows to press the button, as a screen reader does, or sends the click to a point of the window. Your mouse and your keyboard stay free. A page cannot tell these clicks from yours.",
+    "En un sitio fijo, OpenClick le pide a Windows que pulse el botón, como hace un lector de pantalla, o envía el clic a un punto de la ventana. Tu ratón y tu teclado quedan libres. Una página no puede distinguir estos clics de los tuyos.",
+    "En un lloc fix, l’OpenClick demana al Windows que premi el botó, com fa un lector de pantalla, o envia el clic a un punt de la finestra. El ratolí i el teclat queden lliures. Una pàgina no pot distingir aquests clics dels teus."
   ],
   "help.window": ["The window of the game", "La ventana del juego", "La finestra del joc"],
   "help.window.text": [
@@ -420,7 +340,6 @@
     "OpenClick no se conecta a internet y guarda tus perfiles solo en este ordenador. El panel lo dibuja WebView2, de Microsoft, que puede enviarle los datos de diagnóstico que Windows permita. Con el panel cerrado no está en marcha.",
     "L’OpenClick no es connecta a internet i desa els perfils només en aquest ordinador. El tauler el dibuixa el WebView2, de Microsoft, que li pot enviar les dades de diagnòstic que el Windows permeti. Amb el tauler tancat no està en marxa."
   ],
-
   "damaged": [
     "The profiles cannot be read",
     "No se pueden leer los perfiles",
@@ -447,5 +366,87 @@
     "The change was not saved. Check whether the disk is full or an antivirus blocks OpenClick.",
     "El cambio no se ha guardado. Comprueba si el disco está lleno o un antivirus bloquea OpenClick.",
     "El canvi no s’ha desat. Comprova si el disc és ple o un antivirus bloqueja l’OpenClick."
+  ],
+  "details": ["Details", "Detalles", "Detalls"],
+  "try": ["Try", "Probar", "Prova"],
+  "done": ["Done", "Listo", "Fet"],
+  "click.left": ["Left click", "Clic izquierdo", "Clic esquerre"],
+  "click.right": ["Right click", "Clic derecho", "Clic dret"],
+  "click.middle": ["Middle click", "Clic central", "Clic central"],
+  "click.double": ["Double click", "Doble clic", "Doble clic"],
+  "mode": ["What it does", "Qué hace", "Què fa"],
+  "mode.click": ["Clicks", "Clics", "Clics"],
+  "mode.sequence": ["Sequence", "Secuencia", "Seqüència"],
+  "at": ["Where it clicks", "Dónde hace clic", "On fa clic"],
+  "at.targets": ["On a fixed place", "En un sitio fijo", "En un lloc fix"],
+  "at.pointer": ["Where the pointer is", "Donde esté el cursor", "On sigui el cursor"],
+  "rate.cps": ["{n} clicks a second", "{n} clics por segundo", "{n} clics per segon"],
+  "rate.cps.one": ["{n} click a second", "{n} clic por segundo", "{n} clic per segon"],
+  "unit.cps": ["clicks/s", "clics/s", "clics/s"],
+  "unit.ms": ["s apart", "s entre clics", "s entre clics"],
+  "by.cps": ["Clicks per second", "Clics por segundo", "Clics per segon"],
+  "by.ms": ["Seconds between clicks", "Segundos entre clics", "Segons entre clics"],
+  "slower": ["Slower", "Más lento", "Més lent"],
+  "faster": ["Faster", "Más rápido", "Més ràpid"],
+  "own.speed": ["Its own speed", "Velocidad propia", "Velocitat pròpia"],
+  "limit": ["When to stop", "Cuándo parar", "Quan s’ha d’aturar"],
+  "limit.infinite": ["No limit", "Sin límite", "Sense límit"],
+  "limit.help": ["Until you stop it", "Hasta que lo detengas", "Fins que l’aturis"],
+  "limit.count": ["{n} clicks", "{n} clics", "{n} clics"],
+  "limit.count.one": ["{n} click", "{n} clic", "{n} clic"],
+  "limit.duration": ["{n} min", "{n} min", "{n} min"],
+  "limit.duration.one": ["{n} min", "{n} min", "{n} min"],
+  "limit.times": ["{n} rounds", "{n} vueltas", "{n} voltes"],
+  "limit.times.one": ["{n} round", "{n} vuelta", "{n} volta"],
+  "minutes": ["Minutes", "Minutos", "Minuts"],
+  "target.several": ["{count} targets", "{count} objetivos", "{count} objectius"],
+  "target.again": [
+    "{target}. Choose another place",
+    "{target}. Elegir otro sitio",
+    "{target}. Tria un altre lloc"
+  ],
+  "target.spot": ["at {x}, {y}", "en {x}, {y}", "a {x}, {y}"],
+  "target.new": ["Another place…", "Otro sitio…", "Un altre lloc…"],
+  "target.remove": [
+    "Delete this target?",
+    "¿Eliminar este objetivo?",
+    "Vols eliminar aquest objectiu?"
+  ],
+  "again.place": ["Choose another place", "Elegir otro sitio", "Tria un altre lloc"],
+  "way.auto": ["Automatic", "Automático", "Automàtic"],
+  "way.press": ["Press the control", "Pulsar el control", "Prémer el control"],
+  "way.point": ["Click on the point", "Clic en el punto", "Clic al punt"],
+  "try.count": ["Did the click count?", "¿Ha contado el clic?", "Ha comptat el clic?"],
+  "steps.count": ["{n} steps", "{n} pasos", "{n} passos"],
+  "steps.count.one": ["{n} step", "{n} paso", "{n} pas"],
+  "shortcut": ["Shortcut", "Atajo", "Drecera"],
+  "toggle.pointer": ["Turn on and off", "Activar y desactivar", "Activa i desactiva"],
+  "pointer.help": [
+    "Press Start and take the pointer to where you want to click.",
+    "Pulsa Iniciar y lleva el cursor adonde quieras hacer clic.",
+    "Prem Inicia i porta el cursor on vulguis fer clic."
+  ],
+  "keys.toggles": ["turns it on and off", "activa y desactiva", "activa i desactiva"],
+  "keys.off": ["turns it off", "lo desactiva", "el desactiva"],
+  "keys.on": ["resumes it", "lo reanuda", "el reprèn"],
+  "keys.add": ["Choose keys", "Elegir teclas", "Tria les tecles"],
+  "delay": ["Wait at the start", "Espera al iniciar", "Espera en començar"],
+  "theme": ["Colors", "Colores", "Colors"],
+  "language.auto": ["As in Windows", "El de Windows", "El del Windows"],
+  "about": [
+    "OpenClick {version}, MIT license",
+    "OpenClick {version}, licencia MIT",
+    "OpenClick {version}, llicència MIT"
+  ],
+  "help.pointer": ["Where the pointer is", "Donde esté el cursor", "On sigui el cursor"],
+  "help.pointer.text": [
+    "In this mode OpenClick clicks wherever your pointer is, in any program, and never on itself or on the taskbar. After you press Start, take the pointer there and hold it still for a moment.",
+    "En este modo OpenClick hace clic donde esté tu cursor, en cualquier programa, y nunca sobre sí mismo ni sobre la barra de tareas. Después de pulsar Iniciar, lleva el cursor allí y déjalo quieto un momento.",
+    "En aquest mode l’OpenClick fa clic on sigui el teu cursor, en qualsevol programa, i mai sobre si mateix ni sobre la barra de tasques. Després de prémer Inicia, porta-hi el cursor i deixa’l quiet un moment."
+  ],
+  "help.pointer.keys": [
+    "{keys} turns it on and off.",
+    "{keys} lo activa y desactiva.",
+    "{keys} l’activa i el desactiva."
   ]
 }

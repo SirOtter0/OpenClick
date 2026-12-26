@@ -48,8 +48,6 @@ scene('a new profile', { library: one() }, async (p) => {
 
 scene('choosing another profile', { library: two() }, async (p) => {
   await p.to('profiles');
-  // Nothing here is about a click.
-  assert.equal(await p.text('line'), '');
   assert.equal(await pressed(p, 'Predeterminado'), 'true');
   await named(p, 'Mazmorra').click();
   await p.until((profile, id) => profile.id === id, OTHER);

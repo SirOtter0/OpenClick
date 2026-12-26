@@ -15,12 +15,10 @@ const two = (change = () => {}) =>
     profile.targets.push(target);
     change(profile, all);
   });
-const sent = es('try.sent') + ' ' + es('try.another');
 
 scene('a second target runs after the first one', {}, async (p) => {
   await p.to('targets');
   assert.equal(await p.title(), 'Objetivos');
-  assert.equal(await p.text('line'), es('targets.order'));
   await p.rust((place) => window.fake.places.push(place), notepad());
   await p.click('add-target');
   await p.until((profile) => profile.targets.length === 2);
@@ -37,12 +35,12 @@ scene('a second target runs after the first one', {}, async (p) => {
   assert.equal(await p.focused(), 'targets');
   await p.click('back');
   assert.equal(await p.focused(), 'settings');
-  assert.equal((await p.sentence())[1], 'en 2 objetivos, por turnos');
-  // Only one target can be tried from here.
+  assert.equal(await p.name('target'), '2 objetivos');
+  // Only one target can be tried from here. The way to all of them is there instead.
   assert.deepEqual([await p.count('try'), await p.enabled('primary')], [0, true]);
+  assert.equal(await p.text('all-targets'), 'Objetivos');
   // The strictest advice counts.
   assert.equal(await p.text('line'), es('advice.point'));
-  // The sentence leads to all of them now.
   await p.click('target');
   assert.equal(await p.title(), 'Objetivos');
   await p.click('back');
@@ -62,44 +60,43 @@ scene('a target with its own type and speed', { library: two() }, async (p) => {
   await p.click('target');
   await p.click('edit-2');
   assert.equal(await p.title(), 'Objetivo 2');
-  const same = ['Hacer clic', 'en un punto de notepad', 'a la velocidad del perfil'];
-  assert.deepEqual(await p.sentence(), same);
-  await p.page.focus('#edit-button');
-  await p.choose('edit-button', 'right');
+  assert.match(await p.text('repick'), /Un punto de notepad/);
+  assert.equal(await p.chosen('edit'), 'left');
+  await p.click('edit-right');
   await p.until((profile) => profile.targets[1].button === 'right');
-  assert.equal(await p.focused(), 'edit-button');
+  assert.equal(await p.focused(), 'edit-right');
   assert.equal(await p.count('edit-speed'), 0);
-  await p.choose('timing', 'custom');
+  await p.click('timing');
   await p.until((profile) => profile.targets[1].intervalMs === 100);
+  assert.equal(await p.focused(), 'timing');
   await p.write('edit-speed', '4');
   await p.until((profile) => profile.targets[1].intervalMs === 250);
   assert.equal(await p.focused(), 'edit-speed');
-  assert.deepEqual(await p.sentence(), ['Hacer clic derecho', same[1], '4 veces por segundo']);
+  await p.click('more-speed');
+  await p.until((profile) => profile.targets[1].intervalMs === 200);
+  await inspect(p.page, 'its own speed');
+  await picture(p.page, 'target-own');
   // What cannot be is not kept.
   await p.write('edit-speed', '0');
   assert.equal(await p.page.getAttribute('#edit-speed', 'aria-invalid'), 'true');
   await p.click('back');
-  assert.equal(
-    await p.text('edit-2'),
-    'Un punto de notepadHacer clic derecho, 4 veces por segundo',
-  );
+  assert.equal(await p.text('edit-2'), 'Un punto de notepadClic derecho, 5 clics por segundo');
   assert.equal(await p.focused(), 'edit-2');
-  assert.equal((await p.profile()).targets[1].intervalMs, 250);
+  assert.equal((await p.profile()).targets[1].intervalMs, 200);
   await p.click('edit-2');
-  await p.choose('timing', 'standard');
+  await p.click('timing');
   await p.until((profile) => profile.targets[1].intervalMs === null);
   // The click of the profile is not one of its own.
-  await p.choose('edit-button', 'left');
+  await p.click('edit-left');
   await p.until((profile) => profile.targets[1].button === null);
-  assert.deepEqual(await p.sentence(), same);
 });
 
 scene('double clicks of one target are slower', { library: two() }, async (p) => {
   await p.click('target');
   await p.click('edit-1');
-  await p.choose('edit-button', 'double');
+  await p.click('edit-double');
   await p.until((profile) => profile.targets[0].intervalMs === 1000);
-  assert.equal((await p.sentence())[2], '1 vez por segundo');
+  assert.equal(await p.value('edit-speed'), '1');
   // The person may still want them faster.
   await p.write('edit-speed', '3');
   await p.until((profile) => Math.round(profile.targets[0].intervalMs) === 333);
@@ -112,7 +109,7 @@ scene('targets of the same kind can be told apart', { library: twins() }, async 
     [
       'Un botón de Google Chromeen 212, 431',
       'Un punto de notepad',
-      'Un botón de Google Chrome5 veces por segundo, en 9, 8',
+      'Un botón de Google Chrome5 clics por segundo, en 9, 8',
     ],
   );
 });
@@ -121,15 +118,15 @@ scene('the way by hand changes the advice', {}, async (p) => {
   await p.to('targets');
   await p.click('edit-1');
   assert.equal(await p.text('line'), es('advice.free'));
-  assert.equal((await p.sentence())[3], 'de forma automática');
+  assert.equal(await p.value('way'), 'auto');
   await p.choose('way', 'point');
   await p.says('line', es('advice.part'));
-  assert.equal(await p.text('repick'), 'en un punto de Google Chrome');
+  assert.match(await p.text('repick'), /Un punto de Google Chrome/);
   await p.choose('way', 'press');
   await p.says('line', es('advice.free'));
   assert.equal((await p.profile()).targets[0].way, 'press');
   // Only the left button can press a control.
-  await p.choose('edit-button', 'middle');
+  await p.click('edit-middle');
   await p.says('line', es('advice.part'));
   assert.equal(await p.count('way'), 0);
 });
@@ -139,7 +136,8 @@ scene('a point has no other way', { library: two() }, async (p) => {
   await p.click('edit-2');
   assert.equal(await p.count('way'), 0);
   await p.click('try');
-  await p.says('line', es('try.sent') + ' ' + es('try.nothing'));
+  await p.says('line', es('try.count'));
+  assert.equal(await p.name('another'), es('try.nothing'));
   assert.deepEqual(await p.asked(), [['attempt', { id: SECOND }]]);
 });
 
@@ -147,10 +145,13 @@ scene('each target can be tried', { library: two() }, async (p) => {
   await p.click('target');
   await p.click('edit-1');
   await p.click('try');
-  await p.says('line', sent);
+  await p.says('line', es('try.count'));
   await p.click('another');
   await p.until((profile) => profile.targets[0].way === 'point');
-  await p.says('line', es('try.sent') + ' ' + es('try.nothing'));
+  await p.page.waitForFunction(
+    (name) => document.getElementById('another')?.getAttribute('aria-label') === name,
+    es('try.nothing'),
+  );
   assert.equal(await p.value('way'), 'point');
   // What happened to one target says nothing about the others.
   await p.click('back');
@@ -228,9 +229,10 @@ scene('a new target is in view among many', { library: many() }, async (p) => {
   await p.click('add-target');
   await p.page.waitForSelector('#edit-61');
   assert.match(await p.text('edit-61'), /notepad/);
-  const { y, height } = await p.box('edit-61');
-  const { y: end } = await p.page.locator('footer').boundingBox();
-  assert.ok(y >= 50 && y + height <= end + 1, `${y} ${height} ${end}`);
+  await p.page.waitForFunction(() => {
+    const { top, bottom } = document.getElementById('edit-61').getBoundingClientRect();
+    return top >= 50 && bottom <= document.querySelector('footer').getBoundingClientRect().top + 1;
+  });
 });
 
 scene('nothing changes during a run', { library: two(), report: ['running'] }, async (p) => {

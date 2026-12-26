@@ -1,23 +1,22 @@
-// The counter: large during a run, one line after it, and everything about it on its own screen.
+// The counter: large during a run, a small button after it, and everything about it on its own
+// screen.
 import type { Snapshot } from '../../../src/core/engine';
-import { btn, el, icon, identify } from '../../../src/ui/dom';
-import type { Child } from '../../../src/ui/dom';
+import { btn, el, identify } from '../../../src/ui/dom';
 import type { App } from './app';
 import { clock } from './model';
-import { alive, quiet, tell } from './parts';
+import { alive, tell } from './parts';
 import type { Page } from './parts';
+import { picture } from './pictures';
+import type { Picture } from './pictures';
+import { width } from './scene';
 import { counted, number } from './words';
 import type { Word } from './words';
 
-export function meter(app: App): Child {
-  const { report, busy, locale, t } = app;
-  if (!report || (!busy && !report.stats.actions)) return false;
+export function counter(app: App) {
+  const { locale } = app;
   const count = identify('stat-actions', el('b'));
   const rest = identify('stat-elapsed', el('span'));
-  const button = btn('', () => app.go('stats'), 'counter');
-  button.title = t('details');
-  button.append(count, ' ', rest, icon('next', 11));
-  const node = el('div', busy ? 'meter' : 'meter over', identify('statistics', button));
+  const node = el('p', 'counter', count, ' ', rest);
   return alive(node, () => {
     const stats = app.report?.stats;
     if (!stats) return;
@@ -25,46 +24,56 @@ export function meter(app: App): Child {
     const wait = Math.ceil(remainingDelayMs / 1000);
     const text = number(locale, wait || actions);
     tell(count, text);
-    tell(
-      rest,
-      wait
-        ? counted(locale, 'count.wait', wait)
-        : counted(locale, 'count.time', actions, { time: clock(elapsedMs) }),
-    );
-    // The figure gets smaller as it gets longer. This is its width for a letter of 1 px.
-    const digits = text.replace(/\D/g, '').length;
-    const wide = digits * 0.525 + (text.length - digits) * 0.1875;
-    node.style.setProperty('--wide', String(wide));
+    tell(rest, wait ? counted(locale, 'count.wait', wait) : clock(elapsedMs));
+    // The figure gets smaller as it gets longer.
+    node.style.setProperty('--wide', String(width(text)));
   });
+}
+
+/** "1,284 clicks in 2:08", as long as nothing else has run. */
+export function result({ report, busy, locale }: App): string {
+  const stats = report?.stats;
+  if (!stats?.actions || busy) return '';
+  const time = clock(stats.elapsedMs);
+  return `${number(locale, stats.actions)} ${counted(locale, 'count.time', stats.actions, { time })}`;
+}
+export function resultButton(app: App, text: string) {
+  const button = btn('', () => app.go('stats'), 'pill');
+  button.append(picture('chart', 18), el('span', '', text));
+  button.title = app.t('details');
+  return identify('statistics', button);
 }
 
 /** What the engine has measured. */
 export function details(app: App): Page {
   const { locale, t, profile } = app;
   const ms = (value: number) => number(locale, value) + ' ms';
-  const rate = (value: number) => t('stat.cps', { n: number(locale, value) });
-  const all: [title: Word, read: (stats: Snapshot) => string][] = [
-    ['stat.clicks', ({ actions }) => number(locale, actions)],
-    ['stat.time', ({ elapsedMs }) => clock(elapsedMs)],
-    ['stat.real', ({ effectiveCps }) => rate(effectiveCps)],
-    ['stat.asked', ({ requestedCps }) => rate(requestedCps)],
-    ['stat.mean', ({ meanLagMs }) => ms(meanLagMs)],
-    ['stat.peak', ({ maxLagMs }) => ms(maxLagMs)],
+  const rate = (value: number) => `${number(locale, value)} ${t('unit.cps')}`;
+  const all: [art: Picture, title: Word, read: (stats: Snapshot) => string][] = [
+    ['tally', 'stat.clicks', ({ actions }) => number(locale, actions)],
+    ['clock', 'stat.time', ({ elapsedMs }) => clock(elapsedMs)],
+    ['chart', 'stat.real', ({ effectiveCps }) => rate(effectiveCps)],
+    ['glass', 'stat.mean', ({ meanLagMs }) => ms(meanLagMs)],
+    ['glass', 'stat.peak', ({ maxLagMs }) => ms(maxLagMs)],
   ];
-  if (profile.mode === 'sequence') all.push(['stat.loops', ({ loops }) => number(locale, loops)]);
-  const pairs = all.flatMap(([title, read]) => {
+  if (profile.mode === 'sequence')
+    all.push(['loop', 'stat.loops', ({ loops }) => number(locale, loops)]);
+  const pairs = all.map(([art, title, read]) => {
     const value = el('dd');
     alive(value, () => {
       const stats = app.report?.stats;
       if (stats) tell(value, read(stats));
     });
-    return [el('dt', '', t(title)), value];
+    return el('div', 'item', el('dt', '', el('span', 'pic', picture(art)), t(title)), value);
   });
   return {
     body: [
-      el('dl', '', ...pairs),
+      el('dl', 'list', ...pairs),
       el('p', 'note', t('stat.note')),
-      quiet('reset', t('stat.reset'), () => app.act('reset')),
+      identify(
+        'reset',
+        btn(t('stat.reset'), () => app.act('reset'), 'plain'),
+      ),
     ],
   };
 }
