@@ -48,11 +48,11 @@ await scene(
     await until('the panel', panel, 60);
     await choose();
     await press('limit');
-    await keys(KEYS.down);
-    await keys(KEYS.enter);
+    await press('limit-count');
     await press('limit-value');
     await keys(KEYS.ctrl, 'A'.charCodeAt());
     for (const digit of String(CLICKS)) await keys(digit.charCodeAt());
+    await press('ok');
     const before = target.count().clicks;
     await press('primary');
     await counts(target, 5);

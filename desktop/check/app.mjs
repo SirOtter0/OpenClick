@@ -106,7 +106,8 @@ await scene('a double click on the button of the panel chooses nothing', async (
 await scene('choosing', async () => {
   const before = clicks();
   await choose();
-  assert.equal((await ready('target')).name, `a button in ${title}`);
+  const name = say('target.again', { target: `A button in ${title}` });
+  assert.equal((await ready('target')).name, name);
   await says(say(family === 'edge' ? 'advice.part' : 'advice.free'));
   assert.equal(await person('front'), await panel(), 'the panel is not in front');
   assert.equal(clicks(), before, 'the program got the click');
@@ -201,9 +202,12 @@ await scene('Escape stops it', async () => {
 });
 await scene('a run that ends by itself keeps the icon', async () => {
   await press('limit');
-  await keys(KEYS.down);
-  await keys(KEYS.enter);
+  // A hundred of them is what it offers.
+  await press('limit-count');
   await ready('limit-value');
+  await press('ok');
+  await ready('primary');
+  assert.equal((await ready('limit')).name, '100 clicks');
   const before = clicks();
   await press('primary');
   await counts(target, 3);

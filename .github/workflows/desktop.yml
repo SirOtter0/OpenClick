@@ -128,7 +128,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [app chrome, app edge, keys edge, asleep edge, scale chrome, portrait chrome]
+        what:
+          - app chrome
+          - app edge
+          - pointer chrome
+          - keys edge
+          - asleep edge
+          - scale chrome
+          - portrait chrome
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

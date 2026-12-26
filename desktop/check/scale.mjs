@@ -5,14 +5,12 @@ import { rmSync } from 'node:fs';
 import {
   AT,
   BOX,
-  KEYS,
   NOTES,
   close,
   counts,
   end,
   family,
   folder,
-  keys,
   kill,
   panel,
   press,
@@ -86,7 +84,7 @@ for (const percent of [125, 150, 175]) {
       await until('the panel', panel, 60);
       await ready('pick');
       picture(`${family}-panel-${percent}`, SCREEN);
-      await fits(percent, 'settings', 'button', 'pick');
+      await fits(percent, 'settings', 'button-left', 'rate', 'pick');
 
       await press('pick');
       await until('the panel hides', async () => !(await panel()));
@@ -116,9 +114,7 @@ for (const percent of [125, 150, 175]) {
       await quiet(target);
 
       // A right click goes to the point, wherever that is.
-      await press('button');
-      await keys(KEYS.down);
-      await keys(KEYS.enter);
+      await press('button-right');
       await until('the right button is saved', () => saved().includes('"button":"right"'));
       await press('primary');
       await until('right clicks', () => target.count().right > byHand.right + 5);

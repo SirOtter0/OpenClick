@@ -100,7 +100,10 @@ await scene('Stop gets other keys, and the old ones are free', async () => {
   await press('settings');
   picture(`${family}-settings`, { x: 700, y: 150, w: 520, h: 760 });
   await change('stop', KEYS.f9, 'F9');
-  await reads(names('F9'));
+  // Each of them is drawn as a key.
+  await until('the new keys', async () =>
+    /Ctrl\W+Shift\W+F9/.test((await thing('keys-stop')).name),
+  );
   assert.equal(await person('grab', { key: KEYS.f8 }), true, 'OpenClick still has the old ones');
   await person('free');
   await press('back');
@@ -153,7 +156,7 @@ await scene('another program has the keys of Stop', async () => {
   await reads(say('taken', { keys: names('F9') }));
   picture(`${family}-taken`, { x: 700, y: 150, w: 520, h: 760 });
   await press('to-settings');
-  assert.ok(await thing('taken-stop'));
+  await until('the row says it too', () => thing('taken-stop'));
   await change('stop', KEYS.f8, 'F8');
   assert.equal(await thing('taken-stop'), undefined);
   await person('free');

@@ -46,7 +46,13 @@ export const ready = (id) =>
     const one = await thing(id);
     return one?.enabled && one.area[2] > one.area[0] && one;
   });
-export const press = async (id) => person('click', middle((await ready(id)).area));
+let pressed = 0;
+/** The panel ignores the second half of a double click, and two of our clicks can be that near. */
+export const press = async (id) => {
+  await wait(Math.max(0, pressed + 600 - Date.now()));
+  await person('click', middle((await ready(id)).area));
+  pressed = Date.now();
+};
 /** The panel says this to everybody, also to a screen reader. */
 export const says = async (text, seconds) => {
   let last;
