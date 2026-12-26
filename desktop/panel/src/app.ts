@@ -4,15 +4,18 @@ import type { Key } from '../../../src/i18n/strings';
 import { patchStats, statPanel } from '../../../src/ui/clicker';
 import { btn, el, group, icon, identify, label, segmented, tool } from '../../../src/ui/dom';
 import type { Panel } from '../../../src/ui/panel';
+import { reveal } from '../../../src/ui/tracks';
 import { faultOf, rust } from './bridge';
 import type { Intent, Opening } from './bridge';
 import { clicks, controls } from './clicks';
 import { bare, lineOf, newTarget, stateOf, strictest, used, view } from './model';
 import type { Fact, Library, Line, Profile, Report, Target, Tried, Way } from './model';
+import { sequence } from './sequence';
+import { targetEditor, targetList } from './targets';
 import { say } from './words';
 import type { Word } from './words';
 
-type Screen = 'main' | 'targets' | 'stats' | 'profiles' | 'settings' | 'help';
+type Screen = 'main' | 'targets' | 'target' | 'stats' | 'profiles' | 'settings' | 'help';
 interface Box {
   title: string;
   body: HTMLElement;
@@ -21,9 +24,6 @@ interface Box {
   danger?: boolean;
 }
 
-/** What opens each screen, and gets the focus back. */
-const openers: Partial<Record<Screen, string>> = { stats: 'statistics' };
-
 export class App implements Panel {
   facts: Fact[];
   status: ReturnType<typeof view> = null;
@@ -31,7 +31,10 @@ export class App implements Panel {
   readonly t = (word: Word) => say(this.locale, word);
   private readonly system: Opening['system'];
   private screen: Screen = 'main';
-  private readonly trail: Screen[] = [];
+  /** The screens to go back to, and what had the focus there. */
+  private readonly trail: { screen: Screen; place: string }[] = [];
+  /** The target that has its own screen now. */
+  private edited = '';
   /** What the file has. */
   private kept: Library;
   private unsaved = false;
@@ -84,6 +87,11 @@ export class App implements Panel {
   }
   get locale() {
     return detect(this.library.language, this.system);
+  }
+  private get target() {
+    return this.screen === 'target'
+      ? this.profile.targets.find(({ id }) => id === this.edited)
+      : undefined;
   }
   get busy() {
     return this.report !== null && this.report.phase !== 'ended';
@@ -174,6 +182,8 @@ export class App implements Panel {
         this.unsaved = false;
         this.library = structuredClone(this.kept);
         this.notice = faultOf(error);
+        // A dialog would go on with what is gone.
+        this.box.close();
         this.draw(true);
       }
     }
@@ -205,7 +215,7 @@ export class App implements Panel {
   act({ op }: { op: Intent }) {
     if (op === 'stop') void this.stop();
     else if (op !== 'start' || !this.invalid())
-      void this.doing('starting', async (current) => {
+      void this.doing('moment', async (current) => {
         const answer = await rust.act(op);
         if (!current() || answer.kind !== 'done') return;
         this.tried = null;
@@ -225,21 +235,22 @@ export class App implements Panel {
 
   /** The person chooses a new target, or a new place for one. */
   pick(old?: Target, way: Way = 'auto') {
-    void this.doing('starting', async () => {
+    void this.doing('moment', async () => {
       const id = old?.id ?? uid();
       const place = await rust.pick(id, old?.button ?? this.profile.button, way);
       if (!place) return;
       this.edit(() => {
         const { targets } = this.profile;
         const target = targets.find((target) => target.id === id);
-        if (target) Object.assign(target, { place, way });
-        else targets.push(newTarget(id, place));
+        if (target) Object.assign(target, { place, way: place.control ? way : 'auto' });
+        else reveal(targets, targets.push(newTarget(id, place)) - 1);
       });
     });
   }
 
   /** One click, exactly as Start would make it. */
   attempt(id: string, first = true) {
+    if (this.invalid()) return;
     void this.doing('trying', async (current) => {
       this.tried = null;
       const answer = await rust.attempt(id);
@@ -283,18 +294,23 @@ export class App implements Panel {
   }
 
   go(screen: Screen) {
-    this.trail.push(this.screen);
+    this.trail.push({ screen: this.screen, place: this.focused });
     this.screen = screen;
-    this.notice = null;
+    this.notice = this.tried = null;
     this.draw();
     this.focusTitle();
   }
+  /** The screen of one target. */
+  open({ id }: Target) {
+    this.edited = id;
+    this.go('target');
+  }
   back() {
-    const from = this.screen;
-    this.screen = this.trail.pop() ?? 'main';
-    this.notice = null;
+    const { screen, place } = this.trail.pop() ?? { screen: 'main', place: '' };
+    this.screen = screen;
+    this.notice = this.tried = null;
     this.draw();
-    this.focus('#' + (openers[from] ?? from));
+    this.focus(place);
   }
 
   // A redraw replaces every control. Its ID, or its words and its turn among equal ones,
@@ -344,6 +360,11 @@ export class App implements Panel {
       this.alert.replaceChildren(icon('alert'), t(notice), tool(t('close'), close, 'close'));
   }
 
+  private get title() {
+    const { t, screen, target, profile } = this;
+    if (target) return t('editTarget') + ' ' + (profile.targets.indexOf(target) + 1);
+    return screen === 'main' ? t(profile.mode) : t(screen);
+  }
   private header() {
     const { t, screen, state } = this;
     const main = screen === 'main';
@@ -356,7 +377,7 @@ export class App implements Panel {
       'header',
       '',
       !main && tool(t('back'), () => this.back(), 'back'),
-      !main && el('h1', '', t(screen)),
+      !main && el('h1', '', this.title),
       el('span', 'state ' + state, el('i'), t(state)),
       el('div', 'spacer'),
       main && el('div', 'head-tools', open('profiles'), open('settings')),
@@ -379,12 +400,21 @@ export class App implements Panel {
     );
     tabs.classList.add('tabs');
     for (const tab of tabs.querySelectorAll('button')) tab.disabled = busy;
-    const content = el('fieldset', '', clicks(this));
-    content.disabled = busy;
-    const area = identify('configuration', el('div', 'configuration', content));
-    area.setAttribute('role', 'group');
-    label(area, t(profile.mode));
+    const settings = profile.mode === 'click' ? this.fields('', clicks(this)) : sequence(this);
+    const area = el('div', 'configuration', settings);
     return el('div', 'main', tabs, area, controls(this, this.lines));
+  }
+  /** What cannot be changed during a run. */
+  fields(className: string, ...children: (Node | false | null)[]) {
+    const fields = el('fieldset', className, ...children);
+    fields.disabled = this.busy;
+    return fields;
+  }
+  private content() {
+    const { screen, target } = this;
+    if (target) return targetEditor(this, target, this.lines);
+    if (screen === 'targets') return targetList(this);
+    return screen === 'stats' ? statPanel(this) : this.main();
   }
   draw(keep = false) {
     const part = () =>
@@ -395,28 +425,31 @@ export class App implements Panel {
     document.documentElement.dataset.theme = this.library.theme;
     document.documentElement.lang = this.locale;
     this.drawAlert();
-    this.shell.replaceChildren(
-      this.header(),
-      this.alert,
-      this.screen === 'stats' ? statPanel(this) : this.main(),
-    );
+    // It is gone, because it could not be saved.
+    if (this.screen === 'target' && !this.target) this.screen = this.trail.pop()?.screen ?? 'main';
+    this.shell.replaceChildren(this.header(), this.alert, this.content());
     this.patch();
     const area = part();
-    if (area) area.scrollTop = scrolled ?? 0;
-    // During a run nothing in the settings can have the focus, and the keyboard has to scroll them.
-    if (this.busy && area?.id && area.scrollHeight > area.clientHeight) area.tabIndex = 0;
+    if (area) {
+      area.scrollTop = scrolled ?? 0;
+      // During a run nothing inside can have the focus, and the keyboard has to scroll it.
+      if (this.busy && area.scrollHeight > area.clientHeight) {
+        identify('scroll', label(area, this.title)).setAttribute('role', 'group');
+        area.tabIndex = 0;
+      }
+    }
     this.focus(focused);
   }
 
   /** What changes without a redraw: the counter and the lines above the buttons. */
   private patch() {
     patchStats(this);
-    const { t, profile, slow, tried } = this;
-    const clicked = used(profile);
+    const { t, profile, slow, tried, target } = this;
+    const clicked = target ? [target] : used(profile);
     const ids = clicked.map(({ id }) => id);
     const line: Line | null = slow
       ? { word: slow, tone: 'info' }
-      : lineOf(this.current, tried, strictest(this.facts, ids));
+      : lineOf(target ? null : this.current, tried, strictest(this.facts, ids));
     const text = line ? (line.bare ? bare(t(line.word)) : t(line.word)) : '';
     const spoken = [t(this.state), text].filter(Boolean).join('. ');
     if (this.voice.textContent !== spoken) this.voice.textContent = spoken;

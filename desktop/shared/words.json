@@ -26,6 +26,16 @@
     "Deixa a la vista el punt triat."
   ],
 
+  "way": ["How to click", "Cómo hacer clic", "Com fer clic"],
+  "way.auto": ["Automatic", "Automático", "Automàtic"],
+  "way.press": ["Press the control", "Pulsar el control", "Prem el control"],
+  "way.point": ["Click on the point", "Hacer clic en el punto", "Fes clic al punt"],
+  "targetHelp": [
+    "OpenClick clicks them in this order. A sequence uses the ones that you choose in its steps.",
+    "OpenClick hace clic en ellos en este orden. Una secuencia usa los que elijas en sus pasos.",
+    "L’OpenClick hi fa clic en aquest ordre. Una seqüència fa servir els que triïs als seus passos."
+  ],
+
   "try": ["Try", "Probar", "Prova"],
   "trying": ["Trying…", "Probando…", "S’està provant…"],
   "try.sent": ["One click sent.", "Un clic enviado.", "Un clic enviat."],
@@ -108,6 +118,7 @@
     "L’OpenClick continua fent clic. La seva icona és al costat del rellotge."
   ],
   "closed.keys": ["{keys} stops it.", "{keys} lo detiene.", "{keys} l’atura."],
+  "moment": ["One moment…", "Un momento…", "Un moment…"],
   "clicks.one": ["1 click", "1 clic", "1 clic"],
   "clicks": ["{count} clicks", "{count} clics", "{count} clics"],
   "open": ["Open the panel", "Abrir el panel", "Obre el tauler"],

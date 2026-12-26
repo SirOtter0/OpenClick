@@ -172,6 +172,11 @@ const pageSize = 50;
 const listPositions = new WeakMap<unknown[], number>();
 const firstOnPage = (index: number) => Math.floor(index / pageSize) * pageSize;
 
+/** Opens a list at this item the next time that it is drawn. */
+export function reveal(items: unknown[], index: number) {
+  listPositions.set(items, firstOnPage(index));
+}
+
 export function move<T>(items: T[], index: number, direction: 1 | -1) {
   const dest = index + direction;
   const first = items[index],

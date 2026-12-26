@@ -97,6 +97,21 @@ jobs:
         env:
           CHECK_TOOLS: tools
           CHECK_PICTURES: ${{ contains(github.event.head_commit.message, '[pictures]') }}
+  several:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: gh run download $env:GITHUB_RUN_ID --repo $env:GITHUB_REPOSITORY --name tools --dir tools
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+      - run: node desktop/check/several.mjs
+        env:
+          CHECK_TOOLS: tools
   clicks:
     needs: build
     runs-on: windows-latest

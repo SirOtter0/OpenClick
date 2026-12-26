@@ -16,6 +16,7 @@ const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 export const pictures = join(root, 'artifacts/panel');
 mkdirSync(pictures, { recursive: true });
 export const words = json('shared/words.json');
+export const es = (key) => words[key][1];
 const { CHROMIUM_BIN: executablePath, CHECK_BROWSER: channel } = process.env;
 const browser = await chromium.launch({ executablePath, channel });
 
@@ -27,6 +28,8 @@ export function library(change = () => {}) {
   return all;
 }
 export const cookie = () => library().profiles[0].targets[0].place;
+/** The only target of that profile. */
+export const COOKIE = '0000000000000000000000a1';
 
 export async function open(options = {}) {
   const { width = 394, height = 640, media = {}, ...setup } = options;
@@ -37,6 +40,7 @@ export async function open(options = {}) {
     ...media,
   });
   const page = await context.newPage();
+  page.setDefaultTimeout(8000);
   const faults = [];
   page.on('pageerror', (error) => faults.push(String(error)));
   page.on('console', (message) => {
@@ -59,13 +63,33 @@ export async function open(options = {}) {
   await page.goto('http://tauri.localhost/');
   await page.waitForSelector('.shell > *');
   const text = (id) => page.locator('#' + id).textContent();
-  return {
+  const panel = {
     page,
     faults,
     text,
     state: () => page.locator('.state').textContent(),
     click: (id) => page.click('#' + id),
     enabled: (id) => page.locator('#' + id).isEnabled(),
+    /** Waits until something in the panel has this text. */
+    says: (id, text) =>
+      page.waitForFunction(
+        ([id, text]) => document.getElementById(id)?.textContent === text,
+        [id, text],
+      ),
+    title: () => page.locator('h1').textContent(),
+    /** The profile that is in use, as Rust has it. */
+    profile: async () => {
+      const { active, profiles } = await page.evaluate(() => window.fake.library);
+      return profiles.find(({ id }) => id === active);
+    },
+    /** Waits until Rust has got what the check looks for in the profile. */
+    until: async (test, argument) => {
+      for (const end = Date.now() + 5000; Date.now() < end;) {
+        if (test(await panel.profile(), argument)) return;
+        await page.waitForTimeout(25);
+      }
+      throw new Error(`the profile never was so: ${test}`);
+    },
     count: (id) => page.locator('#' + id).count(),
     /** Changes the fake, or asks it for something. */
     rust: (job, argument) => page.evaluate(job, argument),
@@ -82,6 +106,7 @@ export async function open(options = {}) {
     focused: () => page.evaluate(() => document.activeElement?.id ?? ''),
     close: () => context.close(),
   };
+  return panel;
 }
 
 /** Nothing is cut off, everything has a name, and the rules of accessibility hold. */
