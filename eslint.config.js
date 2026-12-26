@@ -42,6 +42,7 @@ export default defineConfig(
           'innerWidth',
           'Element',
           'MutationObserver',
+          'structuredClone',
         ].map((key) => [key, 'readonly']),
       ),
     },

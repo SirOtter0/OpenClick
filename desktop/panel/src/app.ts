@@ -1,0 +1,473 @@
+import { uid } from '../../../src/core/model';
+import { detect } from '../../../src/i18n/page';
+import type { Key } from '../../../src/i18n/strings';
+import { patchStats, statPanel } from '../../../src/ui/clicker';
+import { btn, el, group, icon, identify, label, segmented, tool } from '../../../src/ui/dom';
+import type { Panel } from '../../../src/ui/panel';
+import { faultOf, rust } from './bridge';
+import type { Intent, Opening } from './bridge';
+import { clicks, controls } from './clicks';
+import { bare, lineOf, newTarget, stateOf, strictest, used, view } from './model';
+import type { Fact, Library, Line, Profile, Report, Target, Tried, Way } from './model';
+import { say } from './words';
+import type { Word } from './words';
+
+type Screen = 'main' | 'targets' | 'stats' | 'profiles' | 'settings' | 'help';
+interface Box {
+  title: string;
+  body: HTMLElement;
+  submit?: () => void;
+  action?: string;
+  danger?: boolean;
+}
+
+/** What opens each screen, and gets the focus back. */
+const openers: Partial<Record<Screen, string>> = { stats: 'statistics' };
+
+export class App implements Panel {
+  facts: Fact[];
+  status: ReturnType<typeof view> = null;
+  readonly version: string;
+  readonly t = (word: Word) => say(this.locale, word);
+  private readonly system: Opening['system'];
+  private screen: Screen = 'main';
+  private readonly trail: Screen[] = [];
+  /** What the file has. */
+  private kept: Library;
+  private unsaved = false;
+  private saving: Promise<void> | null = null;
+  /** How many changes could not be saved. */
+  private losses = 0;
+  private notice: Word | null = null;
+  private tried: (Tried & { id: string }) | null = null;
+  /** The person knows how the last run ended. */
+  private seen = false;
+  /** One thing at a time. Only Stop does not wait. */
+  private acting = false;
+  private slow: Word | null = null;
+  /** An answer counts only if nothing was asked after it. */
+  private order = 0;
+  private timer: number | undefined;
+  private opener = '';
+  private readonly shell = el('div', 'shell');
+  private readonly box = el('dialog');
+  private readonly alert = el('div', 'alert');
+  private readonly lines = el('div', 'lines');
+  /** Says each change to a screen reader. It stays when the rest is drawn again. */
+  private readonly voice = identify('voice', el('p', 'voice'));
+
+  constructor(
+    root: HTMLElement,
+    opening: Opening,
+    public library: Library,
+    private report: Report | null,
+  ) {
+    this.facts = opening.facts;
+    this.system = opening.system;
+    this.version = opening.version;
+    this.kept = structuredClone(library);
+    this.alert.setAttribute('role', 'alert');
+    this.voice.setAttribute('role', 'status');
+    root.replaceChildren(this.shell, this.box, this.voice);
+    document.addEventListener('keydown', (event) => this.key(event));
+    document.addEventListener('visibilitychange', () => void this.ask());
+    this.accept(report);
+    this.draw();
+    void this.ask();
+  }
+
+  get profile(): Profile {
+    const { active, profiles } = this.library;
+    const profile = profiles.find(({ id }) => id === active);
+    if (!profile) throw new Error('Rust has checked that it is there');
+    return profile;
+  }
+  get locale() {
+    return detect(this.library.language, this.system);
+  }
+  get busy() {
+    return this.report !== null && this.report.phase !== 'ended';
+  }
+  get paused() {
+    return this.report?.phase === 'paused';
+  }
+  /** There is something to click. */
+  get ready() {
+    return used(this.profile).length > 0;
+  }
+  /** The target that Try clicks. With several of them each has its own Try. */
+  get single(): Target | undefined {
+    const { mode, targets } = this.profile;
+    return mode === 'click' && targets.length === 1 ? targets[0] : undefined;
+  }
+  /** The end of a run is told until the person does something else. */
+  private get current() {
+    return this.seen && !this.busy ? null : this.report;
+  }
+  get state() {
+    return stateOf(this.current);
+  }
+  // The words of this program win over those of the extension, and it has more states.
+  get statusKey() {
+    return this.state as Key;
+  }
+  methodOf({ id, place }: Target): Fact['method'] {
+    const fact = this.facts.find((fact) => fact.id === id);
+    return fact?.method ?? (place.control ? 'press' : 'point');
+  }
+
+  private key(event: KeyboardEvent) {
+    // A held Enter presses again and again, and one place can start, pause and resume. Only
+    // the steps of the speed gain from it.
+    const { target } = event;
+    if (event.repeat && event.key === 'Enter' && target instanceof HTMLButtonElement)
+      if (!target.matches('.adjust')) event.preventDefault();
+    if (event.key === 'Escape' && !this.box.open && this.busy) this.act({ op: 'stop' });
+  }
+
+  /** Says whether the run has another state. */
+  private accept(report: Report | null): boolean {
+    const before = this.state + this.report?.why;
+    this.report = report;
+    this.status = view(report);
+    if (this.busy) this.seen = false;
+    return this.state + report?.why !== before;
+  }
+  private async ask() {
+    window.clearTimeout(this.timer);
+    if (document.hidden) return;
+    const { order } = this;
+    const report = await rust.status().catch(() => this.report);
+    if (order === this.order && !this.acting) {
+      if (this.accept(report) && !this.box.open) this.draw(true);
+      else this.patch();
+    }
+    window.clearTimeout(this.timer);
+    this.timer = window.setTimeout(() => void this.ask(), this.busy ? 250 : 1000);
+  }
+
+  edit(change: () => void, redraw = true): boolean {
+    change();
+    this.tried = this.notice = null;
+    this.seen = true;
+    this.unsaved = true;
+    this.saving ??= this.save().finally(() => {
+      this.saving = null;
+    });
+    if (redraw) this.draw(true);
+    else this.patch();
+    return true;
+  }
+  /** One after another. Of the changes made meanwhile only the last one counts. */
+  private async save() {
+    while (this.unsaved) {
+      this.unsaved = false;
+      const sent = structuredClone(this.library);
+      try {
+        const facts = await rust.save(sent);
+        this.kept = sent;
+        const changed = JSON.stringify(facts) !== JSON.stringify(this.facts);
+        this.facts = facts;
+        if (changed) this.draw(true);
+      } catch (error) {
+        this.losses++;
+        this.unsaved = false;
+        this.library = structuredClone(this.kept);
+        this.notice = faultOf(error);
+        this.draw(true);
+      }
+    }
+  }
+
+  private async doing(slow: Word, work: (current: () => boolean) => Promise<void>) {
+    if (this.acting) return;
+    this.acting = true;
+    this.notice = null;
+    const order = ++this.order;
+    const current = () => order === this.order;
+    const { losses } = this;
+    const timer = window.setTimeout(() => {
+      this.slow = slow;
+      this.patch();
+    }, 300);
+    try {
+      while (this.saving) await this.saving;
+      if (losses === this.losses) await work(current);
+    } catch (error) {
+      if (current()) this.notice = faultOf(error);
+    }
+    window.clearTimeout(timer);
+    this.slow = null;
+    this.acting = false;
+    if (current()) this.draw(true);
+  }
+
+  act({ op }: { op: Intent }) {
+    if (op === 'stop') void this.stop();
+    else if (op !== 'start' || !this.invalid())
+      void this.doing('starting', async (current) => {
+        const answer = await rust.act(op);
+        if (!current() || answer.kind !== 'done') return;
+        this.tried = null;
+        this.accept(answer.status);
+      });
+  }
+  private async stop() {
+    const order = ++this.order;
+    try {
+      const answer = await rust.act('stop');
+      if (order === this.order && answer.kind === 'done') this.accept(answer.status);
+    } catch (error) {
+      this.notice = faultOf(error);
+    }
+    if (order === this.order) this.draw(true);
+  }
+
+  /** The person chooses a new target, or a new place for one. */
+  pick(old?: Target, way: Way = 'auto') {
+    void this.doing('starting', async () => {
+      const id = old?.id ?? uid();
+      const place = await rust.pick(id, old?.button ?? this.profile.button, way);
+      if (!place) return;
+      this.edit(() => {
+        const { targets } = this.profile;
+        const target = targets.find((target) => target.id === id);
+        if (target) Object.assign(target, { place, way });
+        else targets.push(newTarget(id, place));
+      });
+    });
+  }
+
+  /** One click, exactly as Start would make it. */
+  attempt(id: string, first = true) {
+    void this.doing('trying', async (current) => {
+      this.tried = null;
+      const answer = await rust.attempt(id);
+      if (!current() || answer.kind !== 'tried') return;
+      const other = this.facts.some((fact) => fact.id === id && fact.other);
+      this.tried = { id, outcome: answer.outcome, another: first && other };
+      this.seen = true;
+    });
+  }
+  /** Nothing happened. Goes on with the other way, or says that there is none. */
+  private another() {
+    const { tried } = this;
+    const target = this.profile.targets.find(({ id }) => id === tried?.id);
+    if (!tried || !target) return;
+    const other = this.methodOf(target) === 'press' ? 'point' : 'press';
+    this.edit(() => {
+      target.way = tried.another ? other : 'auto';
+    });
+    if (tried.another) this.attempt(target.id, false);
+    else {
+      this.tried = { ...tried, outcome: 'none' };
+      this.patch();
+    }
+  }
+
+  number(input: HTMLInputElement, accept: (value: number) => void) {
+    input.addEventListener('input', () => {
+      input.setAttribute('aria-invalid', String(!input.validity.valid));
+      if (input.validity.valid) this.edit(() => accept(input.valueAsNumber), false);
+    });
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && input.reportValidity()) input.blur();
+    });
+    return input;
+  }
+  private invalid() {
+    const wrong = this.shell.querySelector<HTMLInputElement>('input:invalid');
+    wrong?.reportValidity();
+    wrong?.focus();
+    return wrong !== null;
+  }
+
+  go(screen: Screen) {
+    this.trail.push(this.screen);
+    this.screen = screen;
+    this.notice = null;
+    this.draw();
+    this.focusTitle();
+  }
+  back() {
+    const from = this.screen;
+    this.screen = this.trail.pop() ?? 'main';
+    this.notice = null;
+    this.draw();
+    this.focus('#' + (openers[from] ?? from));
+  }
+
+  // A redraw replaces every control. Its ID, or its words and its turn among equal ones,
+  // finds the same control again.
+  private places() {
+    const places = new Map<string, HTMLElement>();
+    const all = 'button, input, select, footer, [tabindex="0"]';
+    for (const node of this.shell.querySelectorAll<HTMLElement>(all)) {
+      const words = node.dataset.option ?? node.getAttribute('aria-label') ?? node.textContent;
+      let place = node.id ? '#' + node.id : '=' + words;
+      while (places.has(place)) place += '=';
+      places.set(place, node);
+    }
+    return places;
+  }
+  private get focused() {
+    for (const [place, node] of this.places()) if (node === document.activeElement) return place;
+    return '';
+  }
+  // Return to the same control, or beside it if it is gone or disabled. Never choose Start
+  // instead, because a key that is still held would press it.
+  private focus(place: string) {
+    if (!place) return;
+    const same = this.places().get(place);
+    const near = same?.matches(':disabled') === false ? same : this.shell.querySelector('footer');
+    if (near) near.focus({ preventScroll: true });
+    else this.focusTitle();
+  }
+  private focusTitle() {
+    const title = this.shell.querySelector('h1');
+    if (title) title.tabIndex = -1;
+    title?.focus({ preventScroll: true });
+  }
+
+  showError(word: Word) {
+    this.notice = word;
+    this.drawAlert();
+  }
+  private drawAlert() {
+    const { notice, t } = this;
+    this.alert.hidden = !notice;
+    const close = () => {
+      this.notice = null;
+      this.alert.hidden = true;
+    };
+    if (notice)
+      this.alert.replaceChildren(icon('alert'), t(notice), tool(t('close'), close, 'close'));
+  }
+
+  private header() {
+    const { t, screen, state } = this;
+    const main = screen === 'main';
+    const open = (name: 'profiles' | 'settings') =>
+      identify(
+        name,
+        tool(t(name), () => this.go(name), name),
+      );
+    return el(
+      'header',
+      '',
+      !main && tool(t('back'), () => this.back(), 'back'),
+      !main && el('h1', '', t(screen)),
+      el('span', 'state ' + state, el('i'), t(state)),
+      el('div', 'spacer'),
+      main && el('div', 'head-tools', open('profiles'), open('settings')),
+      !main && this.busy && tool(t('stop'), () => this.act({ op: 'stop' }), 'stop', 'danger'),
+    );
+  }
+  private main() {
+    const { t, profile, busy } = this;
+    const tabs = segmented<Profile['mode']>(
+      t('mode'),
+      profile.mode,
+      [
+        ['click', t('click'), 'click'],
+        ['sequence', t('sequence'), 'sequence'],
+      ],
+      (mode) =>
+        this.edit(() => {
+          profile.mode = mode;
+        }),
+    );
+    tabs.classList.add('tabs');
+    for (const tab of tabs.querySelectorAll('button')) tab.disabled = busy;
+    const content = el('fieldset', '', clicks(this));
+    content.disabled = busy;
+    const area = identify('configuration', el('div', 'configuration', content));
+    area.setAttribute('role', 'group');
+    label(area, t(profile.mode));
+    return el('div', 'main', tabs, area, controls(this, this.lines));
+  }
+  draw(keep = false) {
+    const part = () =>
+      this.shell.querySelector<HTMLElement>('.scroll') ??
+      this.shell.querySelector<HTMLElement>('.configuration');
+    const scrolled = keep ? part()?.scrollTop : 0;
+    const focused = keep ? this.focused : '';
+    document.documentElement.dataset.theme = this.library.theme;
+    document.documentElement.lang = this.locale;
+    this.drawAlert();
+    this.shell.replaceChildren(
+      this.header(),
+      this.alert,
+      this.screen === 'stats' ? statPanel(this) : this.main(),
+    );
+    this.patch();
+    const area = part();
+    if (area) area.scrollTop = scrolled ?? 0;
+    // During a run nothing in the settings can have the focus, and the keyboard has to scroll them.
+    if (this.busy && area?.id && area.scrollHeight > area.clientHeight) area.tabIndex = 0;
+    this.focus(focused);
+  }
+
+  /** What changes without a redraw: the counter and the lines above the buttons. */
+  private patch() {
+    patchStats(this);
+    const { t, profile, slow, tried } = this;
+    const clicked = used(profile);
+    const ids = clicked.map(({ id }) => id);
+    const line: Line | null = slow
+      ? { word: slow, tone: 'info' }
+      : lineOf(this.current, tried, strictest(this.facts, ids));
+    const text = line ? (line.bare ? bare(t(line.word)) : t(line.word)) : '';
+    const spoken = [t(this.state), text].filter(Boolean).join('. ');
+    if (this.voice.textContent !== spoken) this.voice.textContent = spoken;
+    const fast = clicked.some(({ intervalMs }) => (intervalMs ?? profile.intervalMs) < 25);
+    const shown = JSON.stringify([line, text, fast]);
+    if (this.lines.dataset.shown === shown) return;
+    this.lines.dataset.shown = shown;
+    const held = this.lines.contains(document.activeElement);
+    const again = line?.ask && btn(t(line.ask), () => this.another());
+    this.lines.replaceChildren(
+      line
+        ? el(
+            'p',
+            'line ' + line.tone,
+            icon(line.tone === 'good' ? 'check' : 'alert', 16),
+            identify(
+              'line',
+              el('span', '', text, again && ' ', again && identify('another', again)),
+            ),
+          )
+        : identify('line', el('span')),
+      fast
+        ? el('p', 'line info', icon('speed', 16), identify('fast', el('span', '', t('fast'))))
+        : '',
+    );
+    if (held) this.focus(again ? '#another' : '#try');
+  }
+
+  close() {
+    this.box.close();
+    this.draw(true);
+    // The browser returns to the opener only if no edit has redrawn it.
+    if (!this.focused) this.focus(this.opener);
+  }
+  modal({ title, body, submit, action, danger }: Box) {
+    const { t } = this;
+    const cancel = btn(t(submit ? 'cancel' : 'close'), () => this.close(), 'outline');
+    const ok = submit && btn(action ?? t('save'), () => {}, danger ? 'solid-danger' : 'primary');
+    if (ok) ok.type = 'submit';
+    const form = el('form', 'stack', el('h2', '', title), body, group(cancel, ok));
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      submit?.();
+      this.close();
+    });
+    if (!this.box.contains(document.activeElement)) this.opener = this.focused;
+    this.box.setAttribute('aria-label', title);
+    this.box.replaceChildren(form);
+    if (!this.box.open) this.box.showModal();
+  }
+  confirm(message: string, run: () => void, action = this.t('remove')) {
+    this.modal({ title: action, body: el('p', '', message), submit: run, action, danger: true });
+  }
+}

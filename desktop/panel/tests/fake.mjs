@@ -1,0 +1,97 @@
+/** Takes the place of Rust in the checks of the panel. It runs inside the page, so it can use
+ *  only what it is given. `window.fake` is there for the check to look at and to change. */
+export function fake({ library, issue = null, system = 'es', taken = [], report = null }) {
+  const point = ({ way }, button) => way === 'point' || (button ?? profile().button) !== 'left';
+  const page = /^(chrome|msedge|electron)\.exe$/;
+  const profile = () => rust.library.profiles.find(({ id }) => id === rust.library.active);
+  const facts = () =>
+    profile().targets.map((target) => {
+      const { program, control } = target.place;
+      const method = !control || point(target, target.button) ? 'point' : 'press';
+      const other = Boolean(control) && (target.button ?? profile().button) === 'left';
+      const advice =
+        method === 'press'
+          ? program === 'msedge.exe'
+            ? 'edge'
+            : 'free'
+          : program === 'firefox.exe'
+            ? 'free'
+            : page.test(program)
+              ? 'part'
+              : 'point';
+      return { id: target.id, method, other, advice, bound: true };
+    });
+  const opening = () => ({
+    library: rust.library,
+    issue: rust.issue,
+    facts: rust.library ? facts() : [],
+    system,
+    version: '0.1.0',
+    taken,
+  });
+  const stats = (more) => ({
+    ...{ state: 'IDLE', error: null, mode: 'click', awaiting: false, requestedCps: 10 },
+    ...{ actions: 0, events: 0, elapsedMs: 0, effectiveCps: 0, meanLagMs: 0, maxLagMs: 0 },
+    ...{ remainingDelayMs: 0, runActions: 0, runElapsedMs: 0, actionIndex: 0, actionCount: 1 },
+    ...{ repetition: 0, loops: 0, progress: null },
+    ...more,
+  });
+  const states = { running: 'RUNNING', waiting: 'RUNNING', paused: 'PAUSED', ended: 'IDLE' };
+  const rust = {
+    library,
+    issue,
+    report: null,
+    /** What the panel has asked, in order. */
+    asked: [],
+    /** The next answers. Without one the usual thing happens. */
+    places: [],
+    outcomes: [],
+    answers: [],
+    /** The fault that a command gives from now on. */
+    faults: {},
+    /** How long the next commands take. */
+    slow: {},
+    /** The run gets another phase. */
+    now(phase, why, more) {
+      const state = states[phase];
+      rust.report = { phase, ...(why && { why }), stats: stats({ state, ...more }) };
+    },
+  };
+  const commands = {
+    load: opening,
+    save({ library: next }) {
+      rust.library = structuredClone(next);
+      return facts();
+    },
+    status: () => rust.report,
+    pick: () => rust.places.shift() ?? null,
+    attempt: () =>
+      rust.answers.shift() ?? { kind: 'tried', outcome: rust.outcomes.shift() ?? 'sent' },
+    act({ intent }) {
+      const next = rust.answers.shift();
+      if (next) return next;
+      const { stats: old } = rust.report ?? { stats: stats({}) };
+      if (intent === 'start') rust.now('running');
+      if (intent === 'pause') rust.now('paused', 'person', { ...old, state: 'PAUSED' });
+      if (intent === 'resume') rust.now('running', undefined, { ...old, state: 'RUNNING' });
+      if (intent === 'stop') rust.now('ended', 'person', { ...old, state: 'IDLE' });
+      if (intent === 'reset') rust.report = { ...rust.report, stats: stats({ state: old.state }) };
+      return { kind: 'done', status: rust.report };
+    },
+    recover() {
+      rust.issue = null;
+      rust.library = rust.fresh;
+      return opening();
+    },
+  };
+  if (report) rust.now(...report);
+  window.fake = rust;
+  window.__TAURI_INTERNALS__ = {
+    async invoke(command, args) {
+      rust.asked.push([command, structuredClone(args)]);
+      if (rust.slow[command]) await new Promise((done) => setTimeout(done, rust.slow[command]));
+      if (rust.faults[command]) throw rust.faults[command];
+      return structuredClone(commands[command](args)) ?? null;
+    },
+  };
+}

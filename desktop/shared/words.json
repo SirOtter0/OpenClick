@@ -27,12 +27,14 @@
   ],
 
   "try": ["Try", "Probar", "Prova"],
+  "trying": ["Trying…", "Probando…", "S’està provant…"],
   "try.sent": ["One click sent.", "Un clic enviado.", "Un clic enviat."],
   "try.another": [
     "Nothing happened? Try another way",
     "¿No ha pasado nada? Probar de otra forma",
     "No ha passat res? Prova-ho d’una altra manera"
   ],
+  "try.nothing": ["Nothing happened?", "¿No ha pasado nada?", "No ha passat res?"],
   "try.none": [
     "This program does not respond while another one is in use.",
     "Este programa no responde mientras usas otro.",
