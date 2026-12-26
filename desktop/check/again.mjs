@@ -93,7 +93,7 @@ async function tidy() {
   await show(target.window);
   await rest();
   launch(program);
-  await ready('pick');
+  await ready('settings');
 }
 const scene = (name, body) => play(name, body, tidy);
 

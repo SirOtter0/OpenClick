@@ -70,7 +70,11 @@ export const keys = (...list) => person('keys', { keys: list });
 
 /** The person points at the button of the game and clicks. */
 export async function choose() {
-  await press('pick');
+  // Once there is a target, its own words lead there.
+  const way = await until('a way to choose', async () => {
+    for (const id of ['pick', 'target']) if ((await thing(id))?.enabled) return id;
+  });
+  await press(way);
   await until('the panel hides', async () => !(await panel()));
   await person('move', AT);
   await until('the label', async () =>

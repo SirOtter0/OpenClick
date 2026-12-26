@@ -65,7 +65,7 @@ const scene = (name, body) =>
     await person('free');
     await kill();
     launch(program);
-    await ready('pick');
+    await ready('settings');
   });
 
 await person('place', { window: desk.cover, x: 900, y: 640, w: 400, h: 200 });

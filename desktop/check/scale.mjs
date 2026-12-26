@@ -14,7 +14,6 @@ import {
   folder,
   keys,
   kill,
-  middle,
   panel,
   press,
   program,
@@ -24,7 +23,6 @@ import {
   running,
   saved,
   scene,
-  thing,
   title,
 } from './panel.mjs';
 import { launch, open, openDesk, person, picture, until, wait, windows } from './stage.mjs';
@@ -47,6 +45,25 @@ const inside = (inner, outer) =>
   );
 const near = (one, other, most) => one.every((value, n) => Math.abs(value - other[n]) <= most);
 const look = (window) => person('look', { window });
+/** The whole panel is on the screen, and these things are in it. */
+async function fits(percent, ...ids) {
+  const window = await panel();
+  const [frame, bar] = await windows().then((all) => [
+    all.find((one) => one.window === window).area,
+    all.find((one) => one.class === 'Shell_TrayWnd').area,
+  ]);
+  // Windows adds an edge that nobody sees, except above.
+  const [width, height] = [380, 528].map((size) => (size * percent) / 100);
+  const edge = Math.floor((frame[2] - frame[0] - width) / 2);
+  const seen = [frame[0] + edge, frame[1], frame[2] - edge, frame[3] - edge];
+  assert.ok(inside(seen, [0, 0, bar[2], bar[1]]), `the panel is not on the screen: ${seen}`);
+  assert.ok(seen[3] - seen[1] > height, `the panel is lower than it should be: ${seen}`);
+  for (const id of ids) {
+    const { area } = await ready(id);
+    console.log(`        ${id} ${area} in ${seen}`);
+    assert.ok(inside(area, seen), `${id} is cut off`);
+  }
+}
 
 for (const percent of [125, 150, 175]) {
   await scene(
@@ -66,25 +83,12 @@ for (const percent of [125, 150, 175]) {
       // Without what the last one has chosen.
       rmSync(folder, { recursive: true, force: true });
       launch(program);
-      const window = await until('the panel', panel, 60);
-      const pick = await ready('pick');
-      const [frame, bar] = await windows().then((all) => [
-        all.find((one) => one.window === window).area,
-        all.find((one) => one.class === 'Shell_TrayWnd').area,
-      ]);
+      await until('the panel', panel, 60);
+      await ready('pick');
       picture(`${family}-panel-${percent}`, SCREEN);
-      // Windows adds an edge that nobody sees, except above.
-      const edge = Math.floor((frame[2] - frame[0] - (394 * percent) / 100) / 2);
-      const seen = [frame[0] + edge, frame[1], frame[2] - edge, frame[3] - edge];
-      assert.ok(inside(seen, [0, 0, bar[2], bar[1]]), `the panel is not on the screen: ${seen}`);
-      for (const id of ['pick', 'primary', 'statistics']) {
-        const { area } = await thing(id);
-        console.log(`        ${id} ${area} in ${seen}`);
-        assert.ok(inside(area, seen), `${id} is cut off`);
-      }
+      await fits(percent, 'settings', 'button', 'pick');
 
-      // On a small screen with big things, only its upper half is in sight.
-      await person('click', { x: middle(pick.area).x, y: pick.area[1] + 20 });
+      await press('pick');
       await until('the panel hides', async () => !(await panel()));
       await person('move', AT);
       await until('the label', async () =>
@@ -103,6 +107,7 @@ for (const percent of [125, 150, 175]) {
       await person('click', AT);
       await until('the panel comes back', panel);
       await until('the target is saved', () => saved().includes('"program"'));
+      await fits(percent, 'target', 'rate-slider', 'limit', 'primary', 'try');
 
       await press('primary');
       await counts(target, 10);

@@ -72,7 +72,7 @@ await scene('the first start', async () => {
   const shown = Date.now() - from;
   await ready('pick');
   console.log(`        shown after ${shown} ms, ready after ${Date.now() - from} ms`);
-  assert.equal((await thing('primary')).enabled, false, 'Start without a target');
+  assert.equal(await thing('primary'), undefined, 'Start without a target');
   assert.equal(await person('front'), window, 'the panel is not in front');
   assert.equal(running().length, 1);
   picture(`${family}-first`, { x: 700, y: 150, w: 520, h: 760 });
@@ -87,7 +87,8 @@ await scene('choosing is given up by opening OpenClick again', async () => {
   }
   assert.equal(await launch(program), 0);
   await until('the panel comes back', panel);
-  assert.equal((await ready('pick')) && (await thing('primary')).enabled, false);
+  await ready('pick');
+  assert.equal(await thing('primary'), undefined);
   assert.equal(running().length, 1);
 });
 await scene('a double click on the button of the panel chooses nothing', async () => {
@@ -99,12 +100,13 @@ await scene('a double click on the button of the panel chooses nothing', async (
   }
   await keys(KEYS.escape);
   await until('the panel comes back', panel);
-  assert.equal((await ready('pick')) && (await thing('primary')).enabled, false);
+  await ready('pick');
+  assert.equal(await thing('primary'), undefined);
 });
 await scene('choosing', async () => {
   const before = clicks();
   await choose();
-  assert.match((await ready('target')).name, new RegExp(`${title} · Button`));
+  assert.equal((await ready('target')).name, `a button in ${title}`);
   await says(say(family === 'edge' ? 'advice.part' : 'advice.free'));
   assert.equal(await person('front'), await panel(), 'the panel is not in front');
   assert.equal(clicks(), before, 'the program got the click');

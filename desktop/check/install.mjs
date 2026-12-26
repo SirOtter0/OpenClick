@@ -103,7 +103,7 @@ async function restore() {
   if (present() < 3) execFileSync(setup, ['/S']);
   launch(installed);
   await until('the panel', panel, 60);
-  await ready('pick');
+  await ready('settings');
   if (!saved().includes('"program"')) await choose();
 }
 const scene = (name, body) => play(name, body, restore);
@@ -227,7 +227,7 @@ await scene('installing again while it clicks', async () => {
 await scene('the entry in the Start menu opens it with what was chosen', async () => {
   shell(`Start-Process '${links[0]}'`);
   await until('the panel', panel, 40);
-  await reads('Button', 20);
+  await reads('a button in', 20);
   await ready('primary');
 });
 await scene('installing again with the wizard while OpenClick is open', async () => {
@@ -250,7 +250,7 @@ await scene('installing without the rights of an administrator', async () => {
   await until('the program is there', () => present() === 3 && entry(), 60);
   launch(installed);
   await until('the panel', panel, 40);
-  await reads('Button', 20);
+  await reads('a button in', 20);
 });
 await scene('taking it away with everything that it kept', async () => {
   await kill();
