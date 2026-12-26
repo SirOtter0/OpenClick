@@ -2,9 +2,11 @@
 //! Nothing here knows Windows, so all of it runs in tests on any computer.
 #![forbid(unsafe_code)]
 
+pub mod face;
 pub mod model;
 pub mod program;
 pub mod rules;
 pub mod run;
 pub mod runner;
 pub mod store;
+pub mod words;

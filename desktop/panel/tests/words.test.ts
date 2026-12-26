@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { fromCps, interval } from '../../../src/core/validate';
+import { translate } from '../../../src/i18n/strings';
 import words from '../../shared/words.json';
 import { say } from '../src/words';
 
@@ -20,13 +21,24 @@ test('every word is there in the three languages, with the same values in it', (
 });
 
 test('the program in Rust asks only for words that exist', () => {
-  const folder = join(import.meta.dirname, '../../app/src');
-  if (!existsSync(folder)) return;
-  const files = readdirSync(folder).filter((name) => name.endsWith('.rs'));
-  const code = files.map((name) => readFileSync(join(folder, name), 'utf8')).join('\n');
+  const folders = ['../../app/src', '../../engine/src'].map((name) =>
+    join(import.meta.dirname, name),
+  );
+  const files = folders
+    .filter(existsSync)
+    .flatMap((folder) => readdirSync(folder).map((name) => join(folder, name)));
+  const code = files.map((name) => readFileSync(name, 'utf8')).join('\n');
   const asked = [...code.matchAll(/\bsay\(\s*"([^"]+)"/g)].map((match) => match[1] ?? '');
   expect(asked.length).toBeGreaterThan(5);
   expect(asked.filter((key) => !(key in words))).toEqual([]);
+});
+
+test('what both programs say has the same words in both', () => {
+  const both = ['RUNNING', 'PAUSED', 'IDLE', 'pause', 'resume', 'stop'] as const;
+  for (const key of both) {
+    const texts = (['en', 'es', 'ca'] as const).map((locale) => translate(locale, key));
+    expect(words[key]).toEqual(texts);
+  }
 });
 
 test('its own words win, and the others are those of the extension', () => {

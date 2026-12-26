@@ -1,6 +1,8 @@
 {
   "IDLE": ["Idle", "Inactivo", "Inactiu"],
+  "RUNNING": ["Running", "En marcha", "En marxa"],
   "WAITING": ["Waiting", "En espera", "En espera"],
+  "PAUSED": ["Paused", "En pausa", "En pausa"],
   "ENDED": ["Finished", "Terminado", "Acabat"],
 
   "advice.free": [
@@ -106,6 +108,9 @@
   "clicks.one": ["1 click", "1 clic", "1 clic"],
   "clicks": ["{count} clicks", "{count} clics", "{count} clics"],
   "open": ["Open the panel", "Abrir el panel", "Obre el tauler"],
+  "pause": ["Pause", "Pausar", "Pausa"],
+  "resume": ["Resume", "Reanudar", "Reprèn"],
+  "stop": ["Stop", "Detener", "Atura"],
   "exit": ["Exit", "Salir", "Surt"],
 
   "choose.hint": [
