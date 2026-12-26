@@ -92,7 +92,8 @@ function chromium(name, ...paths) {
   const program = first(...paths);
   const profile = `--user-data-dir=${join(room, name)}`;
   start(program, [profile, '--no-first-run', '--no-default-browser-check', address(name)]);
-  return (other) => start(program, [profile, address(other)]);
+  return (other, how = []) =>
+    start(program, [profile, ...how.map((word) => `--${word}`), address(other)]);
 }
 
 function firefox(name) {
@@ -114,24 +115,29 @@ function firefox(name) {
     'C:/Program Files (x86)/Mozilla Firefox/firefox.exe',
   );
   start(program, ['-profile', profile, '-new-window', address(name)]);
-  return (other) => start(program, ['-profile', profile, '-new-tab', address(other)]);
+  return (other, how = ['new-tab']) =>
+    start(program, ['-profile', profile, ...how.map((word) => `-${word}`), address(other)]);
 }
 
-function electron(name) {
+function electron(name, version) {
   const folder = join(room, name);
   mkdirSync(folder);
   writeFileSync(join(folder, 'package.json'), '{ "name": "check", "main": "main.js" }');
   writeFileSync(
     join(folder, 'main.js'),
     `const { app, BrowserWindow } = require('electron');
-    app.setPath('userData', ${JSON.stringify(join(room, `${name}-data`))});
-    app.whenReady().then(() => new BrowserWindow().loadURL(${JSON.stringify(address(name))}));`,
+    const address = process.argv.at(-1);
+    const folder = require('node:path').join(__dirname, new URL(address).pathname);
+    app.setPath('userData', folder);
+    app.whenReady().then(() => new BrowserWindow().loadURL(address));`,
   );
   const options = { cwd: folder, stdio: 'inherit' };
-  const version = name.slice('electron-'.length);
   execSync(`npm install --no-audit --no-fund --ignore-scripts electron@${version}`, options);
   execSync('node node_modules/electron/install.js', options);
-  start(join(folder, 'node_modules/electron/dist/electron.exe'), [folder]);
+  const show = (other) =>
+    start(join(folder, 'node_modules/electron/dist/electron.exe'), [folder, address(other)]);
+  show(name);
+  return show;
 }
 
 const saved = (name) => join(room, name);
@@ -174,10 +180,15 @@ const find = (title) =>
     (await windows()).find((one) => one.title.startsWith(title)),
   );
 
+/** Waits until this page is open and counts. */
+async function opened(name) {
+  const { window, process } = await find(`OpenClick check ${name}`);
+  await until('the first count', () => counts.has(name) && listeners.has(name));
+  return { name, window, process, ...page(name) };
+}
+
 /** Starts the program of this family and waits until it counts. */
-export async function open(family) {
-  const name = family;
-  const title = `OpenClick check ${name}`;
+export async function open(family, name = family) {
   let tab;
   if (family === 'chrome') {
     const folder = 'Google/Chrome/Application/chrome.exe';
@@ -188,12 +199,10 @@ export async function open(family) {
   } else if (family === 'firefox') {
     tab = firefox(name);
   } else if (family.startsWith('electron-')) {
-    electron(name);
+    tab = electron(name, family.slice('electron-'.length));
   } else {
-    plain(name, title);
-  }
-  const { window, process } = await find(title);
-  if (family === 'forms' || family === 'wpf') {
+    plain(name, `OpenClick check ${name}`);
+    const { window, process } = await find(`OpenClick check ${name}`);
     const file = saved(`${name}.json`);
     await until('the first count', () => existsSync(file));
     let last = null;
@@ -207,8 +216,12 @@ export async function open(family) {
     };
     return { name, window, process, count };
   }
-  await until('the first count', () => counts.has(name) && listeners.has(name));
-  return { name, window, process, tab, ...page(name) };
+  /** The same page once more in a window of its own. */
+  const more = (other) => {
+    tab(other, ['new-window']);
+    return opened(other);
+  };
+  return { ...(await opened(name)), tab, more };
 }
 
 /** Starts OpenClick, and tells when that process is over. */
