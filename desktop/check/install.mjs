@@ -167,20 +167,24 @@ async function notices() {
   if (!(await list())) await keys(KEYS.windows, 'N'.charCodeAt());
   return until('the list of notices', list);
 }
-await scene('a notice when the panel closes for the first time opens it again', async () => {
-  await choose();
-  await press('primary');
-  await counts(target, 5);
-  await close();
-  await until('the notice', () => toasts().includes(say('closed')));
-  const parts = await notices();
-  picture('notices', { x: 1500, y: 0, w: 420, h: 1080 });
-  const text = parts.find((one) => one.id === 'Title' && one.name.includes(say('closed')));
-  await person('click', middle(text.area));
-  await until('the panel comes back', panel);
-  await until('the notice is gone', () => !toasts().trim());
-});
-await scene('a notice on the screen says why it waits and opens the panel', async () => {
+await scene(
+  'a notice says where OpenClick is when the panel closes for the first time',
+  async () => {
+    await choose();
+    await press('primary');
+    await counts(target, 5);
+    await close();
+    await until('the notice', () => toasts().includes(say('closed')));
+    const parts = await notices();
+    picture('notices', { x: 1500, y: 0, w: 420, h: 1080 });
+    assert.ok(parts.some((one) => one.id === 'Title' && one.name.includes(say('closed'))));
+    await keys(KEYS.escape);
+    shell(`Start-Process '${links[0]}'`);
+    await until('the panel comes back', panel);
+    await until('the notice is gone', () => !toasts().trim());
+  },
+);
+await scene('a click on a notice that says why it waits opens the panel', async () => {
   // These machines keep notices in the list. A person at home sees them for a moment.
   const parts = await notices();
   if (parts.some((one) => one.name === 'Do not disturb is on'))

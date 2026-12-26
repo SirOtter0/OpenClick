@@ -1,15 +1,19 @@
 //! One silent notice at a time, for what happens while nobody looks at the panel.
 use crate::panel;
-use crate::state::Shared;
-use std::env::current_exe;
+use crate::state::{Shared, lock};
+use std::sync::Mutex;
 use std::thread;
-use tauri::{AppHandle, Manager, Url};
+use tauri::{AppHandle, Manager};
 use windows::Data::Xml::Dom::XmlDocument;
+use windows::Foundation::TypedEventHandler;
 use windows::UI::Notifications::{ToastNotification, ToastNotificationManager};
 use windows::core::{HSTRING, Result};
 
 /// A new notice takes the place of the one with the same name.
 const NAME: &str = "run";
+/// The last one, because Windows tells about a click on it only while somebody holds on to it. That
+/// is a click on the notice as it comes up. In its list of old ones a click only takes it away.
+static LAST: Mutex<Option<ToastNotification>> = Mutex::new(None);
 
 /// Says it unless the person is looking at the panel, which says the same.
 pub fn show(app: &AppHandle, text: &str) {
@@ -20,33 +24,28 @@ pub fn show(app: &AppHandle, text: &str) {
 }
 
 fn tell(app: &AppHandle, text: &str) -> Result<()> {
-    // A click on the notice starts OpenClick once more, and that opens the panel. Windows would not
-    // tell the program that is running about a click in its list of notices.
-    let own = current_exe()
-        .ok()
-        .and_then(|file| Url::from_file_path(file).ok())
-        .map(|address| safe(address.as_str()))
-        .unwrap_or_default();
-    let text = safe(text);
+    let safe = text.replace('&', "&amp;").replace('<', "&lt;");
     let content = XmlDocument::new()?;
     content.LoadXml(&HSTRING::from(format!(
-        "<toast activationType=\"protocol\" launch=\"{own}\"><visual>\
-         <binding template=\"ToastGeneric\"><text>{text}</text></binding></visual>\
+        "<toast><visual><binding template=\"ToastGeneric\"><text>{safe}</text></binding></visual>\
          <audio silent=\"true\"/></toast>"
     )))?;
     let toast = ToastNotification::CreateToastNotification(&content)?;
     toast.SetTag(&HSTRING::from(NAME))?;
     toast.SetGroup(&HSTRING::from(NAME))?;
-    ToastNotificationManager::CreateToastNotifierWithId(&identifier(app))?.Show(&toast)
-}
-
-/// Text inside of XML.
-fn safe(text: &str) -> String {
-    text.replace('&', "&amp;").replace('<', "&lt;")
+    let own = app.clone();
+    toast.Activated(&TypedEventHandler::new(move |_, _| {
+        panel::open(&own);
+        Ok(())
+    }))?;
+    ToastNotificationManager::CreateToastNotifierWithId(&identifier(app))?.Show(&toast)?;
+    *lock(&LAST) = Some(toast);
+    Ok(())
 }
 
 /// Takes the last notice away. It is old once the person sees the panel.
 pub fn clear(app: &AppHandle) {
+    *lock(&LAST) = None;
     let name = HSTRING::from(NAME);
     let _ = ToastNotificationManager::History()
         .and_then(|history| history.RemoveGroupedTagWithId(&name, &name, &identifier(app)));
