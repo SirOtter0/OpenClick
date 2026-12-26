@@ -1,0 +1,14 @@
+{
+  "identifier": "panel",
+  "description": "The panel can ask for what OpenClick does, and for nothing of Tauri itself.",
+  "windows": ["panel"],
+  "permissions": [
+    "allow-load",
+    "allow-save",
+    "allow-status",
+    "allow-pick",
+    "allow-attempt",
+    "allow-act",
+    "allow-recover"
+  ]
+}

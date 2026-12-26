@@ -219,8 +219,11 @@ impl Desk {
         self.aims.insert(id.into(), aim);
     }
 
-    pub fn bound(&self, id: &str) -> bool {
-        self.aims.contains_key(id)
+    /// The targets that were found and whose program is still open.
+    pub fn found(&self) -> Vec<String> {
+        let open = |aim: &Aim| aim.window.process() == aim.process;
+        let ids = self.aims.iter().filter(|(_, aim)| open(aim));
+        ids.map(|(id, _)| id.clone()).collect()
     }
 
     /// Forgets every other target.
