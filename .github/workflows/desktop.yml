@@ -63,4 +63,4 @@ jobs:
           CHECK_TOOLS: tools
           # Parts of the screen in the log, only when a commit asks for them.
           CHECK_PICTURES: ${{ contains(github.event.head_commit.message, '[pictures]') }}
-          CHECK_STUCK: ${{ contains(github.event.head_commit.message, '[stuck]') }}
+          CHECK_STATES: ${{ contains(github.event.head_commit.message, '[states]') }}

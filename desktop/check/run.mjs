@@ -660,14 +660,36 @@ async function last() {
 
 await tidy();
 await wait(1000);
-if (process.env.CHECK_STUCK === 'true') {
-  const { execFileSync } = await import('node:child_process');
+if (process.env.CHECK_STATES === 'true') {
+  const { talk } = await import('./stage.mjs');
   const { join, resolve } = await import('node:path');
-  const tool = join(resolve(process.env.CHECK_TOOLS), 'stuck.exe');
-  try {
-    console.log(execFileSync(tool, [AT.x, AT.y, target.process].map(String), { encoding: 'utf8' }));
-  } catch (error) {
-    console.log(error.stdout, error.message);
+  const states = talk(join(resolve(process.env.CHECK_TOOLS), 'states.exe'));
+  const print = async (name, order, details) =>
+    console.log(`STATES ${name}: ${(await states(order, details)).join(' ')}`);
+  const find = () => print('find', 'find', AT);
+  await find();
+  await print('there', 'ask');
+  if (host !== 'other') {
+    target.order('disable');
+    await wait(300);
+    await print('disabled', 'ask');
+    await print('disabled press', 'press');
+    await wait(1500);
+    await print('enabled again', 'ask');
+    for (const change of ['redraw', 'hide', 'reload', 'go']) {
+      await find();
+      target.order(change);
+      for (const ms of [30, 300, 2500]) {
+        await wait(ms);
+        await print(`${change} +${ms}`, 'ask');
+      }
+      await print(`${change} press`, 'press');
+      if (change === 'go') elsewhere.order('back');
+      await wait(3000);
+    }
+    await person('minimize', { window: target.window });
+    await wait(1000);
+    await print('minimized', 'ask');
   }
   finish(0);
 }
