@@ -67,6 +67,11 @@
       also('auxclick', 'middle');
       also('contextmenu', 'right');
       document.addEventListener('visibilitychange', tell);
+      // A page that sleeps can still say so.
+      document.addEventListener('freeze', () =>
+        navigator.sendBeacon('count', JSON.stringify({ ...count, visibility: 'asleep' })),
+      );
+      document.addEventListener('resume', tell);
 
       const orders = {
         reload: () => location.reload(),
