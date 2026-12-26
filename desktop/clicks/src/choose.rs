@@ -64,8 +64,8 @@ impl Desk {
     ) -> Option<Aim> {
         self.overlay = None;
         let (send, events) = channel();
-        let elevated = self.elevated;
-        let overlay = Overlay::new(move || Catch::new(send, elevated))?;
+        let trust = self.trust;
+        let overlay = Overlay::new(move || Catch::new(send, trust))?;
         overlay.take_keyboard();
         panel(false);
         let aim = self.chosen(button, way, labels, cancel, &events, &overlay);
@@ -176,7 +176,7 @@ thread_local! {
 
 struct Mouse {
     send: Sender<Event>,
-    elevated: bool,
+    trust: Option<u32>,
     /// The button is down, and the click is ours.
     down: Option<Down>,
     /// The click before, which can be the one on the button of the panel. Who clicks twice out
@@ -200,7 +200,7 @@ impl Mouse {
             WM_LBUTTONDOWN => {
                 self.down = if self.twice(point) {
                     Some(Down::Nothing)
-                } else if !self.over && window::at(point, self.elevated).is_ok() {
+                } else if !self.over && window::at(point, self.trust).is_ok() {
                     Some(Down::Chooses(point))
                 } else {
                     None
@@ -257,16 +257,16 @@ unsafe extern "system" fn hook(code: i32, message: WPARAM, details: LPARAM) -> L
 struct Catch {
     hook: HHOOK,
     send: Sender<Event>,
-    elevated: bool,
+    trust: Option<u32>,
     /// Enter may still be down from the button of the panel that brought us here.
     enter: bool,
 }
 
 impl Catch {
-    fn new(send: Sender<Event>, elevated: bool) -> Option<Catch> {
+    fn new(send: Sender<Event>, trust: Option<u32>) -> Option<Catch> {
         let mouse = Mouse {
             send: send.clone(),
-            elevated,
+            trust,
             down: None,
             last: (pointer().unwrap_or_default(), Instant::now()),
             over: false,
@@ -290,7 +290,7 @@ impl Catch {
         Some(Catch {
             hook,
             send,
-            elevated,
+            trust,
             enter: false,
         })
     }
@@ -311,7 +311,7 @@ impl Guest for Catch {
             ENTER => {
                 if self.enter
                     && let Some(point) = pointer()
-                    && window::at(point, self.elevated).is_ok()
+                    && window::at(point, self.trust).is_ok()
                 {
                     let _ = self.send.send(Event::Chosen(point));
                 }

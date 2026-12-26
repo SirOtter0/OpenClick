@@ -11,10 +11,22 @@ use windows::Win32::Devices::Display::{
 };
 use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
+use windows::Win32::Security::AppLocker::{
+    SAFER_COMPUTE_TOKEN_FROM_LEVEL_FLAGS, SAFER_LEVEL_OPEN, SAFER_LEVELID_NORMALUSER,
+    SAFER_SCOPEID_USER, SaferCloseLevel, SaferComputeTokenFromLevel, SaferCreateLevel,
+};
+use windows::Win32::Security::{
+    CreateWellKnownSid, PSID, SAFER_LEVEL_HANDLE, SID_AND_ATTRIBUTES, SetTokenInformation,
+    TOKEN_MANDATORY_LABEL, TokenIntegrityLevel, WinMediumLabelSid,
+};
 use windows::Win32::System::Com::{
     CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx,
 };
-use windows::Win32::System::Threading::{OpenProcess, PROCESS_SUSPEND_RESUME};
+use windows::Win32::System::SystemServices::SE_GROUP_INTEGRITY;
+use windows::Win32::System::Threading::{
+    CREATE_NO_WINDOW, CreateProcessAsUserW, OpenProcess, PROCESS_INFORMATION,
+    PROCESS_SUSPEND_RESUME, STARTUPINFOW,
+};
 use windows::Win32::UI::Accessibility::{
     CUIAutomation8, IUIAutomation, IUIAutomationElement, TreeScope_Subtree,
     UIA_AutomationIdPropertyId, UIA_BoundingRectanglePropertyId, UIA_ControlTypePropertyId,
@@ -36,7 +48,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_SHOWWINDOW, SendNotifyMessageW, SetCursorPos,
     SetWindowPos, ShowWindowAsync, WM_CLOSE, WM_SYSCOMMAND, WindowFromPoint,
 };
-use windows::core::{BOOL, link};
+use windows::core::{BOOL, PCWSTR, PWSTR, link};
 
 link!("ntdll.dll" "system" fn NtSuspendProcess(process: HANDLE) -> i32);
 link!("ntdll.dll" "system" fn NtResumeProcess(process: HANDLE) -> i32);
@@ -170,6 +182,10 @@ fn main() {
             }
             "scale" => json!(scale(number("percent"))),
             "suspend" => json!(suspend(number("process") as u32, number("ms") as u64)),
+            "lower" => match lower(order["line"].as_str().unwrap_or_default()) {
+                Ok(process) => json!(process),
+                Err(error) => json!({ "error": error.to_string() }),
+            },
             other => json!({ "error": format!("unknown order {other}") }),
         };
         writeln!(out, "{answer}").unwrap();
@@ -442,4 +458,60 @@ fn suspend(process: u32, ms: u64) -> bool {
         let _ = CloseHandle(handle);
         stopped && resumed
     }
+}
+
+/// Starts a program as Windows starts those of somebody who has not asked for the rights of an
+/// administrator: without them, and trusted less than the programs that have them.
+fn lower(line: &str) -> windows::core::Result<u32> {
+    let mut line: Vec<u16> = line.encode_utf16().chain([0]).collect();
+    let mut level = SAFER_LEVEL_HANDLE::default();
+    let (scope, normal) = (SAFER_SCOPEID_USER, SAFER_LEVELID_NORMALUSER);
+    let flags = SAFER_COMPUTE_TOKEN_FROM_LEVEL_FLAGS(0);
+    let mut token = HANDLE::default();
+    // This takes the rights away, and leaves the program as trusted as we are.
+    // SAFETY: see `main`.
+    unsafe {
+        SaferCreateLevel(scope, normal, SAFER_LEVEL_OPEN, &mut level, None)?;
+        let made = SaferComputeTokenFromLevel(level, None, &mut token, flags, None);
+        let _ = SaferCloseLevel(level);
+        made?;
+    }
+    // The longest of these identifiers has 68 bytes.
+    let mut identifier = [0u32; 17];
+    let mut length = size_of_val(&identifier) as u32;
+    let label = PSID(identifier.as_mut_ptr().cast());
+    let medium = TOKEN_MANDATORY_LABEL {
+        Label: SID_AND_ATTRIBUTES {
+            Sid: label,
+            Attributes: SE_GROUP_INTEGRITY as u32,
+        },
+    };
+    let how = STARTUPINFOW {
+        cb: size_of::<STARTUPINFOW>() as u32,
+        ..Default::default()
+    };
+    let mut started = PROCESS_INFORMATION::default();
+    // SAFETY: see `main`. The identifier outlives the label that points to it.
+    unsafe {
+        CreateWellKnownSid(WinMediumLabelSid, None, Some(label), &mut length)?;
+        let size = size_of_val(&medium) as u32;
+        SetTokenInformation(token, TokenIntegrityLevel, (&raw const medium).cast(), size)?;
+        CreateProcessAsUserW(
+            Some(token),
+            PCWSTR::null(),
+            Some(PWSTR(line.as_mut_ptr())),
+            None,
+            None,
+            false,
+            CREATE_NO_WINDOW,
+            None,
+            PCWSTR::null(),
+            &how,
+            &mut started,
+        )?;
+        for handle in [started.hThread, started.hProcess, token] {
+            let _ = CloseHandle(handle);
+        }
+    }
+    Ok(started.dwProcessId)
 }

@@ -91,7 +91,7 @@ impl Desk {
                 && window
                     .program()
                     .is_some_and(|program| program.eq_ignore_ascii_case(&place.program))
-                && (self.elevated || !window::elevated(window.process()))
+                && !window::beyond(window.process(), self.trust)
         };
         window::all().into_iter().filter(fits).collect()
     }

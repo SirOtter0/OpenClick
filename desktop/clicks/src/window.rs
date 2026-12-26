@@ -8,7 +8,10 @@ use windows::Win32::Foundation::{
 };
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
 use windows::Win32::Graphics::Gdi::{ClientToScreen, ScreenToClient};
-use windows::Win32::Security::{GetTokenInformation, TOKEN_ELEVATION, TOKEN_QUERY, TokenElevation};
+use windows::Win32::Security::{
+    GetSidSubAuthority, GetSidSubAuthorityCount, GetTokenInformation, TOKEN_MANDATORY_LABEL,
+    TOKEN_QUERY, TokenIntegrityLevel,
+};
 use windows::Win32::System::StationsAndDesktops::{
     CloseDesktop, DESKTOP_CONTROL_FLAGS, DESKTOP_READOBJECTS, GetUserObjectInformationW,
     OpenInputDesktop, UOI_NAME,
@@ -285,20 +288,20 @@ pub(crate) fn halt(error: &Error) -> Halt {
 }
 
 /// The window at this place, if it may be chosen, and the part of it that gets the click.
-/// Quick enough for the hook of the mouse.
-pub fn at(screen: POINT, elevated: bool) -> Result<(Window, Window), Refusal> {
+/// `own` is how far Windows trusts us. Quick enough for the hook of the mouse.
+pub fn at(screen: POINT, own: Option<u32>) -> Result<(Window, Window), Refusal> {
     let part = Window::under(screen).ok_or(Refusal::Nothing)?;
     let window = part.root();
     let process = window.process();
-    let own = std::process::id();
+    let us = std::process::id();
     // A list that opens in the panel can be a window of the program that draws the panel.
-    if process == own || window.owner().process() == own {
+    if process == us || window.owner().process() == us {
         return Err(Refusal::Own);
     }
     if window.of_the_shell(process) {
         return Err(Refusal::Shell);
     }
-    if !elevated && self::elevated(process) {
+    if beyond(process, own) {
         return Err(Refusal::Administrator);
     }
     Ok((window, part))
@@ -337,30 +340,38 @@ fn file_of(process: u32) -> Option<String> {
     path.rsplit('\\').next().map(str::to_owned)
 }
 
-/// Whether it has more rights than a normal program. What cannot be asked, has them.
-pub fn elevated(process: u32) -> bool {
-    let Some(handle) = open(process) else {
-        return true;
-    };
+/// How far Windows trusts a program: more if it runs as administrator. Nothing if Windows does
+/// not tell.
+pub fn trust(process: u32) -> Option<u32> {
+    let handle = open(process)?;
     let mut token = HANDLE::default();
     // SAFETY: the pointer is to our own value.
-    if unsafe { OpenProcessToken(handle.0, TOKEN_QUERY, &mut token) }.is_err() {
-        return true;
-    }
+    unsafe { OpenProcessToken(handle.0, TOKEN_QUERY, &mut token) }.ok()?;
     let token = Handle(token);
-    let mut elevation = TOKEN_ELEVATION::default();
+    // The label, and behind it the identifier of up to 68 bytes to which it points.
+    let mut label = [0u64; 16];
     let mut length = 0;
-    // SAFETY: the size is that of the value.
-    let asked = unsafe {
+    // SAFETY: the size is that of the buffer. Windows has written the whole label with its
+    // identifier into it before anything is read, and the label needs no other alignment.
+    unsafe {
         GetTokenInformation(
             token.0,
-            TokenElevation,
-            Some((&raw mut elevation).cast::<c_void>()),
-            size_of::<TOKEN_ELEVATION>() as u32,
+            TokenIntegrityLevel,
+            Some(label.as_mut_ptr().cast::<c_void>()),
+            size_of_val(&label) as u32,
             &mut length,
         )
-    };
-    asked.is_err() || elevation.TokenIsElevated != 0
+        .ok()?;
+        let sid = (*label.as_ptr().cast::<TOKEN_MANDATORY_LABEL>()).Label.Sid;
+        let last = u32::from(*GetSidSubAuthorityCount(sid)).checked_sub(1)?;
+        Some(*GetSidSubAuthority(sid, last))
+    }
+}
+
+/// Whether Windows keeps our clicks away from a program, because it trusts that one more.
+pub fn beyond(process: u32, own: Option<u32>) -> bool {
+    // Nothing is less than any number: what cannot be asked is out of reach.
+    trust(process).is_none_or(|level| own < Some(level))
 }
 
 /// Whether the keyboard belongs to the lock screen, or to a question of Windows.

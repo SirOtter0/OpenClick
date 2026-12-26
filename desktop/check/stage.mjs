@@ -55,14 +55,15 @@ function helper(name) {
 }
 export const person = helper('person.exe');
 export const hand = helper('hand.exe');
-/** Another hand, without the rights of an administrator that all the others have here. */
+/** Another hand. Windows trusts it less than all the other programs here, as at home. */
 export async function weakHand() {
   let caller;
   const door = listen((one) => (caller = one)).listen(0, '127.0.0.1');
   await once(door, 'listening');
   const parts = [process.execPath, join(here, 'lower.mjs'), door.address().port];
   const line = [...parts, join(tools, 'hand.exe')].map((part) => `"${part}"`).join(' ');
-  execFileSync('runas.exe', ['/trustlevel:0x20000', line]);
+  const started = await person('lower', { line });
+  if (started.error) throw new Error(started.error);
   const socket = await until('the other hand', () => caller, 20);
   door.close();
   return Object.assign(talk(socket, socket), { leave: () => socket.destroy() });

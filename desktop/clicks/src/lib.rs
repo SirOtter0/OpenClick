@@ -112,7 +112,8 @@ const ONCE_MORE: Duration = Duration::from_secs(1);
 pub struct Desk {
     eyes: Option<Eyes>,
     patience: Patience,
-    elevated: bool,
+    /// How far Windows trusts us.
+    trust: Option<u32>,
     /// When each program was asked for the first time.
     met: HashMap<u32, Instant>,
     aims: HashMap<String, Aim>,
@@ -130,7 +131,7 @@ impl Desk {
         Desk {
             eyes: Eyes::new(),
             patience: Patience::new(),
-            elevated: window::elevated(std::process::id()),
+            trust: window::trust(std::process::id()),
             met: HashMap::new(),
             aims: HashMap::new(),
             suggested: HashMap::new(),
@@ -178,7 +179,7 @@ impl Desk {
 
     /// What can be seen there at once.
     fn glance(&mut self, screen: POINT) -> Result<Aim, Refusal> {
-        let (window, part) = window::at(screen, self.elevated)?;
+        let (window, part) = window::at(screen, self.trust)?;
         let program = window.program().ok_or(Refusal::Administrator)?;
         let inner = part.deepest(screen);
         let (width, height) = window.size().ok_or(Refusal::Nothing)?;
@@ -413,7 +414,7 @@ impl Aim {
 impl Hand for Desk {
     fn click(&mut self, target: Option<&Target>, order: &Order) -> Outcome {
         let Some(target) = target else {
-            return self.cursor.click(order, self.elevated);
+            return self.cursor.click(order, self.trust);
         };
         let Some(place) = self.aims.get(&target.id).map(|aim| &aim.place) else {
             return Outcome::Failed;
@@ -455,7 +456,7 @@ impl Hand for Desk {
 
     fn look(&mut self, target: Option<&Target>, order: &Order) -> Found {
         let Some(target) = target else {
-            return self.cursor.look(order, self.elevated);
+            return self.cursor.look(order, self.trust);
         };
         let Some(place) = self.aims.get(&target.id).map(|aim| &aim.place) else {
             return Found::Failed;

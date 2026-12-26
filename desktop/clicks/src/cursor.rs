@@ -21,8 +21,8 @@ const BUTTONS: [VIRTUAL_KEY; 5] = [VK_LBUTTON, VK_RBUTTON, VK_MBUTTON, VK_XBUTTO
 pub(crate) struct Cursor(Pointer);
 
 impl Cursor {
-    pub(crate) fn click(&mut self, order: &Order, elevated: bool) -> Outcome {
-        match self.turn(order, elevated) {
+    pub(crate) fn click(&mut self, order: &Order, trust: Option<u32>) -> Outcome {
+        match self.turn(order, trust) {
             None => Outcome::Locked,
             Some(Turn::Wait(wait)) => Outcome::Blocked(wait),
             Some(Turn::Later) => Outcome::Later,
@@ -32,8 +32,8 @@ impl Cursor {
         }
     }
 
-    pub(crate) fn look(&mut self, order: &Order, elevated: bool) -> Found {
-        match self.turn(order, elevated) {
+    pub(crate) fn look(&mut self, order: &Order, trust: Option<u32>) -> Found {
+        match self.turn(order, trust) {
             None => Found::Locked,
             Some(Turn::Wait(wait)) => Found::Still(wait),
             Some(Turn::Later | Turn::Click) => Found::Ready,
@@ -41,7 +41,7 @@ impl Cursor {
     }
 
     /// Nothing while the screen belongs to somebody else.
-    fn turn(&mut self, order: &Order, elevated: bool) -> Option<Turn> {
+    fn turn(&mut self, order: &Order, trust: Option<u32>) -> Option<Turn> {
         if window::locked() {
             return None;
         }
@@ -51,12 +51,10 @@ impl Cursor {
                 x: place.x,
                 y: place.y,
             },
-            barred: window::at(place, elevated)
-                .err()
-                .map(|refusal| match refusal {
-                    Refusal::Administrator => Wait::Administrator,
-                    Refusal::Own | Refusal::Shell | Refusal::Nothing => Wait::Away,
-                }),
+            barred: window::at(place, trust).err().map(|refusal| match refusal {
+                Refusal::Administrator => Wait::Administrator,
+                Refusal::Own | Refusal::Shell | Refusal::Nothing => Wait::Away,
+            }),
             keys: KEYS.into_iter().any(down),
             button: BUTTONS.into_iter().any(down),
         };
