@@ -107,6 +107,7 @@ The button with the list opens **Targets**. **Add target** adds one, also in ano
 
 - **Online games.** Many of them forbid autoclickers and can close your account. OpenClick does nothing to get around that. Games that read the real mouse do not react to it.
 - **Typing in the game.** Pause before you type in the page of the game itself. Each click takes the cursor away from the text. In other windows and other tabs you can type as usual.
+- **Sound.** A game can play a sound for every click, also while you do not see it. Turn it down in the game.
 - **The counter** shows the clicks that the program has accepted from Windows. The game can still ignore them.
 - **A page takes** a pressed control for a click of its user, as with a screen reader. That is how Windows works, not a trick. It can still see that the clicks come at an even pace and that no pointer moves.
 - **Programs that run as administrator** cannot be chosen, because OpenClick has only your rights.
