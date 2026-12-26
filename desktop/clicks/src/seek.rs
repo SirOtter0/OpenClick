@@ -132,8 +132,10 @@ impl Desk {
         let window = handle(window);
         self.overlay = None;
         self.suggested.clear();
+        let hidden = window.minimized();
         window.uncover(panel.map(handle));
         let start = Instant::now();
+        let mut before = None;
         loop {
             let mut one = |(target, _): &Wanted| self.aim(target, window);
             let found: Option<Vec<Aim>> = targets.iter().map(&mut one).collect();
@@ -144,7 +146,14 @@ impl Desk {
                 };
                 aims.iter().zip(targets).all(same)
             });
-            if !whole && start.elapsed() < SIGHT {
+            // While a minimized window comes back, the places that its program tells are still
+            // those of a window that is far outside of the screen.
+            let places: Option<Vec<Place>> = found
+                .as_ref()
+                .map(|aims| aims.iter().map(|aim| aim.place.clone()).collect());
+            let still = !hidden || (!window.minimized() && places == before);
+            before = places;
+            if !(whole && still) && start.elapsed() < SIGHT {
                 thread::sleep(SOON);
                 continue;
             }
