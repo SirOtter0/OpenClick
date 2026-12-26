@@ -50,7 +50,7 @@ async function restart() {
   await ready('primary');
 }
 /** OpenClick shows the target and waits. Nothing is clicked meanwhile. */
-async function asks(one, turn) {
+async function asks(one, turn, at = AT) {
   await ready('ok');
   await reads(say('ask.one'));
   await reads(say('ask.one.help', { program: title }));
@@ -61,7 +61,7 @@ async function asks(one, turn) {
     return all.length && all;
   });
   assert.equal(more.length, 0, 'more than one mark');
-  assert.ok(inside(frame, AT), `the mark is elsewhere: ${frame}`);
+  assert.ok(inside(frame, at), `the mark is elsewhere: ${frame}`);
   assert.equal(await person('front'), await panel(), 'the panel is not in front');
   const before = one.count().clicks;
   await wait(700);
@@ -73,9 +73,19 @@ const stop = async () => {
   await press('stop');
   await quiet(target);
 };
+let other;
+async function closeOther() {
+  if (!other) return;
+  await person('close', { window: other.window });
+  await until('the window is closed', async () =>
+    (await windows()).every(({ window }) => window !== other.window),
+  );
+  other = undefined;
+}
 /** The desk as every scene needs it. */
 async function tidy() {
   await kill();
+  await closeOther();
   await show(target.window);
   await rest();
   launch(program);
@@ -124,24 +134,23 @@ await scene('no window has it, and then the program is open again', async () => 
   await stop();
 });
 await scene('two windows, and it is the second one', async () => {
-  const other = await target.more('other');
-  await show(other.window);
+  other = await target.more('other');
+  // A part of it can be seen. In some programs a window that nobody sees tells nothing.
+  const aside = { x: 120, y: 80 };
+  await show(other.window, { ...BOX, x: BOX.x + aside.x, y: BOX.y + aside.y });
   await show(target.window);
   await restart();
   await press('primary');
   await asks(target, 'Window 1 of 2');
   await press('next');
-  await asks(other, 'Window 2 of 2');
+  await asks(other, 'Window 2 of 2', { x: AT.x + aside.x, y: AT.y + aside.y });
   await press('ok');
   const { clicks } = target.count();
   await counts(other, 10);
   await press('stop');
   await quiet(other);
   assert.equal(target.count().clicks, clicks, 'the first one got clicks');
-  await person('close', { window: other.window });
-  await until('the window is closed', async () =>
-    (await windows()).every(({ window }) => window !== other.window),
-  );
+  await closeOther();
 });
 await scene('the game is minimized, and the panel is in the way', async () => {
   await restart();

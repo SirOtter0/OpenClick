@@ -104,7 +104,8 @@ await scene('the run waits at the one that has lost its button', async () => {
   });
   const { stats } = await reach('ended', 'limit', 20);
   assert.equal(stats.actions, 60);
-  // One press can be under way when the button goes.
+  // One press can be under way when the button goes, and the last one when the run ends.
+  await until('', () => since()[1] >= 29, 3).catch(() => {});
   const [first, second] = since();
   assert.ok(first === 30 && second >= 29 && second <= 30, `${first} and ${second} counted`);
   await person('minimize', { window: other.window });
