@@ -3,6 +3,7 @@
 import './scenes/main.mjs';
 import './scenes/targets.mjs';
 import './scenes/sequence.mjs';
+import './scenes/profiles.mjs';
 import { play } from './stage.mjs';
 
 await play();

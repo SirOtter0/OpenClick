@@ -16,6 +16,7 @@ import {
 } from '../../../src/ui/dom';
 import type { App } from './app';
 import { nameOf, paced } from './model';
+import { nameOfProfile } from './profiles';
 
 /** The screen of the clicker. */
 export function clicks(app: App) {
@@ -91,7 +92,6 @@ function target(app: App) {
   summary.append(el('span', 'truncate', name));
   summary.title = name;
   if (p.targets.length > 1) summary.append(el('span', 'count', '+' + (p.targets.length - 1)));
-  const profile = p.name === 'Default' ? t('defaultName') : p.name;
   return el(
     'div',
     'target-block',
@@ -99,7 +99,12 @@ function target(app: App) {
       'div',
       'target-label',
       el('span', 'caption', t('target')),
-      el('span', 'profile-name', icon('profiles', 14), el('span', 'truncate', profile)),
+      el(
+        'span',
+        'profile-name',
+        icon('profiles', 14),
+        el('span', 'truncate', nameOfProfile(app, p)),
+      ),
     ),
     group(
       summary,

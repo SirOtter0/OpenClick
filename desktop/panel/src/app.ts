@@ -10,6 +10,7 @@ import type { Intent, Opening } from './bridge';
 import { clicks, controls } from './clicks';
 import { bare, lineOf, newTarget, stateOf, strictest, used, view } from './model';
 import type { Fact, Library, Line, Profile, Report, Target, Tried, Way } from './model';
+import { profiles } from './profiles';
 import { sequence } from './sequence';
 import { targetEditor, targetList } from './targets';
 import { say } from './words';
@@ -414,6 +415,7 @@ export class App implements Panel {
     const { screen, target } = this;
     if (target) return targetEditor(this, target, this.lines);
     if (screen === 'targets') return targetList(this);
+    if (screen === 'profiles') return profiles(this);
     return screen === 'stats' ? statPanel(this) : this.main();
   }
   draw(keep = false) {

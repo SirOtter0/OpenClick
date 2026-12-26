@@ -118,3 +118,6 @@ input {
 .place .summary svg {
   flex: none;
 }
+.profile .truncate {
+  flex: 1;
+}

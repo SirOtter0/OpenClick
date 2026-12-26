@@ -86,6 +86,18 @@ export function newProfile(name: string): Profile {
   };
 }
 
+/** What was found for a target stays with its number, so a copy needs numbers of its own. */
+export function copyOf(profile: Profile, id: string, name: string): Profile {
+  const copy = { ...structuredClone(profile), id, name };
+  for (const target of copy.targets) {
+    const old = target.id;
+    target.id = uid();
+    for (const step of copy.sequence.steps)
+      if (step.kind === 'click' && step.targetId === old) step.targetId = target.id;
+  }
+  return copy;
+}
+
 /** Programs join double clicks that come faster into one long chain. */
 export function paced(button: Button, intervalMs: number): number {
   return button === 'double' ? Math.max(intervalMs, 700) : intervalMs;
