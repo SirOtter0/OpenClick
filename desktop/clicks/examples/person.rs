@@ -27,7 +27,7 @@ use windows::Win32::UI::HiDpi::{
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP, MOD_CONTROL, MOD_SHIFT, MOUSEEVENTF_LEFTDOWN,
     MOUSEEVENTF_LEFTUP, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, RegisterHotKey,
-    UnregisterHotKey, VK_F8, keybd_event, mouse_event,
+    SwapMouseButton, UnregisterHotKey, VK_F8, keybd_event, mouse_event,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     EnumWindows, GA_ROOT, GetAncestor, GetClassNameW, GetCursorPos, GetForegroundWindow,
@@ -108,6 +108,23 @@ fn main() {
             "click" => {
                 let right = order["right"].as_bool().unwrap_or_default();
                 click(number("x"), number("y"), right, number("times").max(1));
+                json!(true)
+            }
+            // Presses the right button where the pointer is, or lets it go.
+            "drag" => {
+                let how = if order["on"].as_bool().unwrap_or_default() {
+                    MOUSEEVENTF_RIGHTDOWN
+                } else {
+                    MOUSEEVENTF_RIGHTUP
+                };
+                // SAFETY: see above.
+                unsafe { mouse_event(how, 0, 0, 0, 0) };
+                json!(true)
+            }
+            // For the left hand, as in the settings of Windows.
+            "swap" => {
+                // SAFETY: see above.
+                let _ = unsafe { SwapMouseButton(order["on"].as_bool().unwrap_or_default()) };
                 json!(true)
             }
             "look" => look(&eyes, window).unwrap_or_else(|error| {

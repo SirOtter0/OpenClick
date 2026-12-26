@@ -44,7 +44,7 @@ async function start(more) {
     profile: {
       ...{ id: '0000000000000000000000ff', name: 'Check', mode: 'click', unit: 'ms' },
       ...{ intervalMs: 50, button: 'left', limit: { kind: 'infinite' }, delayMs: 0, targets },
-      sequence: { steps: [], loops: 1 },
+      ...{ at: 'targets', sequence: { steps: [], loops: 1 } },
       ...more,
     },
   });

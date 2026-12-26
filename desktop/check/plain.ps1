@@ -20,6 +20,11 @@ if ($Kind -eq 'wpf') {
   }
   $button.Add_Click({ Count 'clicks' })
   $button.Add_MouseRightButtonUp({ Count 'right' })
+  $button.Add_PreviewMouseDown({
+      param($from, $mouse)
+      if ($mouse.ChangedButton -eq 'Middle') { Count 'middle' }
+      if ($mouse.ClickCount -eq 2) { Count 'double' }
+    })
   $nap = New-Object Windows.Controls.Button -Property @{
     Width = 200; Height = 100; Content = 'Nap'; Name = 'nap'
     HorizontalAlignment = 'Left'; VerticalAlignment = 'Top'; Margin = '400,160,0,0'

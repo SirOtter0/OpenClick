@@ -1,8 +1,10 @@
 // The desktop of the checks: somebody who works at the computer, the hand of OpenClick,
 // the programs that get the clicks, and a server for the pages.
 import { execFileSync, execSync, spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { createServer as listen } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -29,14 +31,13 @@ function start(program, args, options = {}) {
   return child;
 }
 
-/** A program that takes one JSON order in each line and gives one answer. */
-function talk(program) {
-  const child = start(program, [], { stdio: ['pipe', 'pipe', 'inherit'] });
-  const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
+/** Somebody who takes one JSON order in each line and gives one answer. */
+function talk(orders, answers) {
+  const lines = createInterface({ input: answers })[Symbol.asyncIterator]();
   let last = Promise.resolve();
   const ask = (what, order = {}) => {
     const answer = last.then(async () => {
-      child.stdin.write(`${JSON.stringify({ do: what, ...order })}\n`);
+      orders.write(`${JSON.stringify({ do: what, ...order })}\n`);
       const { value, done } = await lines.next();
       if (done) throw new Error(`the helper ended at ${what}`);
       return JSON.parse(value);
@@ -44,12 +45,28 @@ function talk(program) {
     last = answer.catch(() => {});
     return answer;
   };
-  return Object.assign(ask, { process: child.pid });
+  return ask;
 }
 
 const tools = resolve(process.env.CHECK_TOOLS ?? 'target/release/examples');
-export const person = talk(join(tools, 'person.exe'));
-export const hand = talk(join(tools, 'hand.exe'));
+function helper(name) {
+  const child = start(join(tools, name), [], { stdio: ['pipe', 'pipe', 'inherit'] });
+  return Object.assign(talk(child.stdin, child.stdout), { process: child.pid });
+}
+export const person = helper('person.exe');
+export const hand = helper('hand.exe');
+/** Another hand, without the rights of an administrator that all the others have here. */
+export async function weakHand() {
+  let caller;
+  const door = listen((one) => (caller = one)).listen(0, '127.0.0.1');
+  await once(door, 'listening');
+  const parts = [process.execPath, join(here, 'lower.mjs'), door.address().port];
+  const line = [...parts, join(tools, 'hand.exe')].map((part) => `"${part}"`).join(' ');
+  execFileSync('runas.exe', ['/trustlevel:0x20000', line]);
+  const socket = await until('the other hand', () => caller, 20);
+  door.close();
+  return Object.assign(talk(socket, socket), { leave: () => socket.destroy() });
+}
 
 // Pages tell their counters to this server, and do what it orders.
 const counts = new Map();

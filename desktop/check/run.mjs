@@ -12,6 +12,7 @@ import {
   picture,
   until,
   wait,
+  weakHand,
   windows,
 } from './stage.mjs';
 
@@ -141,16 +142,19 @@ async function bind(way, button = 'left') {
   return { place, way, button, took };
 }
 
+/** Without a place it clicks where the pointer is. */
+const profileOf = ({ place, way, button }, count, every) => ({
+  ...{ id: '000000000000000000000001', name: 'Check', mode: 'click', unit: 'ms', delayMs: 0 },
+  ...{ intervalMs: every, button, limit: { kind: 'count', value: count } },
+  at: place ? 'targets' : 'pointer',
+  targets: place ? [{ id: TARGET, place, way, button: null, intervalMs: null }] : [],
+  sequence: { steps: [], loops: 1 },
+});
 /** One run. The counters are those since it started. */
-async function start({ place, way, button }, { count = 20, every = 50 } = {}) {
+async function start(bound, { count = 20, every = 50, ...more } = {}) {
   const before = { ...target.count() };
   const pointer = await person('pointer');
-  const profile = {
-    ...{ id: '000000000000000000000001', name: 'Check', mode: 'click', unit: 'ms', delayMs: 0 },
-    ...{ intervalMs: every, button, limit: { kind: 'count', value: count } },
-    targets: [{ id: TARGET, place, way, button: null, intervalMs: null }],
-    sequence: { steps: [], loops: 1 },
-  };
+  const profile = { ...profileOf(bound, count, every), ...more };
   const { error } = await hand('start', { profile });
   assert.equal(error, undefined);
   const since = (name) => target.count()[name] - before[name];
@@ -178,8 +182,8 @@ async function start({ place, way, button }, { count = 20, every = 50 } = {}) {
       assert.deepEqual([(await status()).why, since('clicks')], [why, 0]);
     },
     /** It ends by itself, and the program has counted what was sent. */
-    async ends({ clicks = count, sent = count, name = 'clicks', stay = true } = {}) {
-      const { stats } = await reach('ended', 'limit', (count * every) / 1000 + 15);
+    async ends({ clicks = count, sent = count, name = 'clicks', stay = true, why = 'limit' } = {}) {
+      const { stats } = await reach('ended', why, (count * every) / 1000 + 15);
       assert.equal(stats.actions, sent, 'clicks sent');
       const wanted = Array.isArray(clicks) ? clicks : [clicks, clicks];
       await until('', () => since(name) >= wanted[0], 3).catch(() => {});
@@ -189,7 +193,9 @@ async function start({ place, way, button }, { count = 20, every = 50 } = {}) {
       // Games can count fewer of the clicks that look like a key held down.
       assert.equal(target.count().pressed, before.pressed, 'the page takes them for keys');
       if (stay) assert.deepEqual(await person('pointer'), pointer, 'the pointer moved');
-      assert.equal((await person('state', { window: target.window })).front, false, 'in front');
+      // Only clicks of the mouse itself bring a window to the front.
+      const { front } = await person('state', { window: target.window });
+      assert.equal(front, !bound.place, 'the window in front');
       return stats;
     },
   };
@@ -557,6 +563,161 @@ async function presses() {
   });
 }
 
+/** Clicks with the mouse itself, where the pointer is. */
+async function pointers() {
+  /** The hand of the person rests on the button. */
+  const here = async (button = 'left') => {
+    await person('move', AT);
+    return { button };
+  };
+  const taskbar = async () => {
+    const [, top, right, bottom] = (await windows()).find(
+      (one) => one.class === 'Shell_TrayWnd',
+    ).area;
+    return { x: right - 600, y: Math.round((top + bottom) / 2) };
+  };
+  await scene('the pointer on a button', async () => {
+    const place = await byHand();
+    await (await start(await here())).ends();
+    const { x, y } = target.count();
+    assert.deepEqual([x, y], place, 'the clicks are elsewhere');
+  });
+  for (const name of ['right', 'middle'])
+    await scene(`${name} clicks at the pointer`, async () => {
+      await (await start(await here(name), { count: 10 })).ends({ name });
+    });
+  await scene('double clicks at the pointer', async () => {
+    const run = await start(await here('double'), { count: 3, every: 700 });
+    await run.ends({ name: 'double' });
+  });
+  await scene('the buttons of the mouse are swapped', async () => {
+    const swap = (on) => () => person('swap', { on });
+    await away(swap(true), swap(false));
+    await (await start(await here())).ends();
+    await (await start(await here('right'), { count: 10 })).ends({ name: 'right' });
+    await back();
+  });
+  await scene('a sequence at the pointer', async () => {
+    const click = { kind: 'click', targetId: null, button: null, intervalMs: null };
+    const steps = [
+      { ...click, repeat: 3 },
+      { kind: 'wait', ms: 300 },
+      { ...click, repeat: 1 },
+    ];
+    const more = { mode: 'sequence', limit: { kind: 'infinite' }, sequence: { steps, loops: 2 } };
+    await (await start(await here(), { count: 8, ...more })).ends({ why: 'done' });
+  });
+  await scene('the pointer, a hundred times a second', async () => {
+    const run = await start(await here(), { count: 300, every: 10 });
+    const stats = await run.ends();
+    console.log(`        ${stats.effectiveCps.toFixed(1)} per second`);
+  });
+  await scene('the clicks follow the pointer', async () => {
+    const run = await start(await here(), { count: 60 });
+    await until('', () => run.since('clicks') >= 5);
+    await person('move', IN_NOTES);
+    await wait(300);
+    const before = run.since('clicks');
+    const { stats } = await run.status();
+    await wait(500);
+    assert.equal(run.since('clicks'), before, 'clicks where the pointer was');
+    assert.ok((await run.status()).stats.actions > stats.actions, 'it has stopped');
+    assert.equal(await person('front'), desk.notes);
+    await person('move', AT);
+    await run.ends({ clicks: [10, 50], sent: 60 });
+  });
+  await scene('the taskbar and the desktop get no clicks', async () => {
+    for (const at of [await taskbar(), { x: 1800, y: 900 }]) {
+      await person('move', at);
+      const front = await person('front');
+      const run = await start({ button: 'left' });
+      await run.waits('away');
+      assert.equal((await run.status()).stats.actions, 0);
+      assert.equal(await person('front'), front, 'it has clicked');
+      await person('move', AT);
+      await run.ends({ stay: false });
+    }
+  });
+  await scene('it passes over the taskbar and goes on', async () => {
+    const run = await start(await here(), { count: 40 });
+    await until('', () => run.since('clicks') >= 5);
+    await person('move', await taskbar());
+    await run.reach('waiting', 'away');
+    const { actions } = (await run.status()).stats;
+    await wait(700);
+    assert.equal((await run.status()).stats.actions, actions);
+    await person('move', AT);
+    // One click can come between the look at the window and the pointer that has just moved.
+    await run.ends({ clicks: [39, 40], sent: 40 });
+  });
+  await scene('a key holds the clicks back for a moment', async () => {
+    const run = await start(await here(), { count: 60 });
+    await until('', () => run.since('clicks') >= 5);
+    await person('hold', { key: KEYS.ctrl, times: 1 });
+    await wait(120);
+    const before = run.since('clicks');
+    await wait(180);
+    assert.equal(run.since('clicks'), before, 'it clicks with Control');
+    // After that it is part of the game.
+    await until('clicks with Control', () => run.since('clicks') >= before + 5, 3);
+    await person('release', { key: KEYS.ctrl });
+    await run.ends();
+  });
+  await scene('nothing comes in between while the person holds a button', async () => {
+    const run = await start(await here(), { count: 40 });
+    await until('', () => run.since('clicks') >= 5);
+    await person('drag', { on: true });
+    await wait(150);
+    const before = run.since('clicks');
+    await wait(700);
+    assert.equal(run.since('clicks'), before, 'it clicks');
+    assert.equal((await run.status()).phase, 'running');
+    await person('drag', { on: false });
+    await run.ends();
+  });
+  await scene('Stop works while the program under the pointer hangs', async () => {
+    const run = await start(await here(), { count: 1000 });
+    await until('', () => run.since('clicks') >= 5);
+    const over = person('suspend', { process: target.process, ms: 3000 });
+    await wait(1000);
+    const from = Date.now();
+    await hand('stop');
+    const { phase, stats } = await run.status();
+    console.log(`        stopped in ${Date.now() - from} ms`);
+    assert.equal(phase, 'ended');
+    assert.ok(Date.now() - from < 500, 'Stop has to wait');
+    assert.equal(await over, true);
+    // What was sent waits in the program.
+    await until('the last clicks', () => run.since('clicks') === stats.actions, 5);
+    await wait(700);
+    assert.equal(run.since('clicks'), stats.actions);
+  });
+  if (family !== 'forms') return;
+  await scene('a program that runs as administrator', async () => {
+    const weak = await weakHand();
+    const told = async () => {
+      const { status, heard } = await weak('status');
+      return { ...status, heard };
+    };
+    try {
+      assert.equal((await weak('bind', { id: TARGET, ...AT })).refused, 'Administrator');
+      const { clicks } = target.count();
+      const { error } = await weak('start', { profile: profileOf(await here(), 20, 50) });
+      assert.equal(error, undefined);
+      await until('it waits', async () => (await told()).why === 'administrator');
+      const { heard, stats } = await until('it says so', async () => {
+        const now = await told();
+        return now.heard.length && now;
+      });
+      assert.deepEqual([heard, stats.actions], [['Waiting(Administrator)'], 0]);
+      assert.equal(target.count().clicks, clicks);
+      await weak('stop');
+    } finally {
+      weak.leave();
+    }
+  });
+}
+
 const drawn = async () => (await windows()).filter((one) => one.class === 'OpenClickOverlay');
 const says = (text) =>
   until(
@@ -714,7 +875,20 @@ async function general() {
 }
 
 async function last() {
-  await person('lock');
+  await scene('the computer is locked while it clicks at the pointer', async () => {
+    await person('move', AT);
+    const run = await start({ button: 'left' }, { count: 1000 });
+    await until('', () => run.since('clicks') >= 5);
+    await person('lock');
+    await run.reach('paused', 'locked');
+    const { actions } = (await run.status()).stats;
+    // Whoever resumes it there gets the same.
+    await hand('resume');
+    await run.reach('paused', 'locked');
+    await wait(700);
+    assert.equal((await run.status()).stats.actions, actions);
+    await hand('stop');
+  });
   await wait(3000);
   await scene('a point with the computer locked', async () => {
     const run = await start({ ...locked, way: 'point' });
@@ -748,6 +922,8 @@ await points();
 await tidy();
 await presses();
 await general();
+await tidy();
+await pointers();
 await tidy();
 let locked;
 await scene('the target is found once more', async () => {

@@ -115,8 +115,7 @@ await scene('Stop gets other keys, and the old ones are free', async () => {
 });
 await scene('the other keys start, pause and go on', async () => {
   assert.equal(await launch(program), 0);
-  await press('settings');
-  await change('toggle', KEYS.f7, 'F7');
+  await ready('primary');
   await rest();
   for (let time = 0; time < 2; time++) {
     await keys(...held(KEYS.f7));
