@@ -36,8 +36,12 @@ async function tidy() {
   await person('place', { window: desk.notes, ...NOTES });
   await rest();
 }
+/** Windows rounds places that are between two pixels. */
+const ROUND = 2;
 const inside = (inner, outer) =>
-  inner[0] >= outer[0] && inner[1] >= outer[1] && inner[2] <= outer[2] && inner[3] <= outer[3];
+  [outer[0] - inner[0], outer[1] - inner[1], inner[2] - outer[2], inner[3] - outer[3]].every(
+    (over) => over <= ROUND,
+  );
 const near = (one, other, most) => one.every((value, n) => Math.abs(value - other[n]) <= most);
 const look = (window) => person('look', { window });
 
@@ -68,8 +72,11 @@ for (const percent of [125, 150, 175]) {
       const edge = Math.floor((frame[2] - frame[0] - (394 * percent) / 100) / 2);
       const seen = [frame[0] + edge, frame[1], frame[2] - edge, frame[3] - edge];
       assert.ok(inside(seen, [0, 0, bar[2], bar[1]]), `the panel is not on the screen: ${seen}`);
-      for (const id of ['pick', 'primary', 'statistics'])
-        assert.ok(inside((await thing(id)).area, seen), `${id} is cut off`);
+      for (const id of ['pick', 'primary', 'statistics']) {
+        const { area } = await thing(id);
+        console.log(`        ${id} ${area} in ${seen}`);
+        assert.ok(inside(area, seen), `${id} is cut off`);
+      }
 
       await press('pick');
       await until('the panel hides', async () => !(await panel()));
