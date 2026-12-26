@@ -127,11 +127,11 @@ fn main() {
                 order["text"].as_str().unwrap_or_default(),
                 number("ms") as u64,
             )),
-            // Another program takes Ctrl + Shift + F8 for itself, or lets it go.
+            // Another program takes Ctrl + Shift and this key for itself, or lets them go.
             "grab" => {
+                let code = order["key"].as_u64().unwrap_or(VK_F8.0.into()) as u32;
                 // SAFETY: see above.
-                let taken =
-                    unsafe { RegisterHotKey(None, 1, MOD_CONTROL | MOD_SHIFT, VK_F8.0.into()) };
+                let taken = unsafe { RegisterHotKey(None, 1, MOD_CONTROL | MOD_SHIFT, code) };
                 json!(taken.is_ok())
             }
             // SAFETY: see above.
@@ -261,7 +261,8 @@ fn visit(one: &IUIAutomationElement, list: &mut Vec<Value>) -> windows::core::Re
         let name = String::from_utf16_lossy(&one.CachedName()?);
         let kind = one.CachedControlType()?;
         let mut words = String::new();
-        if kind == UIA_TextControlTypeId {
+        // An alert of a page is a text without a name and with others inside.
+        if kind == UIA_TextControlTypeId && !name.is_empty() {
             words.clone_from(&name);
         } else if let Ok(inside) = one.GetCachedChildren() {
             for next in 0..inside.Length()? {

@@ -23,7 +23,8 @@ export const NOTES = { x: 900, y: 40, w: 800, h: 560 };
 /** On the button of every program. */
 export const AT = { x: 238, y: 330 };
 export const KEYS = {
-  ...{ ctrl: 0x11, shift: 0x10, enter: 0x0d, escape: 0x1b, down: 0x28, tab: 0x09, f8: 0x77 },
+  ...{ ctrl: 0x11, shift: 0x10, enter: 0x0d, escape: 0x1b, tab: 0x09 },
+  ...{ right: 0x27, down: 0x28, f7: 0x76, f8: 0x77, f9: 0x78 },
 };
 
 export const running = () => processes('OpenClick');
@@ -108,15 +109,17 @@ export const counts = ({ count }, more, seconds = 15) => {
 export async function icon() {
   const bar = (await windows()).find((one) => one.class === 'Shell_TrayWnd').window;
   const own = async (window) => (await look(window)).find((one) => /^OpenClick\b/.test(one.name));
-  const there = await own(bar);
+  const hidden = async () => {
+    const box = (await windows()).find((one) => /overflow/i.test(one.class));
+    return box && own(box.window);
+  };
+  // Another click would close the box with the hidden ones.
+  const there = (await own(bar)) ?? (await hidden());
   if (there) return there;
   const more = (await look(bar)).find((one) => /hidden icons/i.test(one.name));
   assert.ok(more, 'no icon: ' + JSON.stringify((await look(bar)).map(({ name }) => name)));
   await person('click', middle(more.area));
-  return until('the icon among the hidden ones', async () => {
-    const box = (await windows()).find((one) => /overflow/i.test(one.class));
-    return box && own(box.window);
-  });
+  return until('the icon among the hidden ones', hidden);
 }
 export async function menu() {
   await person('click', { ...middle((await icon()).area), right: true });
