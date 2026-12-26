@@ -1,5 +1,6 @@
-//! What the parts of the program share: the library, the thread that clicks, and what is known
-//! about the targets. No lock is held while something is asked of a window or of Windows.
+//! What the parts of the program share: the library, the thread that clicks, and what the person
+//! is asked. Except `turn`, no lock is held while something is asked of a window or of Windows.
+use crate::ask::Question;
 use crate::keys::Which;
 use clicks::{Desk, Time};
 use engine::book::{self, Book, Fact};
@@ -8,19 +9,23 @@ use engine::run::Status;
 use engine::runner::{Event, Runner};
 use engine::store::Store;
 use engine::words::Words;
-use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Sender;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
+use std::time::Instant;
 
 pub struct Shared {
     pub runner: Runner<Desk>,
     book: Mutex<Book>,
-    /// The targets that were found in this session, by the last answer of the desk.
-    bound: Mutex<HashSet<String>>,
-    /// The person chooses a target, and somebody else can end that.
+    /// The person chooses a target.
     pub choosing: AtomicBool,
-    pub cancel: Arc<AtomicBool>,
+    /// What ends when the person stops: choosing, looking for a target or asking about it.
+    flags: Mutex<Vec<Weak<AtomicBool>>>,
+    /// Whoever wants to click, choose or ask waits for the others. Stop does not.
+    pub turn: Mutex<()>,
+    pub question: Mutex<Option<Question>>,
+    /// The shortcut could not do it without the panel, which can still do it until then.
+    pub wanted: Mutex<Option<Instant>>,
     /// The shortcuts that another program has.
     pub taken: Mutex<Vec<Which>>,
     events: Sender<Event>,
@@ -36,9 +41,11 @@ impl Shared {
                 let _ = tell.send(event);
             }),
             book: Mutex::new(Book::open(store)),
-            bound: Mutex::default(),
             choosing: AtomicBool::new(false),
-            cancel: Arc::default(),
+            flags: Mutex::default(),
+            turn: Mutex::default(),
+            question: Mutex::default(),
+            wanted: Mutex::default(),
             taken: Mutex::default(),
             events,
             system: sys_locale::get_locales().collect(),
@@ -80,17 +87,9 @@ impl Shared {
     }
 
     pub fn facts(&self) -> Vec<Fact> {
-        let bound = lock(&self.bound).clone();
         self.profile()
-            .map(|profile| book::facts(&profile, |id| bound.contains(id)))
+            .map(|profile| book::facts(&profile))
             .unwrap_or_default()
-    }
-
-    /// Asks which targets are still there. During a run the last answer holds.
-    pub fn refresh(&self) {
-        if let Ok(found) = self.runner.with(|desk| desk.found()) {
-            *lock(&self.bound) = found.into_iter().collect();
-        }
     }
 
     /// The icon and the menu look again at what they show.
@@ -106,24 +105,34 @@ impl Shared {
         self.status().is_some_and(|status| status.active())
     }
 
-    pub fn start(&self) -> Result<(), Fault> {
-        let profile = self.profile()?;
-        self.refresh();
-        let bound = lock(&self.bound).clone();
-        if profile
-            .used()
-            .iter()
-            .any(|target| !bound.contains(&target.id))
-        {
-            return Err(Fault::Unbound);
-        }
-        self.runner.start(&profile)
+    /// Says whether the person has stopped since then. Ask for it before anything that waits.
+    pub fn flag(&self) -> Arc<AtomicBool> {
+        let flag = Arc::default();
+        let mut flags = lock(&self.flags);
+        flags.retain(|flag| flag.strong_count() > 0);
+        flags.push(Arc::downgrade(&flag));
+        flag
     }
 
     /// Counts at once, also while a program does not answer or the person is choosing.
     pub fn stop(&self) {
-        self.cancel.store(true, Ordering::Relaxed);
+        self.forget();
         self.runner.stop();
+    }
+
+    /// Ends whatever waits for the person, and takes the marks away.
+    pub fn forget(&self) {
+        for flag in lock(&self.flags).iter().filter_map(Weak::upgrade) {
+            flag.store(true, Ordering::SeqCst);
+        }
+        *lock(&self.question) = None;
+        *lock(&self.wanted) = None;
+    }
+
+    /// Whether the panel has to do now what the shortcut could not. It says so once.
+    pub fn take_wanted(&self) -> bool {
+        let until = lock(&self.wanted).take();
+        until.is_some_and(|until| Instant::now() < until)
     }
 }
 

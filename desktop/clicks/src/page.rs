@@ -36,6 +36,12 @@ impl Page {
         Ok(there(address(&self.document))?.is_some_and(|now| now == self.address))
     }
 
+    /// Whether its program says that nobody can see it, as behind another tab.
+    pub fn out_of_sight(&self) -> bool {
+        // SAFETY: a COM call without arguments.
+        unsafe { self.document.CurrentIsOffscreen() }.is_ok_and(|answer| answer.as_bool())
+    }
+
     /// The same page after it was loaded again.
     pub fn again(
         &self,

@@ -26,19 +26,41 @@ export interface Opening {
   taken: ('stop' | 'toggle')[];
 }
 export type Intent = 'start' | 'pause' | 'resume' | 'stop' | 'reset';
+/** How it goes. The panel asks for it all the time. */
+export interface Pulse {
+  /** Nothing before the first run. */
+  run: Report | null;
+  /** The last question is still open. */
+  asking: boolean;
+  /** The shortcut could not do it, so the panel has to press its own button. */
+  wanted: boolean;
+}
+/** Whether the targets that are marked in this window are right. It is number `at` of `of`. */
+export interface Question {
+  kind: 'ask';
+  program: string;
+  targets: number;
+  at: number;
+  of: number;
+}
 export type Answer =
   | { kind: 'done'; status: Report | null }
-  | { kind: 'tried'; outcome: Exclude<Tried['outcome'], 'none'> };
+  | { kind: 'tried'; outcome: Exclude<Tried['outcome'], 'none'> }
+  /** No open window of this program has the target. */
+  | { kind: 'lost'; program: string }
+  | Question;
+export type Said = 'yes' | 'next' | 'cancel';
 
 export const rust = {
   load: () => ask<Opening>('load'),
   save: (library: Library) => ask<Fact[]>('save', { library }),
   recover: () => ask<Opening>('recover'),
-  status: () => ask<Report | null>('status'),
+  status: () => ask<Pulse>('status'),
   /** Hides the panel until the person has chosen or given up. */
   pick: (id: string, button: Button, way: Way) => ask<Place | null>('pick', { id, button, way }),
   /** One click, exactly as a run would make it. */
   attempt: (id: string) => ask<Answer>('attempt', { id }),
+  answer: (said: Said) => ask<Answer>('answer', { said }),
   act: (intent: Intent) => ask<Answer>('act', { intent }),
 };
 
@@ -48,6 +70,5 @@ const faults = [
 ];
 /** Rust sends the name of what went wrong. Anything else is a mistake of ours. */
 export function faultOf(error: unknown): Word {
-  if (error === 'unbound') return 'missing';
   return faults.find((name) => name === error) ?? 'failed';
 }

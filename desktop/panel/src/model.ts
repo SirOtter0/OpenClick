@@ -56,8 +56,6 @@ export interface Fact {
   /** There is another way to click it. */
   other: boolean;
   advice: Advice;
-  /** It was found since OpenClick was opened. */
-  bound: boolean;
 }
 
 export type Report = { stats: Snapshot } & (

@@ -28,11 +28,13 @@ use windows::Win32::UI::HiDpi::{
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CWP_SKIPDISABLED, CWP_SKIPINVISIBLE, ChildWindowFromPointEx, DEVICE_NOTIFY_CALLBACK,
-    FindWindowExW, GA_ROOT, GetAncestor, GetClassNameW, GetClientRect, GetWindowThreadProcessId,
-    IsIconic, IsWindow, IsWindowVisible, SMTO_ABORTIFHUNG, SendMessageTimeoutW, WM_NULL,
+    EnumWindows, FindWindowExW, GA_ROOT, GWL_EXSTYLE, GetAncestor, GetClassNameW, GetClientRect,
+    GetWindowLongW, GetWindowThreadProcessId, HWND_TOP, IsIconic, IsWindow, IsWindowVisible,
+    SMTO_ABORTIFHUNG, SW_SHOWNOACTIVATE, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOMOVE,
+    SWP_NOSIZE, SendMessageTimeoutW, SetWindowPos, ShowWindowAsync, WM_NULL, WS_EX_TOPMOST,
     WindowFromPoint,
 };
-use windows::core::{Error, PWSTR, w};
+use windows::core::{BOOL, Error, PWSTR, w};
 
 /// Milliseconds until a program counts as not answering.
 const PATIENCE: u32 = 3000;
@@ -171,6 +173,24 @@ impl Window {
         Err(halt(&Error::from_thread()))
     }
 
+    /// Puts it behind another window, or in front of all if there is none, and never gives it
+    /// the keyboard.
+    pub fn uncover(self, front: Option<Window>) {
+        let flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS;
+        // SAFETY: see above.
+        unsafe {
+            if self.minimized() {
+                let _ = ShowWindowAsync(self.0, SW_SHOWNOACTIVATE);
+            }
+            // Behind a normal window it would lose its place above all of them.
+            let style = GetWindowLongW(self.0, GWL_EXSTYLE) as u32;
+            if style & WS_EX_TOPMOST.0 == 0 {
+                let front = front.map_or(HWND_TOP, |window| window.0);
+                let _ = SetWindowPos(self.0, Some(front), 0, 0, 0, 0, flags);
+            }
+        }
+    }
+
     /// The file of its program, without the folder, which can hold a person's name.
     pub fn program(self) -> Option<String> {
         let name = file_of(self.process())?;
@@ -185,6 +205,19 @@ impl Window {
             .and_then(|app| file_of(Window(app).process()))
             .or(Some(name))
     }
+}
+
+/// Every window that is not inside of another one, the front one first.
+pub fn all() -> Vec<Window> {
+    extern "system" fn each(window: HWND, list: LPARAM) -> BOOL {
+        // SAFETY: the list outlives the call that brings us here, and nobody else has it.
+        unsafe { &mut *(list.0 as *mut Vec<Window>) }.push(Window(window));
+        BOOL(1)
+    }
+    let mut list: Vec<Window> = Vec::new();
+    // SAFETY: `each` runs only during this call.
+    let _ = unsafe { EnumWindows(Some(each), LPARAM((&raw mut list) as isize)) };
+    list
 }
 
 /// Why a message did not arrive.

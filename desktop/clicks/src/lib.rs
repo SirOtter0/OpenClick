@@ -10,6 +10,7 @@ mod own;
 mod page;
 mod patience;
 mod point;
+mod seek;
 mod window;
 
 pub use choose::Labels;
@@ -19,12 +20,12 @@ use engine::rules::{self, Host, Method};
 use engine::run::{Found, Order, Outcome, Wait};
 use engine::runner::{Clock, Hand};
 use eyes::Eyes;
-pub use overlay::Mark;
 use overlay::Overlay;
 pub use own::{front, full_speed};
 use page::{Page, Tab};
 use patience::Patience;
-use std::collections::HashMap;
+pub use seek::Whereabouts;
+use std::collections::{HashMap, HashSet};
 use std::thread;
 use std::time::{Duration, Instant};
 use window::{Screen, Window};
@@ -118,6 +119,8 @@ pub struct Desk {
     /// When each program was asked for the first time.
     met: HashMap<u32, Instant>,
     aims: HashMap<String, Aim>,
+    /// The person is asked whether these are the right ones.
+    suggested: HashMap<String, Aim>,
     /// What is marked on the screen.
     overlay: Option<Overlay>,
 }
@@ -132,6 +135,7 @@ impl Desk {
             elevated: window::elevated(std::process::id()),
             met: HashMap::new(),
             aims: HashMap::new(),
+            suggested: HashMap::new(),
             overlay: None,
         }
     }
@@ -226,16 +230,9 @@ impl Desk {
         self.aims.insert(id.into(), aim);
     }
 
-    /// The targets that were found and whose program is still open.
-    pub fn found(&self) -> Vec<String> {
-        let open = |aim: &Aim| aim.window.process() == aim.process;
-        let ids = self.aims.iter().filter(|(_, aim)| open(aim));
-        ids.map(|(id, _)| id.clone()).collect()
-    }
-
     /// Forgets every other target.
-    pub fn keep(&mut self, ids: &[&str]) {
-        self.aims.retain(|id, _| ids.contains(&id.as_str()));
+    pub fn keep(&mut self, ids: &HashSet<String>) {
+        self.aims.retain(|id, _| ids.contains(id));
     }
 
     /// Everything that has to be right before a click, in one place.

@@ -4,7 +4,7 @@ use crate::eyes::{Eyes, Trouble, area, there, trouble};
 use crate::page::Page;
 use crate::window::Window;
 use engine::model::ControlSpec;
-use engine::rules::{same, steady};
+use engine::rules::{Seen, same, steady};
 use engine::run::Wait;
 use std::time::{Duration, Instant};
 use windows::Win32::Foundation::POINT;
@@ -98,6 +98,18 @@ impl Control {
             voice,
             lost: false,
         })
+    }
+
+    /// What fits this one best in a window, with the place that it has now.
+    pub fn like(spec: &ControlSpec, eyes: &Eyes, window: Window) -> Option<Control> {
+        let origin = window.on_screen(POINT::default());
+        let top = eyes.top(window).ok()?;
+        let list = eyes.list(&top, spec.kind, &spec.id, origin).ok()?;
+        best(spec, list, origin)
+    }
+
+    pub fn page(&self, eyes: &Eyes) -> Option<Page> {
+        eyes.page_around(&self.element)
     }
 
     /// Ask before every press. Firefox and older Chromium take a press of a disabled control,
@@ -195,22 +207,27 @@ impl Control {
                 let Some(list) = there(list)? else {
                     continue;
                 };
-                let (seen, elements): (Vec<_>, Vec<_>) = list.into_iter().unzip();
-                let found = same(&self.spec, &seen).and_then(|at| {
-                    let control = Control::of(&elements[at], origin)?;
+                if let Some(control) = best(&self.spec, list, origin) {
                     // The place that the person chose stays the one to compare with.
-                    Some(Control {
+                    let control = Control {
                         spec: self.spec.clone(),
                         ..control
-                    })
-                });
-                if let Some(control) = found {
+                    };
                     return Ok(Some((control, page)));
                 }
             }
         }
         Ok(None)
     }
+}
+
+fn best(
+    spec: &ControlSpec,
+    list: Vec<(Seen, IUIAutomationElement)>,
+    origin: POINT,
+) -> Option<Control> {
+    let (seen, elements): (Vec<_>, Vec<_>) = list.into_iter().unzip();
+    Control::of(&elements[same(spec, &seen)?], origin)
 }
 
 impl Action {

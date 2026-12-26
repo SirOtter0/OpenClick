@@ -136,6 +136,21 @@ impl Eyes {
         (control, None)
     }
 
+    /// The page that something is in.
+    pub fn page_around(&self, element: &IUIAutomationElement) -> Option<Page> {
+        let mut element = element.clone();
+        for _ in 0..DEEP {
+            // SAFETY: see above.
+            unsafe {
+                element = self.controls.GetParentElement(&element).ok()?;
+                if element.CurrentControlType().ok()? == UIA_DocumentControlTypeId {
+                    return Page::of(self, element);
+                }
+            }
+        }
+        None
+    }
+
     /// Everything on the way from here to its window, whatever it is for.
     pub fn parent(&self, element: &IUIAutomationElement) -> Result<IUIAutomationElement> {
         // SAFETY: see above.

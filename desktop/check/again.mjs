@@ -1,0 +1,204 @@
+// Targets that are not where they were, on a real Windows desktop: OpenClick was closed, the
+// program was closed, there are two windows, or the window has another size. The person sees the
+// target marked and confirms it, and nothing is clicked before that.
+// CHECK_TOOLS=<folder of the examples> node again.mjs <OpenClick.exe> <family>
+import assert from 'node:assert/strict';
+import {
+  AT,
+  BOX,
+  KEYS,
+  NOTES,
+  choose,
+  close,
+  counts,
+  end,
+  family,
+  keys,
+  kill,
+  menu,
+  panel,
+  press,
+  program,
+  quiet,
+  reads,
+  ready,
+  rest,
+  running,
+  say,
+  says,
+  scene as play,
+  thing,
+  title,
+} from './panel.mjs';
+import { launch, open, openDesk, person, picture, until, wait, windows } from './stage.mjs';
+
+const desk = await openDesk();
+let target = await open(family, 'first');
+
+const show = (window, box = BOX) => person('place', { window, ...box });
+const marks = async () =>
+  (await windows()).filter((one) => one.class === 'OpenClickOverlay').map(({ area }) => area);
+const inside = ([left, top, right, bottom], { x, y }) =>
+  left < x && x < right && top < y && y < bottom;
+const areaOf = async (window) => (await windows()).find((one) => one.window === window).area;
+
+/** The person comes back later: OpenClick starts with what it had saved. */
+async function restart() {
+  await close();
+  await until('OpenClick is gone', () => !running().length, 5);
+  launch(program);
+  await ready('primary');
+}
+/** OpenClick shows the target and waits. Nothing is clicked meanwhile. */
+async function asks(one, turn) {
+  await ready('ok');
+  await reads(say('ask.one'));
+  await reads(say('ask.one.help', { program: title }));
+  if (turn) await reads(turn);
+  else assert.equal(await thing('next'), undefined, 'it offers another window');
+  const [frame, ...more] = await until('the mark', async () => {
+    const all = await marks();
+    return all.length && all;
+  });
+  assert.equal(more.length, 0, 'more than one mark');
+  assert.ok(inside(frame, AT), `the mark is elsewhere: ${frame}`);
+  assert.equal(await person('front'), await panel(), 'the panel is not in front');
+  const before = one.count().clicks;
+  await wait(700);
+  assert.equal(one.count().clicks, before, 'it has clicked before the answer');
+}
+const gone = () =>
+  until('the mark is gone', async () => !(await marks()).length && !(await thing('ok')), 3);
+const stop = async () => {
+  await press('stop');
+  await quiet(target);
+};
+/** The desk as every scene needs it. */
+async function tidy() {
+  await kill();
+  await show(target.window);
+  await rest();
+  launch(program);
+  await ready('pick');
+}
+const scene = (name, body) => play(name, body, tidy);
+
+await person('place', { window: desk.cover, x: 900, y: 640, w: 400, h: 200 });
+await show(target.window);
+await show(desk.notes, NOTES);
+await rest();
+
+await scene('a target from before is confirmed once', async () => {
+  launch(program);
+  await choose();
+  await restart();
+  // Something else is in front of the game.
+  await show(desk.cover, { ...BOX, w: 690 });
+  await press('primary');
+  await asks(target);
+  picture(`${family}-asks`, { x: 0, y: 0, w: 1920, h: 1080 });
+  await press('ok');
+  await gone();
+  await counts(target, 10);
+  await stop();
+  // From now on it knows the window.
+  await press('primary');
+  await counts(target, 10);
+  await stop();
+  await show(desk.cover, { x: 900, y: 640, w: 400, h: 200 });
+});
+await scene('no window has it, and then the program is open again', async () => {
+  await person('close', { window: target.window });
+  await until('the window is closed', async () =>
+    (await windows()).every(({ window }) => window !== target.window),
+  );
+  await press('primary');
+  await reads(say('lost', { program: title }));
+  assert.equal(await thing('ok'), undefined);
+  target = await open(family, 'later');
+  await show(target.window);
+  await press('primary');
+  await asks(target);
+  await press('ok');
+  await counts(target, 10);
+  await stop();
+});
+await scene('two windows, and it is the second one', async () => {
+  const other = await target.more('other');
+  await show(other.window);
+  await show(target.window);
+  await restart();
+  await press('primary');
+  await asks(target, 'Window 1 of 2');
+  await press('next');
+  await asks(other, 'Window 2 of 2');
+  await press('ok');
+  const { clicks } = target.count();
+  await counts(other, 10);
+  await press('stop');
+  await quiet(other);
+  assert.equal(target.count().clicks, clicks, 'the first one got clicks');
+  await person('close', { window: other.window });
+  await until('the window is closed', async () =>
+    (await windows()).every(({ window }) => window !== other.window),
+  );
+});
+await scene('the game is minimized, and the panel is in the way', async () => {
+  await restart();
+  await person('minimize', { window: target.window });
+  const window = await panel();
+  const [left, top, right, bottom] = await areaOf(window);
+  const size = { w: right - left, h: bottom - top };
+  await person('place', { window, x: AT.x - 150, y: AT.y - 250, ...size });
+  await press('primary');
+  await asks(target);
+  assert.ok(!inside(await areaOf(window), AT), 'the panel covers the mark');
+  assert.equal((await person('state', { window: target.window })).minimized, false);
+  await press('ok');
+  await counts(target, 10);
+  await stop();
+});
+await scene('Stop ends the question, and closing the panel too', async () => {
+  await show(target.window);
+  await restart();
+  await press('primary');
+  await asks(target);
+  await rest();
+  await keys(KEYS.ctrl, KEYS.shift, KEYS.f8);
+  await gone();
+  await quiet(target);
+  await press('primary');
+  await asks(target);
+  await close();
+  await until('OpenClick is gone', () => !running().length, 5);
+  assert.deepEqual(await marks(), []);
+  launch(program);
+  await ready('primary');
+});
+await scene('a point in a window with another size', async () => {
+  await press('try');
+  await asks(target);
+  const before = target.count().clicks;
+  await press('ok');
+  await says(say('try.sent'));
+  await until('the click', () => target.count().clicks === before + 1, 3);
+  // The other way: from now on it clicks a point.
+  await press('another');
+  await until('the click on the point', () => target.count().clicks === before + 2, 5);
+  await press('primary');
+  await counts(target, 10);
+  await close();
+  await show(target.window, { ...BOX, w: 700, h: 640 });
+  await until('it pauses', async () => {
+    const { clicks } = target.count();
+    await wait(700);
+    return target.count().clicks === clicks;
+  });
+  // The icon cannot ask, so it opens the panel.
+  await (await menu()).press('resume');
+  await asks(target);
+  await press('ok');
+  await counts(target, 10);
+  await stop();
+});
+end();

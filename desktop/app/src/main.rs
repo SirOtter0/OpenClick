@@ -3,6 +3,7 @@
 #![windows_subsystem = "windows"]
 #![forbid(unsafe_code)]
 
+mod ask;
 mod commands;
 mod keys;
 mod notices;
@@ -15,7 +16,7 @@ use state::Shared;
 use std::error::Error;
 use std::sync::mpsc::channel;
 use std::thread;
-use tauri::{App, Manager, RunEvent};
+use tauri::{App, Manager, RunEvent, WindowEvent};
 use tray::Tray;
 
 fn main() {
@@ -31,9 +32,16 @@ fn main() {
             commands::status,
             commands::pick,
             commands::attempt,
+            commands::answer,
             commands::act,
             commands::recover,
         ])
+        .on_window_event(|window, event| {
+            // Nobody is left to answer.
+            if let WindowEvent::Destroyed = event {
+                window.state::<Shared>().forget();
+            }
+        })
         .setup(setup)
         .build(tauri::generate_context!())
         .expect("Windows gives what a program needs")

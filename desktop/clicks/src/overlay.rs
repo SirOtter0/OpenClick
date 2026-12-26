@@ -2,6 +2,7 @@
 //! The mouse goes through all of it.
 use crate::window::{Window, use_physical_pixels};
 use std::ffi::c_void;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::{self, JoinHandle};
@@ -62,7 +63,7 @@ pub(crate) struct Picture {
 /// What else the thread that draws can do. It has to be quick, because the mouse waits.
 pub(crate) trait Guest {
     /// Every few milliseconds.
-    fn tick(&mut self);
+    fn tick(&mut self) -> After;
     fn message(&mut self, message: &MSG) -> After;
 }
 
@@ -128,11 +129,17 @@ impl Drop for Overlay {
     }
 }
 
-/// For an overlay that only draws.
-pub(crate) struct Nobody;
+/// For marks that anybody can take away at any moment.
+pub(crate) struct Until(pub Arc<AtomicBool>);
 
-impl Guest for Nobody {
-    fn tick(&mut self) {}
+impl Guest for Until {
+    fn tick(&mut self) -> After {
+        if self.0.load(Ordering::Relaxed) {
+            After::Clear
+        } else {
+            After::Nothing
+        }
+    }
 
     fn message(&mut self, _: &MSG) -> After {
         After::Nothing
@@ -167,7 +174,9 @@ fn run<G: Guest>(
                     stage.draw(picture);
                 }
                 WM_TIMER => {
-                    guest.tick();
+                    if let After::Clear = guest.tick() {
+                        stage.draw(Picture::default());
+                    }
                     stage.follow();
                 }
                 _ => {

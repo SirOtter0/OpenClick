@@ -34,8 +34,6 @@ pub enum Fault {
     Empty,
     /// A step or a target that is not there.
     Missing,
-    /// The target still has to be found in this session.
-    Unbound,
     /// Something went wrong inside OpenClick.
     Failed,
 }

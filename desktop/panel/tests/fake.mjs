@@ -1,6 +1,7 @@
 /** Takes the place of Rust in the checks of the panel. It runs inside the page, so it can use
  *  only what it is given. `window.fake` is there for the check to look at and to change. */
-export function fake({ library, issue = null, system = 'es', taken = [], report = null }) {
+export function fake(setup) {
+  const { library, issue = null, system = 'es', taken = [], report = null, wanted = false } = setup;
   const point = ({ way }, button) => way === 'point' || (button ?? profile().button) !== 'left';
   const page = /^(chrome|msedge|electron)\.exe$/;
   const profile = () => rust.library.profiles.find(({ id }) => id === rust.library.active);
@@ -19,7 +20,7 @@ export function fake({ library, issue = null, system = 'es', taken = [], report 
             : page.test(program)
               ? 'part'
               : 'point';
-      return { id: target.id, method, other, advice, bound: true };
+      return { id: target.id, method, other, advice };
     });
   const opening = () => ({
     library: rust.library,
@@ -47,6 +48,11 @@ export function fake({ library, issue = null, system = 'es', taken = [], report 
     places: [],
     outcomes: [],
     answers: [],
+    /** The panel is asked about a target, and what the person wanted before that. */
+    asking: false,
+    pending: null,
+    /** The shortcut could not start. */
+    wanted,
     /** The fault that a command gives from now on. */
     faults: {},
     /** How long the next commands take. */
@@ -57,20 +63,40 @@ export function fake({ library, issue = null, system = 'es', taken = [], report 
       rust.report = { phase, ...(why && { why }), stats: stats({ state, ...more }) };
     },
   };
+  const prepared = (pending) => {
+    const next = rust.answers.shift();
+    if (next?.kind === 'ask') Object.assign(rust, { asking: true, pending });
+    return next;
+  };
   const commands = {
     load: opening,
     save({ library: next }) {
       rust.library = structuredClone(next);
       return facts();
     },
-    status: () => rust.report,
+    status() {
+      const { report: run, asking, wanted } = rust;
+      rust.wanted = false;
+      return { run, asking, wanted };
+    },
     pick: () => rust.places.shift() ?? null,
-    attempt: () =>
-      rust.answers.shift() ?? { kind: 'tried', outcome: rust.outcomes.shift() ?? 'sent' },
+    attempt: (args) =>
+      prepared(() => commands.attempt(args)) ?? {
+        kind: 'tried',
+        outcome: rust.outcomes.shift() ?? 'sent',
+      },
+    answer({ said }) {
+      rust.asking = false;
+      const { pending } = rust;
+      const next = said === 'cancel' ? null : prepared(pending);
+      if (next) return next;
+      return said === 'yes' ? pending() : { kind: 'done', status: rust.report };
+    },
     act({ intent }) {
-      const next = rust.answers.shift();
+      const next = prepared(() => commands.act({ intent }));
       if (next) return next;
       const { stats: old } = rust.report ?? { stats: stats({}) };
+      if (intent === 'stop') rust.asking = false;
       if (intent === 'start') rust.now('running');
       if (intent === 'pause') rust.now('paused', 'person', { ...old, state: 'PAUSED' });
       if (intent === 'resume') rust.now('running', undefined, { ...old, state: 'RUNNING' });

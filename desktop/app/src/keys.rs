@@ -1,5 +1,6 @@
 //! The shortcuts that work in every program. Windows tells only about these keys, and OpenClick
 //! hears nothing else of the keyboard.
+use crate::ask::{self, Wish};
 use crate::panel;
 use crate::state::{Shared, lock};
 use serde::Serialize;
@@ -54,13 +55,12 @@ fn pressed(app: &AppHandle, which: Which) {
 pub fn toggle(app: &AppHandle) {
     let shared = app.state::<Shared>();
     let status = shared.status().filter(|status| status.active());
-    match status {
-        Some(status) if status.paused() => shared.runner.resume(),
-        Some(_) => shared.runner.pause(),
-        None => {
-            if shared.start().is_err() {
-                panel::open(app);
-            }
-        }
+    let wish = match status {
+        Some(status) if status.paused() => Wish::Resume,
+        Some(_) => return shared.runner.pause(),
+        None => Wish::Start,
+    };
+    if !ask::straight(app, wish) {
+        panel::open(app);
     }
 }

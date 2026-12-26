@@ -2,11 +2,11 @@ import { uid } from '../../../src/core/model';
 import { detect } from '../../../src/i18n/page';
 import type { Key } from '../../../src/i18n/strings';
 import { patchStats, statPanel } from '../../../src/ui/clicker';
-import { btn, el, group, icon, identify, label, segmented, tool } from '../../../src/ui/dom';
+import { btn, el, group, hint, icon, identify, label, segmented, tool } from '../../../src/ui/dom';
 import type { Panel } from '../../../src/ui/panel';
 import { reveal } from '../../../src/ui/tracks';
 import { faultOf, rust } from './bridge';
-import type { Intent, Opening } from './bridge';
+import type { Answer, Intent, Opening, Pulse, Question, Said } from './bridge';
 import { clicks, controls } from './clicks';
 import { bare, lineOf, newTarget, stateOf, strictest, used, view } from './model';
 import type { Fact, Library, Line, Profile, Report, Target, Tried, Way } from './model';
@@ -20,16 +20,19 @@ type Screen = 'main' | 'targets' | 'target' | 'stats' | 'profiles' | 'settings' 
 interface Box {
   title: string;
   body: HTMLElement;
-  submit?: () => void;
+  /** The dialog closes afterwards, unless this says no. */
+  submit?: () => void | false;
   action?: string;
   danger?: boolean;
+  /** Another button, before the one that submits. */
+  more?: HTMLElement | false;
 }
 
 export class App implements Panel {
   facts: Fact[];
   status: ReturnType<typeof view> = null;
   readonly version: string;
-  readonly t = (word: Word) => say(this.locale, word);
+  readonly t = (word: Word, values?: Record<string, string>) => say(this.locale, word, values);
   private readonly system: Opening['system'];
   private screen: Screen = 'main';
   /** The screens to go back to, and what had the focus there. */
@@ -42,8 +45,13 @@ export class App implements Panel {
   private saving: Promise<void> | null = null;
   /** How many changes could not be saved. */
   private losses = 0;
-  private notice: Word | null = null;
+  private notice: { word: Word; values?: Record<string, string> } | null = null;
   private tried: (Tried & { id: string }) | null = null;
+  /** The target of the last Try, and whether there is another way to click it. */
+  private trying = { id: '', another: false };
+  /** The dialog asks about the targets that Rust has marked. */
+  private asking = false;
+  private report: Report | null = null;
   /** The person knows how the last run ended. */
   private seen = false;
   /** One thing at a time. Only Stop does not wait. */
@@ -64,7 +72,7 @@ export class App implements Panel {
     root: HTMLElement,
     opening: Opening,
     public library: Library,
-    private report: Report | null,
+    pulse: Pulse | null,
   ) {
     this.facts = opening.facts;
     this.system = opening.system;
@@ -75,8 +83,13 @@ export class App implements Panel {
     root.replaceChildren(this.shell, this.box, this.voice);
     document.addEventListener('keydown', (event) => this.key(event));
     document.addEventListener('visibilitychange', () => void this.ask());
-    this.accept(report);
+    this.box.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      this.dismiss();
+    });
+    this.accept(pulse?.run ?? null);
     this.draw();
+    if (pulse?.wanted) this.press();
     void this.ask();
   }
 
@@ -131,7 +144,9 @@ export class App implements Panel {
     const { target } = event;
     if (event.repeat && event.key === 'Enter' && target instanceof HTMLButtonElement)
       if (!target.matches('.adjust')) event.preventDefault();
-    if (event.key === 'Escape' && !this.box.open && this.busy) this.act({ op: 'stop' });
+    // The same Escape may just have closed a dialog.
+    const escape = event.key === 'Escape' && !event.repeat;
+    if (escape && !this.box.open && this.busy) this.act({ op: 'stop' });
   }
 
   /** Says whether the run has another state. */
@@ -146,11 +161,17 @@ export class App implements Panel {
     window.clearTimeout(this.timer);
     if (document.hidden) return;
     const { order } = this;
-    const report = await rust.status().catch(() => this.report);
-    if (order === this.order && !this.acting) {
-      if (this.accept(report) && !this.box.open) this.draw(true);
+    const pulse = await rust.status().catch(() => null);
+    if (pulse && order === this.order && !this.acting) {
+      // Somebody has stopped it with the shortcut or with the icon.
+      if (this.asking && !pulse.asking) {
+        this.asking = false;
+        this.close();
+      }
+      if (this.accept(pulse.run) && !this.box.open) this.draw(true);
       else this.patch();
     }
+    if (pulse?.wanted) this.press();
     window.clearTimeout(this.timer);
     this.timer = window.setTimeout(() => void this.ask(), this.busy ? 250 : 1000);
   }
@@ -182,7 +203,7 @@ export class App implements Panel {
         this.losses++;
         this.unsaved = false;
         this.library = structuredClone(this.kept);
-        this.notice = faultOf(error);
+        this.notice = { word: faultOf(error) };
         // A dialog would go on with what is gone.
         this.box.close();
         this.draw(true);
@@ -205,33 +226,109 @@ export class App implements Panel {
       while (this.saving) await this.saving;
       if (losses === this.losses) await work(current);
     } catch (error) {
-      if (current()) this.notice = faultOf(error);
+      if (current()) {
+        this.notice = { word: faultOf(error) };
+        this.answered();
+      }
     }
     window.clearTimeout(timer);
     this.slow = null;
     this.acting = false;
-    if (current()) this.draw(true);
+    if (!current()) return;
+    // What was asked meanwhile may tell how it was before.
+    this.order++;
+    this.draw(true);
   }
 
   act({ op }: { op: Intent }) {
-    if (op === 'stop') void this.stop();
+    if (op === 'stop') void this.now(() => rust.act('stop'));
     else if (op !== 'start' || !this.invalid())
       void this.doing('moment', async (current) => {
         const answer = await rust.act(op);
-        if (!current() || answer.kind !== 'done') return;
-        this.tried = null;
-        this.accept(answer.status);
+        if (current()) this.take(answer);
       });
   }
-  private async stop() {
+  /** What the person does not have to wait for. */
+  private async now(work: () => Promise<Answer>) {
     const order = ++this.order;
     try {
-      const answer = await rust.act('stop');
+      const answer = await work();
       if (order === this.order && answer.kind === 'done') this.accept(answer.status);
     } catch (error) {
-      this.notice = faultOf(error);
+      this.notice = { word: faultOf(error) };
     }
     if (order === this.order) this.draw(true);
+  }
+  /** What the shortcut wanted. */
+  private press() {
+    if (!this.box.open) this.act({ op: this.paused ? 'resume' : 'start' });
+  }
+
+  private take(answer: Answer) {
+    if (answer.kind === 'ask') {
+      this.question(answer);
+      return;
+    }
+    this.answered();
+    if (answer.kind === 'lost') {
+      const { program } = answer;
+      this.notice = { word: 'lost', values: { program } };
+    } else if (answer.kind === 'tried') {
+      this.tried = { ...this.trying, outcome: answer.outcome };
+      this.seen = true;
+    } else {
+      this.tried = null;
+      this.accept(answer.status);
+    }
+  }
+  /** Rust shows a window with the targets marked, and clicks nothing before the person says that
+   *  they are right. */
+  private question({ program, targets, at, of }: Question) {
+    const { t } = this;
+    const again = this.asking;
+    const next = identify(
+      'next',
+      btn(t('ask.next'), () => this.reply('next'), 'outline'),
+    );
+    const turn = t('ask.turn', { at: String(at), of: String(of) });
+    this.asking = true;
+    this.modal({
+      title: t(targets > 1 ? 'ask.many' : 'ask.one'),
+      body: el(
+        'div',
+        'stack tight',
+        el('p', '', t(targets > 1 ? 'ask.many.help' : 'ask.one.help', { program })),
+        of > 1 && identify('turn', hint(turn)),
+      ),
+      action: t('ask.yes'),
+      more: of > 1 && next,
+      submit: () => this.reply('yes'),
+    });
+    // The person may want to go on to the next one with the same key.
+    if (again && at > 1) next.focus();
+  }
+  private reply(said: Said): false {
+    for (const button of this.box.querySelectorAll('button'))
+      button.disabled = button.id !== 'cancel';
+    void this.doing('moment', async (current) => {
+      const answer = await rust.answer(said);
+      // The places that the person has confirmed are new.
+      const opening = said === 'yes' ? await rust.load() : null;
+      if (!current()) return;
+      if (opening?.library) {
+        this.library = opening.library;
+        this.kept = structuredClone(opening.library);
+        this.facts = opening.facts;
+      }
+      this.take(answer);
+    });
+    return false;
+  }
+  /** The question is over. */
+  private answered() {
+    if (!this.asking) return;
+    this.asking = false;
+    this.close();
   }
 
   /** The person chooses a new target, or a new place for one. */
@@ -254,11 +351,10 @@ export class App implements Panel {
     if (this.invalid()) return;
     void this.doing('trying', async (current) => {
       this.tried = null;
-      const answer = await rust.attempt(id);
-      if (!current() || answer.kind !== 'tried') return;
       const other = this.facts.some((fact) => fact.id === id && fact.other);
-      this.tried = { id, outcome: answer.outcome, another: first && other };
-      this.seen = true;
+      this.trying = { id, another: first && other };
+      const answer = await rust.attempt(id);
+      if (current()) this.take(answer);
     });
   }
   /** Nothing happened. Goes on with the other way, or says that there is none. */
@@ -347,7 +443,7 @@ export class App implements Panel {
   }
 
   showError(word: Word) {
-    this.notice = word;
+    this.notice = { word };
     this.drawAlert();
   }
   private drawAlert() {
@@ -357,8 +453,10 @@ export class App implements Panel {
       this.notice = null;
       this.alert.hidden = true;
     };
-    if (notice)
-      this.alert.replaceChildren(icon('alert'), t(notice), tool(t('close'), close, 'close'));
+    if (notice) {
+      const text = t(notice.word, notice.values);
+      this.alert.replaceChildren(icon('alert'), text, tool(t('close'), close, 'close'));
+    }
   }
 
   private get title() {
@@ -486,16 +584,25 @@ export class App implements Panel {
     // The browser returns to the opener only if no edit has redrawn it.
     if (!this.focused) this.focus(this.opener);
   }
-  modal({ title, body, submit, action, danger }: Box) {
+  /** Escape, or the first button. */
+  private dismiss() {
+    const { asking } = this;
+    this.asking = false;
+    this.close();
+    if (asking) void this.now(() => rust.answer('cancel'));
+  }
+  modal({ title, body, submit, action, danger, more }: Box) {
     const { t } = this;
-    const cancel = btn(t(submit ? 'cancel' : 'close'), () => this.close(), 'outline');
+    const cancel = identify(
+      'cancel',
+      btn(t(submit ? 'cancel' : 'close'), () => this.dismiss(), 'outline'),
+    );
     const ok = submit && btn(action ?? t('save'), () => {}, danger ? 'solid-danger' : 'primary');
-    if (ok) ok.type = 'submit';
-    const form = el('form', 'stack', el('h2', '', title), body, group(cancel, ok));
+    if (ok) identify('ok', ok).type = 'submit';
+    const form = el('form', 'stack', el('h2', '', title), body, group(cancel, more, ok));
     form.addEventListener('submit', (event) => {
       event.preventDefault();
-      submit?.();
-      this.close();
+      if (submit?.() !== false) this.close();
     });
     if (!this.box.contains(document.activeElement)) this.opener = this.focused;
     this.box.setAttribute('aria-label', title);

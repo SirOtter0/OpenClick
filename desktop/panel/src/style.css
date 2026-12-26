@@ -121,3 +121,10 @@ input {
 .profile .truncate {
   flex: 1;
 }
+/* Three buttons fit in one line in every language. */
+#cancel,
+#next,
+#ok {
+  flex: 1 1 auto;
+  white-space: nowrap;
+}

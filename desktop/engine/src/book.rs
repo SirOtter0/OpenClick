@@ -101,12 +101,9 @@ pub struct Fact {
     /// Whether there is another way to click it.
     pub other: bool,
     pub advice: Advice,
-    /// Whether it was found in this session.
-    pub bound: bool,
 }
 
-/// `bound` says it for the identifier of a target.
-pub fn facts(profile: &Profile, bound: impl Fn(&str) -> bool) -> Vec<Fact> {
+pub fn facts(profile: &Profile) -> Vec<Fact> {
     let fact = |target: &Target| {
         let place = &target.place;
         let own = target.button.unwrap_or(profile.button);
@@ -127,7 +124,6 @@ pub fn facts(profile: &Profile, bound: impl Fn(&str) -> bool) -> Vec<Fact> {
             method: rules::method(place, target.way, own),
             other: rules::other(place, own),
             advice: strictest.unwrap_or_else(|| advice(own)),
-            bound: bound(&target.id),
         }
     };
     profile.targets.iter().map(fact).collect()

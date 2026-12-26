@@ -6,6 +6,7 @@ pub mod book;
 pub mod face;
 pub mod model;
 pub mod program;
+pub mod round;
 pub mod rules;
 pub mod run;
 pub mod runner;

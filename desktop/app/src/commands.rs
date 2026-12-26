@@ -1,17 +1,16 @@
 //! All that the panel can ask for. What it sends is not trusted, so each value is checked here.
+use crate::ask::{self, Answer, Reply, Said, Wish};
 use crate::keys::{self, Which};
 use crate::panel;
 use crate::state::{Shared, lock};
 use clicks::Labels;
 use engine::book::{Fact, Issue};
 use engine::model::{Button, Fault, Library, Place, Way, check_id};
-use engine::run::{Order, Status};
+use engine::run::Status;
 use engine::words::Words;
 use serde::{Deserialize, Serialize};
 use std::sync::atomic::Ordering;
 use tauri::{AppHandle, Manager};
-
-type Reply<T> = Result<T, Fault>;
 
 /// What the panel needs to draw itself.
 #[derive(Serialize)]
@@ -37,11 +36,16 @@ pub enum Intent {
     Reset,
 }
 
+/// What the panel asks for all the time.
 #[derive(Serialize)]
-#[serde(tag = "kind", rename_all = "camelCase")]
-pub enum Answer {
-    Done { status: Option<Status> },
-    Tried { outcome: &'static str },
+#[serde(rename_all = "camelCase")]
+pub struct Pulse {
+    /// Nothing before the first run.
+    run: Option<Status>,
+    /// The last question is still open.
+    asking: bool,
+    /// The shortcut could not do it, so the panel has to press its own button.
+    wanted: bool,
 }
 
 /// The windows go on while something takes long.
@@ -74,7 +78,6 @@ pub async fn load(app: AppHandle) -> Reply<Opening> {
             shared.book().again();
             keys::ask(app);
         }
-        shared.refresh();
         Ok(opening(shared))
     })
     .await
@@ -103,10 +106,14 @@ pub async fn recover(app: AppHandle) -> Reply<Opening> {
     .await
 }
 
-/// Nothing before the first run.
 #[tauri::command]
-pub async fn status(app: AppHandle) -> Option<Status> {
-    app.state::<Shared>().status()
+pub async fn status(app: AppHandle) -> Pulse {
+    let shared = app.state::<Shared>();
+    Pulse {
+        run: shared.status(),
+        asking: lock(&shared.question).is_some(),
+        wanted: shared.take_wanted(),
+    }
 }
 
 /// Lets the person choose what a target clicks. Nothing if they give up.
@@ -114,10 +121,10 @@ pub async fn status(app: AppHandle) -> Option<Status> {
 pub async fn pick(app: AppHandle, id: String, button: Button, way: Way) -> Reply<Option<Place>> {
     check_id(&id)?;
     aside(app, move |app, shared| {
+        let cancel = shared.flag();
+        let _turn = lock(&shared.turn);
         let labels = labels(shared.words());
-        let cancel = shared.cancel.clone();
         let own = app.clone();
-        cancel.store(false, Ordering::Relaxed);
         shared.choosing.store(true, Ordering::Relaxed);
         let place = shared.runner.with(move |desk| {
             let aim = desk.choose(button, way, &labels, &cancel, |shown| {
@@ -131,7 +138,6 @@ pub async fn pick(app: AppHandle, id: String, button: Button, way: Way) -> Reply
         if place.is_err() {
             panel::show(app, true);
         }
-        shared.refresh();
         place
     })
     .await
@@ -155,34 +161,22 @@ fn labels(words: Words) -> Labels {
 /// One click, exactly as a run would make it.
 #[tauri::command]
 pub async fn attempt(app: AppHandle, id: String) -> Reply<Answer> {
-    aside(app, move |_, shared| {
-        let profile = shared.profile()?;
-        let target = profile.targets.iter().find(|target| target.id == id);
-        let target = target.ok_or(Fault::Missing)?.clone();
-        let order = Order {
-            ticket: 0,
-            target: 0,
-            button: target.button.unwrap_or(profile.button),
-            interval_ms: target.interval_ms.unwrap_or(profile.interval_ms),
-            due: 0.0,
-        };
-        let outcome = shared.runner.with(move |desk| {
-            let found = desk.found().contains(&target.id);
-            found.then(|| engine::runner::Hand::click(desk, &target, &order))
-        })?;
-        let outcome = outcome.ok_or(Fault::Unbound)?.name();
-        Ok(Answer::Tried { outcome })
-    })
-    .await
+    aside(app, move |app, _| ask::begin(app, Wish::Try(id))).await
+}
+
+/// What the person says about the marked targets.
+#[tauri::command]
+pub async fn answer(app: AppHandle, said: Said) -> Reply<Answer> {
+    aside(app, move |app, _| ask::answer(app, said)).await
 }
 
 #[tauri::command]
 pub async fn act(app: AppHandle, intent: Intent) -> Reply<Answer> {
-    aside(app, move |_, shared| {
+    aside(app, move |app, shared| {
         match intent {
-            Intent::Start => shared.start()?,
+            Intent::Start => return ask::begin(app, Wish::Start),
+            Intent::Resume => return ask::begin(app, Wish::Resume),
             Intent::Pause => shared.runner.pause(),
-            Intent::Resume => shared.runner.resume(),
             Intent::Stop => shared.stop(),
             Intent::Reset => shared.runner.reset(),
         }

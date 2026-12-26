@@ -8,6 +8,7 @@
     "allow-status",
     "allow-pick",
     "allow-attempt",
+    "allow-answer",
     "allow-act",
     "allow-recover"
   ]

@@ -106,6 +106,30 @@
     "Terminado: Windows ha rechazado el clic.",
     "Acabat: el Windows ha rebutjat el clic."
   ],
+  "ask.one": ["Is this your target?", "¿Es este tu objetivo?", "És aquest el teu objectiu?"],
+  "ask.many": [
+    "Are these your targets?",
+    "¿Son estos tus objetivos?",
+    "Són aquests els teus objectius?"
+  ],
+  "ask.one.help": [
+    "OpenClick has marked it in {program}.",
+    "OpenClick lo ha marcado en {program}.",
+    "OpenClick l’ha marcat a {program}."
+  ],
+  "ask.many.help": [
+    "OpenClick has marked them in {program}.",
+    "OpenClick los ha marcado en {program}.",
+    "OpenClick els ha marcat a {program}."
+  ],
+  "ask.turn": ["Window {at} of {of}", "Ventana {at} de {of}", "Finestra {at} de {of}"],
+  "ask.next": ["Another window", "Otra ventana", "Una altra finestra"],
+  "ask.yes": ["Yes", "Sí", "Sí"],
+  "lost": [
+    "OpenClick cannot find the target. Show it in {program}, or choose it again.",
+    "OpenClick no encuentra el objetivo. Muéstralo en {program} o elígelo otra vez.",
+    "OpenClick no troba l’objectiu. Mostra’l a {program} o torna’l a triar."
+  ],
   "removeProfile": [
     "Delete this profile and its targets?",
     "¿Eliminar este perfil y sus objetivos?",

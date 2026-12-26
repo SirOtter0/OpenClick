@@ -1,5 +1,6 @@
 //! The icon next to the clock. It is there as long as the program is open, and it can always stop
 //! it.
+use crate::ask::{self, Wish};
 use crate::state::Shared;
 use crate::{notices, panel};
 use engine::face::{self, Dot, Face};
@@ -156,10 +157,12 @@ impl Tray {
 }
 
 /// Pauses the run or resumes it. It never starts one, although it may just have ended.
-fn pause(shared: &Shared) {
-    match shared.status() {
-        Some(status) if status.paused() => shared.runner.resume(),
-        _ => shared.runner.pause(),
+fn pause(app: &AppHandle) {
+    let shared = app.state::<Shared>();
+    if shared.status().is_none_or(|status| !status.paused()) {
+        shared.runner.pause();
+    } else if !ask::straight(app, Wish::Resume) {
+        panel::open(app);
     }
 }
 
@@ -169,7 +172,7 @@ fn chosen(app: &AppHandle, item: &str) {
         "open" => panel::open(app),
         "pause" => {
             let app = app.clone();
-            thread::spawn(move || pause(&app.state::<Shared>()));
+            thread::spawn(move || pause(&app));
         }
         "stop" => shared.stop(),
         "exit" => {

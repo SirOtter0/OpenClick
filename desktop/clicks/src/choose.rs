@@ -1,6 +1,6 @@
 //! Lets the person point at what they want to click. While that lasts, and only then, OpenClick
 //! hears the mouse and six keys. The click that chooses never reaches the program.
-use crate::overlay::{After, Guest, Mark, Nobody, Overlay, Picture, in_sight, pointer};
+use crate::overlay::{After, Guest, Mark, Overlay, Picture, in_sight, pointer};
 use crate::window;
 use crate::{Aim, Desk, Refusal};
 use engine::model::{Button, Way};
@@ -60,7 +60,7 @@ impl Desk {
         cancel: &AtomicBool,
         panel: impl Fn(bool),
     ) -> Option<Aim> {
-        self.hide();
+        self.overlay = None;
         let (send, events) = channel();
         let elevated = self.elevated;
         let overlay = Overlay::new(move || Catch::new(send, elevated))?;
@@ -129,20 +129,6 @@ impl Desk {
             last = Some((point, Instant::now()));
         }
         None
-    }
-
-    /// Marks places on the screen until `hide`.
-    pub fn show(&mut self, marks: Vec<Mark>) {
-        if self.overlay.is_none() {
-            self.overlay = Overlay::new(|| Some(Nobody));
-        }
-        if let Some(overlay) = &self.overlay {
-            overlay.show(Picture { marks, label: None });
-        }
-    }
-
-    pub fn hide(&mut self) {
-        self.overlay = None;
     }
 }
 
@@ -272,9 +258,10 @@ impl Catch {
 }
 
 impl Guest for Catch {
-    fn tick(&mut self) {
+    fn tick(&mut self) -> After {
         // SAFETY: it only reads the state of one key.
         self.enter |= unsafe { GetAsyncKeyState(i32::from(VK_RETURN.0)) } >= 0;
+        After::Nothing
     }
 
     fn message(&mut self, message: &MSG) -> After {

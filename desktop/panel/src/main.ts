@@ -5,11 +5,11 @@ import { rust } from './bridge';
 import { recovery } from './recovery';
 
 async function open(root: HTMLElement): Promise<void> {
-  const [opening, report] = await Promise.all([
+  const [opening, pulse] = await Promise.all([
     rust.load().catch(() => null),
     rust.status().catch(() => null),
   ]);
-  if (opening?.library) new App(root, opening, opening.library, report);
+  if (opening?.library) new App(root, opening, opening.library, pulse);
   else recovery(root, opening, () => void open(root));
 }
 

@@ -65,7 +65,7 @@ test('the target has the name of its program and of what is pressed', () => {
 });
 
 test('the strictest advice counts', () => {
-  const fact = { id: 'a', method: 'press', other: false, bound: true } as const;
+  const fact = { id: 'a', method: 'press', other: false } as const;
   const facts = (['free', 'point', 'edge'] as const).map((advice, i) => ({
     ...fact,
     id: String(i),

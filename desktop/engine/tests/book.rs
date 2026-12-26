@@ -138,17 +138,15 @@ fn facts_say_what_the_person_may_do_with_the_window() {
             method: Method::Press,
             other: true,
             advice: Advice::Free,
-            bound: true,
         },
         Fact {
             id: "b".repeat(24),
             method: Method::Point,
             other: false,
             advice: Advice::Point,
-            bound: false,
         },
     ];
-    assert_eq!(facts(&profile, |id| id.starts_with('a')), expected);
+    assert_eq!(facts(&profile), expected);
     let json = serde_json::to_value(&expected[1]).unwrap();
     assert_eq!(json["method"], "point");
     assert_eq!(json["advice"], "point");
@@ -164,7 +162,7 @@ fn the_strictest_step_of_a_sequence_decides() {
         repeat: 1,
     };
     profile.sequence.steps = vec![step(None), step(Some(Button::Right))];
-    let advice = |profile: &Profile| facts(profile, |_| true)[0].advice;
+    let advice = |profile: &Profile| facts(profile)[0].advice;
     assert_eq!(advice(&profile), Advice::Free);
     profile.mode = Mode::Sequence;
     assert_eq!(advice(&profile), Advice::Point);

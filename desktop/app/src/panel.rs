@@ -2,14 +2,18 @@
 //! a target it is only hidden.
 use crate::notices;
 use crate::state::{Shared, lock};
-use engine::model;
+use engine::model::{self, Area, Spot};
+use engine::round::aside;
 use std::sync::Mutex;
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::channel;
 use std::thread;
 use std::time::Duration;
 use tauri::webview::{NewWindowResponse, PageLoadEvent};
-use tauri::{AppHandle, Manager, Theme, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{
+    AppHandle, Manager, PhysicalPosition, PhysicalSize, Theme, Url, WebviewUrl, WebviewWindow,
+    WebviewWindowBuilder,
+};
 
 const NAME: &str = "panel";
 /// Pixels at 100 %. The width is that of the extension. With this height nothing on the main
@@ -33,7 +37,7 @@ pub fn open(app: &AppHandle) {
         notices::clear(&app);
         let shared = app.state::<Shared>();
         if shared.choosing.load(Ordering::Relaxed) {
-            shared.cancel.store(true, Ordering::Relaxed);
+            shared.forget();
             return;
         }
         if app.get_webview_window(NAME).is_some() {
@@ -102,6 +106,37 @@ fn raise(window: &WebviewWindow) {
     let _ = window.show();
     if let Ok(handle) = window.hwnd() {
         clicks::front(handle.0 as isize);
+    }
+}
+
+/// For the windows that have to stay behind it.
+pub fn handle(app: &AppHandle) -> Option<isize> {
+    let handle = app.get_webview_window(NAME)?.hwnd().ok()?;
+    Some(handle.0 as isize)
+}
+
+/// Moves the panel if it covers one of these places of the screen.
+pub fn make_room(app: &AppHandle, marks: &[Area]) {
+    let Some(window) = app.get_webview_window(NAME) else {
+        return;
+    };
+    let there = || -> tauri::Result<Option<Spot>> {
+        let (at, size) = (window.outer_position()?, window.outer_size()?);
+        let Some(screen) = window.current_monitor()? else {
+            return Ok(None);
+        };
+        let desk = screen.work_area();
+        let area = |at: PhysicalPosition<i32>, size: PhysicalSize<u32>| Area {
+            x: at.x,
+            y: at.y,
+            width: size.width as i32,
+            height: size.height as i32,
+        };
+        let desk = area(desk.position, desk.size);
+        Ok(aside(area(at, size), marks, desk))
+    };
+    if let Ok(Some(spot)) = there() {
+        let _ = window.set_position(PhysicalPosition::new(spot.x, spot.y));
     }
 }
 
