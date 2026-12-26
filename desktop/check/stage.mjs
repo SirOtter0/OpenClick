@@ -141,7 +141,7 @@ function plain(kind, title) {
   start('powershell.exe', [...script, join(here, 'plain.ps1'), ...args]);
 }
 
-const shell = (script) =>
+export const shell = (script) =>
   execFileSync('powershell.exe', ['-NoProfile', '-Command', script], { encoding: 'utf8' });
 
 /** What Windows tells about this place, from the inside out. For a scene that breaks. */
@@ -210,6 +210,20 @@ export async function open(family) {
   await until('the first count', () => counts.has(name) && listeners.has(name));
   return { name, window, process, tab, ...page(name) };
 }
+
+/** Starts OpenClick, and tells when that process is over. */
+export function launch(program) {
+  const child = start(program, []);
+  return new Promise((done) => child.on('exit', done));
+}
+
+/** The programs with this name, and what they need. */
+export const processes = (name) =>
+  JSON.parse(
+    shell(`ConvertTo-Json -Compress @(Get-Process -Name ${name} -ErrorAction SilentlyContinue |
+      ForEach-Object { @{ id = $_.Id; seconds = $_.CPU; megabytes = $_.PrivateMemorySize64 / 1MB } })`).trim() ||
+      '[]',
+  );
 
 /** The window in which the person writes, and one that can cover others. */
 export async function openDesk() {

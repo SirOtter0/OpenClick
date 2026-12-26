@@ -11,13 +11,23 @@ use windows::Win32::Devices::Display::{
 };
 use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
+use windows::Win32::System::Com::{
+    CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx,
+};
 use windows::Win32::System::Threading::{OpenProcess, PROCESS_SUSPEND_RESUME};
+use windows::Win32::UI::Accessibility::{
+    CUIAutomation8, IUIAutomation, IUIAutomationElement, TreeScope_Subtree,
+    UIA_AutomationIdPropertyId, UIA_BoundingRectanglePropertyId, UIA_ControlTypePropertyId,
+    UIA_HasKeyboardFocusPropertyId, UIA_IsEnabledPropertyId, UIA_NamePropertyId,
+    UIA_TextControlTypeId,
+};
 use windows::Win32::UI::HiDpi::{
     DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, GetDpiForWindow, SetProcessDpiAwarenessContext,
 };
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, keybd_event,
-    mouse_event,
+    KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP, MOD_CONTROL, MOD_SHIFT, MOUSEEVENTF_LEFTDOWN,
+    MOUSEEVENTF_LEFTUP, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, RegisterHotKey,
+    UnregisterHotKey, VK_F8, keybd_event, mouse_event,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     EnumWindows, GA_ROOT, GetAncestor, GetClassNameW, GetCursorPos, GetForegroundWindow,
@@ -39,6 +49,11 @@ fn pause(ms: u64) {
 fn main() {
     // SAFETY: in this whole file, calls with our own values and handles that Windows checks.
     let _ = unsafe { SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
+    // SAFETY: see above.
+    let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+    // SAFETY: see above.
+    let eyes = unsafe { CoCreateInstance(&CUIAutomation8, None, CLSCTX_INPROC_SERVER) };
+    let eyes: IUIAutomation = eyes.unwrap();
     let mut out = stdout().lock();
     for line in stdin().lock().lines() {
         let order: Value = serde_json::from_str(&line.unwrap()).unwrap();
@@ -82,9 +97,14 @@ fn main() {
                 json!(unsafe { SetCursorPos(number("x"), number("y")) }.is_ok())
             }
             "click" => {
-                click(number("x"), number("y"));
+                let right = order["right"].as_bool().unwrap_or_default();
+                click(number("x"), number("y"), right);
                 json!(true)
             }
+            "look" => look(&eyes, window).unwrap_or_else(|error| {
+                // The window has just gone.
+                json!([{ "error": error.to_string() }])
+            }),
             "keys" => {
                 keys(&order["keys"]);
                 json!(true)
@@ -107,6 +127,15 @@ fn main() {
                 order["text"].as_str().unwrap_or_default(),
                 number("ms") as u64,
             )),
+            // Another program takes Ctrl + Shift + F8 for itself, or lets it go.
+            "grab" => {
+                // SAFETY: see above.
+                let taken =
+                    unsafe { RegisterHotKey(None, 1, MOD_CONTROL | MOD_SHIFT, VK_F8.0.into()) };
+                json!(taken.is_ok())
+            }
+            // SAFETY: see above.
+            "free" => json!(unsafe { UnregisterHotKey(None, 1) }.is_ok()),
             // SAFETY: see above.
             "lock" => json!(unsafe { LockWorkStation() }.as_bool()),
             "screen" => {
@@ -182,16 +211,75 @@ fn pointer() -> [i32; 2] {
     [point.x, point.y]
 }
 
-fn click(x: i32, y: i32) {
+fn click(x: i32, y: i32, right: bool) {
+    let (down, up) = if right {
+        (MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP)
+    } else {
+        (MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP)
+    };
     // SAFETY: see `main`.
     unsafe {
         let _ = SetCursorPos(x, y);
         pause(60);
-        mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0);
+        mouse_event(down, 0, 0, 0, 0);
         pause(40);
-        mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, 0);
+        mouse_event(up, 0, 0, 0, 0);
     }
     pause(150);
+}
+
+/// What a screen reader finds in a window: each thing with its name, the words in it and its
+/// place, from the first to the last one.
+fn look(eyes: &IUIAutomation, window: HWND) -> windows::core::Result<Value> {
+    let mut list = Vec::new();
+    // SAFETY: see `main`.
+    unsafe {
+        let all = eyes.CreateCacheRequest()?;
+        all.SetTreeScope(TreeScope_Subtree)?;
+        all.SetTreeFilter(&eyes.RawViewCondition()?)?;
+        for property in [
+            UIA_AutomationIdPropertyId,
+            UIA_NamePropertyId,
+            UIA_ControlTypePropertyId,
+            UIA_IsEnabledPropertyId,
+            UIA_HasKeyboardFocusPropertyId,
+            UIA_BoundingRectanglePropertyId,
+        ] {
+            all.AddProperty(property)?;
+        }
+        visit(&eyes.ElementFromHandleBuildCache(window, &all)?, &mut list)?;
+    }
+    Ok(json!(list))
+}
+
+/// Gives back the words that can be read in it.
+fn visit(one: &IUIAutomationElement, list: &mut Vec<Value>) -> windows::core::Result<String> {
+    let at = list.len();
+    list.push(Value::Null);
+    // SAFETY: see `main`.
+    unsafe {
+        let name = String::from_utf16_lossy(&one.CachedName()?);
+        let kind = one.CachedControlType()?;
+        let mut words = String::new();
+        if kind == UIA_TextControlTypeId {
+            words.clone_from(&name);
+        } else if let Ok(inside) = one.GetCachedChildren() {
+            for next in 0..inside.Length()? {
+                words += &visit(&inside.GetElement(next)?, list)?;
+            }
+        }
+        let area = one.CachedBoundingRectangle()?;
+        list[at] = json!({
+            "id": String::from_utf16_lossy(&one.CachedAutomationId()?),
+            "name": name,
+            "words": words,
+            "kind": kind.0,
+            "enabled": one.CachedIsEnabled()?.as_bool(),
+            "focused": one.CachedHasKeyboardFocus()?.as_bool(),
+            "area": [area.left, area.top, area.right, area.bottom],
+        });
+        Ok(words)
+    }
 }
 
 fn key(code: u8, down: bool) {
