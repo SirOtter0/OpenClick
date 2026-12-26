@@ -1,5 +1,6 @@
 // Throwaway: where Windows shows the notice of OpenClick, and what a click on it does.
 import { execFileSync } from 'node:child_process';
+import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   BOX,
@@ -56,9 +57,7 @@ execFileSync(setup, ['/S']);
 const program = join(process.env.LOCALAPPDATA, 'OpenClick/openclick.exe');
 async function notice() {
   await kill().catch(() => {});
-  execFileSync('cmd', ['/c', 'rmdir', '/s', '/q', join(process.env.APPDATA, ID)], {
-    stdio: 'ignore',
-  });
+  rmSync(join(process.env.APPDATA, ID), { recursive: true, force: true });
   launch(program);
   await until('the panel', panel, 60);
   await choose();
