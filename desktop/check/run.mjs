@@ -537,7 +537,7 @@ async function presses() {
     const run = await start(await button(), { count: 40 });
     await until('', () => run.since('clicks') >= 5);
     await otherPage();
-    await run.reach('waiting', sleepy ? 'edge' : 'gone');
+    await run.reach('waiting', 'gone');
     const others = elsewhere.count().clicks;
     await wait(1000);
     assert.equal(elsewhere.count().clicks, others, 'clicks in the other page');
@@ -550,7 +550,7 @@ async function presses() {
     await until('', () => run.since('clicks') === 1);
     await wait(500);
     await otherPage();
-    await run.reach('waiting', sleepy ? 'edge' : 'gone');
+    await run.reach('waiting', 'gone');
     assert.equal((await run.status()).stats.actions, 1);
     await back();
     await run.ends();
@@ -561,10 +561,19 @@ const drawn = async () => (await windows()).filter((one) => one.class === 'OpenC
 const says = (text) =>
   until(
     `the label "${text}"`,
-    async () => (await drawn()).find((one) => one.title.startsWith(text)),
+    async () => (await drawn()).find((one) => one.title && one.title.startsWith(text)),
     8,
   );
-const choose = (button = 'left') => hand('choose', { id: TARGET, button });
+/** Begins with the pointer where it is, as on the button of the panel. */
+const begin = async (button = 'left') => {
+  await hand('choose', { id: TARGET, button });
+  await says('');
+};
+/** A click at the same place that comes sooner is the second one of a double click. */
+const choose = async (button) => {
+  await begin(button);
+  await wait(600);
+};
 const chosen = async () => {
   const over = async () => {
     const answer = await hand('chosen');
@@ -599,9 +608,9 @@ async function choices() {
   });
   await scene('choosing with a double click', async () => {
     const { clicks } = target.count();
-    // The pointer comes from the button of the panel.
+    // The pointer comes from the button of the panel, and this person is quick.
     await person('move', IN_NOTES);
-    await choose();
+    await begin();
     await person('move', AT);
     await says(`${title} · Button`);
     await person('click', { ...AT, times: 2 });

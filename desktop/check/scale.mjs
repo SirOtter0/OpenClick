@@ -93,9 +93,13 @@ for (const percent of [125, 150, 175]) {
       await wait(300);
       picture(`${family}-choose-${percent}`, SCREEN);
       const button = (await look(target.window)).find((one) => one.id === 'cookie').area;
-      const marks = (await windows()).filter((one) => one.class === 'OpenClickOverlay');
-      const around = marks.some(({ area }) => near(area, button, 12));
-      assert.ok(around, `${JSON.stringify(marks.map(({ area }) => area))} around ${button}`);
+      const all = await windows();
+      const page = all.find((one) => one.window === target.window).area;
+      // With 175 % the button is longer than the window, and the frame ends with the window.
+      const visible = [...button.slice(0, 2), ...[2, 3].map((n) => Math.min(button[n], page[n]))];
+      const marks = all.filter((one) => one.class === 'OpenClickOverlay').map(({ area }) => area);
+      const around = marks.some((area) => near(area, visible, 12));
+      assert.ok(around, `${JSON.stringify(marks)} around ${visible}`);
       await person('click', AT);
       await until('the panel comes back', panel);
       await until('the target is saved', () => saved().includes('"program"'));
