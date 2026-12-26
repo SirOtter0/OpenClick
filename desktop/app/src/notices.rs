@@ -1,6 +1,7 @@
 //! One silent notice at a time, for what happens while nobody looks at the panel.
 use crate::panel;
-use crate::state::Shared;
+use crate::state::{Shared, lock};
+use std::sync::Mutex;
 use std::thread;
 use tauri::{AppHandle, Manager};
 use windows::Data::Xml::Dom::XmlDocument;
@@ -10,6 +11,9 @@ use windows::core::{HSTRING, Result};
 
 /// A new notice takes the place of the one with the same name.
 const NAME: &str = "run";
+/// The last one. Windows keeps it in its list, and a click on it there comes back only as long as
+/// OpenClick holds on to it.
+static LAST: Mutex<Option<ToastNotification>> = Mutex::new(None);
 
 /// Says it unless the person is looking at the panel, which says the same.
 pub fn show(app: &AppHandle, text: &str) {
@@ -34,11 +38,14 @@ fn tell(app: &AppHandle, text: &str) -> Result<()> {
         panel::open(&own);
         Ok(())
     }))?;
-    ToastNotificationManager::CreateToastNotifierWithId(&identifier(app))?.Show(&toast)
+    ToastNotificationManager::CreateToastNotifierWithId(&identifier(app))?.Show(&toast)?;
+    *lock(&LAST) = Some(toast);
+    Ok(())
 }
 
 /// Takes the last notice away. It is old once the person sees the panel.
 pub fn clear(app: &AppHandle) {
+    *lock(&LAST) = None;
     let name = HSTRING::from(NAME);
     let _ = ToastNotificationManager::History()
         .and_then(|history| history.RemoveGroupedTagWithId(&name, &name, &identifier(app)));
