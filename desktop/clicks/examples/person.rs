@@ -34,7 +34,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     GetWindowRect, GetWindowThreadProcessId, HWND_BROADCAST, HWND_TOP, InternalGetWindowText,
     IsIconic, IsWindowVisible, PostMessageW, SC_MONITORPOWER, SW_SHOWMINNOACTIVE,
     SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_SHOWWINDOW, SendNotifyMessageW, SetCursorPos,
-    SetWindowPos, ShowWindowAsync, WM_CLOSE, WM_SYSCOMMAND,
+    SetWindowPos, ShowWindowAsync, WM_CLOSE, WM_SYSCOMMAND, WindowFromPoint,
 };
 use windows::core::{BOOL, link};
 
@@ -91,6 +91,15 @@ fn main() {
             "state" => state(window),
             // SAFETY: see above.
             "front" => json!(unsafe { GetAncestor(GetForegroundWindow(), GA_ROOT) }.0 as i64),
+            // Also a notice of Windows, which is in no list of windows.
+            "under" => {
+                let there = POINT {
+                    x: number("x"),
+                    y: number("y"),
+                };
+                // SAFETY: see above.
+                json!(unsafe { GetAncestor(WindowFromPoint(there), GA_ROOT) }.0 as i64)
+            }
             "pointer" => json!(pointer()),
             "move" => {
                 // SAFETY: see above.

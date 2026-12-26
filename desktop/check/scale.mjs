@@ -21,6 +21,7 @@ import {
   running,
   saved,
   scene,
+  thing,
   title,
 } from './panel.mjs';
 import { launch, open, openDesk, person, picture, until, wait, windows } from './stage.mjs';
@@ -63,9 +64,12 @@ for (const percent of [125, 150, 175]) {
         all.find((one) => one.class === 'Shell_TrayWnd').area,
       ]);
       picture(`${family}-panel-${percent}`, SCREEN);
-      assert.ok(inside(frame, [0, 0, bar[2], bar[1]]), `the panel is not on the screen: ${frame}`);
+      // Windows adds an edge that nobody sees, except above.
+      const edge = Math.floor((frame[2] - frame[0] - (394 * percent) / 100) / 2);
+      const seen = [frame[0] + edge, frame[1], frame[2] - edge, frame[3] - edge];
+      assert.ok(inside(seen, [0, 0, bar[2], bar[1]]), `the panel is not on the screen: ${seen}`);
       for (const id of ['pick', 'primary', 'statistics'])
-        assert.ok(inside((await ready(id)).area, frame), `${id} is cut off`);
+        assert.ok(inside((await thing(id)).area, seen), `${id} is cut off`);
 
       await press('pick');
       await until('the panel hides', async () => !(await panel()));
@@ -85,6 +89,7 @@ for (const percent of [125, 150, 175]) {
 
       await press('primary');
       await counts(target, 10);
+      picture(`${family}-running-${percent}`, SCREEN);
       await press('stop');
       await quiet(target);
 

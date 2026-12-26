@@ -6,12 +6,14 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import {
   BOX,
+  KEYS,
   NOTES,
   choose,
   close,
   counts,
   end,
   folder,
+  keys,
   kill,
   look,
   middle,
@@ -155,20 +157,51 @@ await scene('what it leaves on the computer', async () => {
   }
   tell(`the program has ${megabytes(after.length)}`);
 });
+/** The list with the notices of Windows. It is in no list of windows, but it comes to the front. */
+async function notices() {
+  await keys(KEYS.windows, 'N'.charCodeAt());
+  return until('the list of notices', async () => {
+    const parts = await look(await person('front'));
+    return parts.some((one) => one.id === 'NotificationCenterGrid') && parts;
+  });
+}
 await scene('a notice when the panel closes for the first time opens it again', async () => {
   await choose();
   await press('primary');
   await counts(target, 5);
   await close();
   await until('the notice', () => toasts().includes(say('closed')));
-  const notice = await until('the notice on the screen', async () =>
-    (await windows()).find((one) => /notification/i.test(one.title)),
-  );
-  picture('notice', { x: 1400, y: 700, w: 520, h: 380 });
-  const [text] = (await look(notice.window)).filter((one) => one.name.includes(say('closed')));
+  const parts = await notices();
+  picture('notices', { x: 1500, y: 0, w: 420, h: 1080 });
+  const text = parts.find((one) => one.id === 'Title' && one.name.includes(say('closed')));
   await person('click', middle(text.area));
   await until('the panel comes back', panel);
   await until('the notice is gone', () => !toasts().trim());
+});
+await scene('a notice on the screen says why it waits and opens the panel', async () => {
+  // These machines keep notices in the list. A person at home sees them for a moment.
+  const parts = await notices();
+  if (parts.some((one) => one.name === 'Do not disturb is on'))
+    await person('click', middle(parts.find((one) => one.id === 'DoNotDisturbButton').area));
+  await keys(KEYS.escape);
+  if (!(await thing('stop'))) await press('primary');
+  await counts(target, 5);
+  await close();
+  await person('minimize', { window: target.window });
+  const text = await until(
+    'the notice on the screen',
+    async () => {
+      const window = await person('under', { x: 1740, y: 960 });
+      return (await look(window)).find((one) => one.name?.includes(say('wait.edge')));
+    },
+    25,
+  );
+  picture('notice', { x: 1400, y: 700, w: 520, h: 380 });
+  await person('click', middle(text.area));
+  await until('the panel comes back', panel);
+  await until('the notice is gone', () => !toasts().trim());
+  await person('place', { window: target.window, ...BOX });
+  await counts(target, 5);
 });
 await scene('installing again while it clicks', async () => {
   if (!(await thing('stop'))) {

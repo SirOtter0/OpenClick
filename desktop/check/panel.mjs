@@ -24,7 +24,7 @@ export const NOTES = { x: 900, y: 40, w: 800, h: 560 };
 /** On the button of every program. */
 export const AT = { x: 238, y: 330 };
 export const KEYS = {
-  ...{ ctrl: 0x11, shift: 0x10, enter: 0x0d, escape: 0x1b, tab: 0x09 },
+  ...{ ctrl: 0x11, shift: 0x10, enter: 0x0d, escape: 0x1b, tab: 0x09, windows: 0x5b },
   ...{ right: 0x27, down: 0x28, f7: 0x76, f8: 0x77, f9: 0x78 },
 };
 
