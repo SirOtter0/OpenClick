@@ -1,5 +1,5 @@
 //! What OpenClick draws over the screen while the person chooses a target or confirms it.
-//! The mouse goes through all of it, and none of it ever has the focus.
+//! The mouse goes through all of it.
 use crate::window::{Window, use_physical_pixels};
 use std::ffi::c_void;
 use std::sync::mpsc::{Sender, channel};
@@ -24,9 +24,9 @@ use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetCursorPos, GetMessageW,
     HWND_TOPMOST, MSG, NONCLIENTMETRICSW, PM_NOREMOVE, PeekMessageW, PostThreadMessageW,
     RegisterClassW, SPI_GETNONCLIENTMETRICS, SW_HIDE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
-    SWP_SHOWWINDOW, SetTimer, SetWindowPos, SetWindowTextW, ShowWindow, ULW_ALPHA,
-    UpdateLayeredWindow, WM_APP, WM_QUIT, WM_TIMER, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE,
-    WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
+    SWP_SHOWWINDOW, SetForegroundWindow, SetTimer, SetWindowPos, SetWindowTextW, ShowWindow,
+    ULW_ALPHA, UpdateLayeredWindow, WM_APP, WM_QUIT, WM_TIMER, WNDCLASSW, WS_EX_LAYERED,
+    WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
 };
 use windows::core::{BSTR, HSTRING, PCWSTR, w};
 
@@ -76,6 +76,8 @@ pub(crate) enum After {
 pub(crate) struct Overlay {
     thread: Option<JoinHandle<()>>,
     id: u32,
+    /// The window of the label.
+    label: isize,
     picture: Arc<Mutex<Picture>>,
 }
 
@@ -86,12 +88,20 @@ impl Overlay {
         let picture = Arc::new(Mutex::new(Picture::default()));
         let next = picture.clone();
         let thread = thread::spawn(move || run(make, &ready, &next));
-        let id = started.recv().ok()?;
+        let (id, label) = started.recv().ok()?;
         Some(Overlay {
             thread: Some(thread),
             id,
+            label,
             picture,
         })
+    }
+
+    /// While the panel is away, what the person types by mistake reaches no other program. It
+    /// also keeps the right to bring the panel back to the front.
+    pub fn take_keyboard(&self) {
+        // SAFETY: Windows checks the handle. The window belongs to this program.
+        let _ = unsafe { SetForegroundWindow(HWND(self.label as *mut c_void)) };
     }
 
     pub fn show(&self, picture: Picture) {
@@ -129,7 +139,11 @@ impl Guest for Nobody {
     }
 }
 
-fn run<G: Guest>(make: impl FnOnce() -> Option<G>, ready: &Sender<u32>, next: &Mutex<Picture>) {
+fn run<G: Guest>(
+    make: impl FnOnce() -> Option<G>,
+    ready: &Sender<(u32, isize)>,
+    next: &Mutex<Picture>,
+) {
     use_physical_pixels();
     let mut message = MSG::default();
     // The queue exists from the first question on.
@@ -141,7 +155,8 @@ fn run<G: Guest>(make: impl FnOnce() -> Option<G>, ready: &Sender<u32>, next: &M
     // SAFETY: calls with our own values, on the thread that made the windows.
     unsafe {
         SetTimer(Some(stage.label.0), 1, FOLLOW, None);
-        if ready.send(GetCurrentThreadId()).is_err() {
+        let label = stage.label.0.0 as isize;
+        if ready.send((GetCurrentThreadId(), label)).is_err() {
             return;
         }
         // It is over with WM_QUIT, or with an error.

@@ -67,7 +67,7 @@ fn main() {
                 *chosen.lock().unwrap() = (true, None);
                 thread::spawn(move || {
                     let place = runner.with(move |desk| {
-                        let aim = desk.choose(button, Way::Auto, &labels(), &cancel)?;
+                        let aim = desk.choose(button, Way::Auto, &labels(), &cancel, |_| {})?;
                         let place = aim.place.clone();
                         desk.bind(&id, aim);
                         Some(place)

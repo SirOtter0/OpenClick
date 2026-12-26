@@ -8,7 +8,7 @@ use engine::rules::{self, Method};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{RecvTimeoutError, Sender, channel};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::time::{Duration, Instant};
 use windows::Win32::Foundation::{LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
@@ -50,18 +50,36 @@ enum Event {
 }
 
 impl Desk {
-    /// Waits until the person chooses something or gives up.
+    /// Waits until the person chooses something or gives up. `panel` is told to hide what covers
+    /// the screen, and at the end to bring it back before it returns.
     pub fn choose(
         &mut self,
         button: Button,
         way: Way,
         labels: &Labels,
         cancel: &AtomicBool,
+        panel: impl Fn(bool),
     ) -> Option<Aim> {
         self.hide();
         let (send, events) = channel();
         let elevated = self.elevated;
         let overlay = Overlay::new(move || Catch::new(send, elevated))?;
+        overlay.take_keyboard();
+        panel(false);
+        let aim = self.chosen(button, way, labels, cancel, &events, &overlay);
+        panel(true);
+        aim
+    }
+
+    fn chosen(
+        &mut self,
+        button: Button,
+        way: Way,
+        labels: &Labels,
+        cancel: &AtomicBool,
+        events: &Receiver<Event>,
+        overlay: &Overlay,
+    ) -> Option<Aim> {
         let mut last: Option<(POINT, Instant)> = None;
         while !cancel.load(Ordering::Relaxed) {
             match events.recv_timeout(FRAME) {
