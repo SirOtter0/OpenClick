@@ -84,7 +84,10 @@ export function pictures<T extends string>(
   const node = label(el('div', words ? 'kinds' : 'switch'), title);
   node.setAttribute('role', 'group');
   for (const { value, title, art } of options) {
-    const choose = () => run(value);
+    // What it is already may have a number of its own, which another choice would replace.
+    const choose = () => {
+      if (value !== chosen) run(value);
+    };
     const name = `${id}-${value}`;
     const mark = art instanceof Node ? art : el('span', 'text', art);
     const button = words ? round(name, title, mark, choose) : tool(name, title, mark, choose);

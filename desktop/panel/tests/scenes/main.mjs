@@ -612,6 +612,18 @@ scene('the way to the limit goes around Stop', { library: limited() }, async (p)
   await p.page.waitForSelector('#try');
 });
 
+scene('the chosen limit stays when it is pressed again', {}, async (p) => {
+  await p.click('limit');
+  await p.click('limit-count');
+  await p.write('limit-value', '250');
+  await p.until((profile) => profile.limit.value === 250);
+  await p.click('limit-count');
+  assert.equal(await p.value('limit-value'), '250');
+  await p.click('ok');
+  await closed(p);
+  assert.equal(await p.text('limit'), '250 clics');
+});
+
 scene('a change that cannot be saved is taken back', {}, async (p) => {
   await p.rust(() => (window.fake.faults.save = 'storage'));
   await p.click('button-right');
