@@ -31,7 +31,7 @@ Everything happens on the branch `claude/friendly-feynman-owzvpz`. Nothing reach
 
 ## What changed since the design
 
-Measured on GitHub's Windows machines on 25 December 2026 with `spikes/windows-shell` ([first run](https://github.com/SirOtter0/OpenClick/actions/runs/51837493225), [tabs](https://github.com/SirOtter0/OpenClick/actions/runs/51839272649), [screen](https://github.com/SirOtter0/OpenClick/actions/runs/51840234321)):
+Measured on GitHub's Windows machines on 25 December 2026 with [a second throwaway check](https://github.com/SirOtter0/OpenClick/tree/b3ff86775ff56f6006a7d64b4e30e8c1c59f090c/spikes/windows-shell) ([first run](https://github.com/SirOtter0/OpenClick/actions/runs/51837493225), [tabs](https://github.com/SirOtter0/OpenClick/actions/runs/51839272649), [screen](https://github.com/SirOtter0/OpenClick/actions/runs/51840234321)):
 
 - **One process is enough.** After closing the panel no WebView2 process was left within 0.9 s, and the program stayed with 5 MB of private memory and no processor use.
 - **The page tells by itself whether it can be seen.** Chrome and Edge give each tab a child window, `Chrome_RenderWidgetHostHWND`. They hide it as soon as nobody can see the page: covered, minimized, another tab, another desktop, locked, or the screen turned off. So "part of the window in sight" is `IsWindowVisible` of that child, and OpenClick does not have to work out what covers what.

@@ -32,7 +32,7 @@ Recording macros, pressing keys, following the real pointer, finding things by t
 
 ## What was measured first
 
-A throwaway probe ([code and results](../../../spikes/windows-probe/README.md)) tried two ways to click in a window that is not in front. It ran on GitHub's machines with Windows Server 2025, at 100 % scaling:
+A throwaway probe ([code and results](https://github.com/SirOtter0/OpenClick/blob/5e65e46a4548d09f858dea23e03a1d3c548d07c5/spikes/windows-probe/README.md)) tried two ways to click in a window that is not in front. It ran on GitHub's machines with Windows Server 2025, at 100 % scaling:
 
 - **Press the control.** Windows asks the program to press its own button, the function that screen readers use. The press goes to the middle of the control.
 - **Click the point.** The program gets the messages of a mouse click at an exact point.

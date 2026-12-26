@@ -224,7 +224,7 @@ Checked afterwards from outside, without an account: the introduction and its im
 
 ## December 25 · Desktop version: throwaway probe
 
-The owner asked for a Windows program that keeps clicking in one application, also in games such as Cookie Clicker, while the person works in another. No part of that program has been built. A [throwaway probe](../spikes/windows-probe/README.md) first answers whether background clicks work at all. It lives on a branch and changes nothing in the extension.
+The owner asked for a Windows program that keeps clicking in one application, also in games such as Cookie Clicker, while the person works in another. No part of that program has been built. A [throwaway probe](https://github.com/SirOtter0/OpenClick/blob/5e65e46a4548d09f858dea23e03a1d3c548d07c5/spikes/windows-probe/README.md) first answers whether background clicks work at all. It lives on a branch and changes nothing in the extension.
 
 The first build, made on Linux, ended at once on real Windows although it ran under Wine. The linker had written wrong relocations, so the probe is now built with the Microsoft tools. The second measurement found two faults of the probe: it took the keyboard from the person, and its cover did not hide browsers like a normal window does. Both were corrected and measured again.
 
