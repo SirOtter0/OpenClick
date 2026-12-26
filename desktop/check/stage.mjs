@@ -115,14 +115,12 @@ function chromium(name, ...paths) {
 }
 
 function firefox(name) {
-  // It asks for a place in the taskbar, right above the icon of OpenClick.
-  shell(`$key = 'HKCU:/Software/Policies/Microsoft/Windows/CurrentVersion/PushNotifications'
-    $null = New-Item $key -Force
-    Set-ItemProperty $key NoToastApplicationNotification 1 -Type DWord`);
   const profile = join(room, name);
   mkdirSync(profile);
   const settings = {
     'browser.aboutwelcome.enabled': false,
+    // Windows would ask for a place in the taskbar, right above the icon of OpenClick.
+    'browser.bypassAutoTriggerActions': true,
     'browser.shell.checkDefaultBrowser': false,
     'browser.startup.homepage_override.mstone': 'ignore',
     'datareporting.policy.dataSubmissionEnabled': false,
