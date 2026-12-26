@@ -58,7 +58,7 @@ async function notice() {
 }
 
 const front = async (what) => {
-  const { window } = await person('front');
+  const window = await person('front');
   const own = (await windows()).find((one) => one.window === window);
   console.log(`=== ${what}: ${window} ${JSON.stringify(own ?? 'not in the list of windows')}`);
   return window;
