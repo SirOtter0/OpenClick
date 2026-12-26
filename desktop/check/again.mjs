@@ -41,8 +41,6 @@ const marks = async () =>
   (await windows()).filter((one) => one.class === 'OpenClickOverlay').map(({ area }) => area);
 const inside = ([left, top, right, bottom], { x, y }) =>
   left < x && x < right && top < y && y < bottom;
-/** Where the middle of the button is in a window at `BOX`. */
-const HEART = { x: 238, y: 287 };
 const areaOf = async (window) => (await windows()).find((one) => one.window === window).area;
 
 /** The person comes back later: OpenClick starts with what it had saved. */
@@ -64,9 +62,10 @@ async function asks(one, turn, aside = { x: 0, y: 0 }) {
     return all.length && all;
   });
   assert.equal(more.length, 0, 'more than one mark');
+  // The middle of the button is not far from where it was chosen, and that of another window is.
   const { x, y } = middle(frame);
-  const far = Math.hypot(x - HEART.x - aside.x, y - HEART.y - aside.y);
-  assert.ok(far < 25, `the mark is elsewhere: ${frame}`);
+  const far = Math.hypot(x - AT.x - aside.x, y - AT.y - aside.y);
+  assert.ok(far < 60, `the mark is elsewhere: ${frame}`);
   assert.equal(await person('front'), await panel(), 'the panel is not in front');
   const before = one.count().clicks;
   await wait(700);

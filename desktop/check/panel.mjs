@@ -14,7 +14,8 @@ export const say = (key, values = {}) =>
   words[key][0].replace(/\{(\w+)\}/g, (_, name) => values[name]);
 /** How OpenClick calls the program of this family. */
 export const title =
-  { chrome: 'Google Chrome', edge: 'Microsoft Edge', firefox: 'Firefox' }[family] ?? 'electron';
+  { chrome: 'Google Chrome', edge: 'Microsoft Edge', firefox: 'Firefox' }[family] ??
+  (family.startsWith('electron') ? 'electron' : 'powershell');
 export const folder = join(process.env.APPDATA, 'io.github.sirotter0.openclick');
 rmSync(folder, { recursive: true, force: true });
 
@@ -89,7 +90,8 @@ export const saved = () => {
 };
 /** Ends OpenClick, whatever it does. */
 export async function kill() {
-  shell('Stop-Process -Name OpenClick -Force -ErrorAction SilentlyContinue');
+  // Without `exit`, PowerShell would call it a failure when there is nothing to stop.
+  shell('Stop-Process -Name OpenClick -Force -ErrorAction SilentlyContinue; exit 0');
   await until('OpenClick is gone', () => !running().length);
 }
 
