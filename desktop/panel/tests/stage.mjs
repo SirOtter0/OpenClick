@@ -169,6 +169,10 @@ export async function open(options = {}) {
 export async function inspect(page, name, without = []) {
   const found = await page.evaluate(async () => {
     await document.fonts.ready;
+    // A row of a list is only there from the second frame on, and a person sees nothing earlier.
+    const frame = () => new Promise((go) => window.requestAnimationFrame(go));
+    await frame();
+    await frame();
     const cut = [];
     for (const node of document.querySelectorAll(
       'button,input,h1,h2,p,dt,dd,small,.state,.item,.alert,.dock,section,header,footer,.shell,dialog',
