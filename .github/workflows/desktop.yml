@@ -85,6 +85,23 @@ jobs:
           path: desktop/dist/*
           if-no-files-found: error
           retention-days: 90
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.22.3
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 11.25.0
+      - run: pnpm audit
+        working-directory: desktop
+      - run: cargo install cargo-audit --version 0.23.0 --locked
+      - run: cargo audit --file desktop/Cargo.lock
   install:
     needs: [build, program]
     runs-on: windows-latest
