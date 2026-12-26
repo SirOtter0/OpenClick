@@ -269,3 +269,13 @@ Waiting for the owner: the real Cookie Clicker on their computer, and then the t
 The owner asked for a panel that is simpler to use. The first answer was one sentence whose words can be changed, with one button below it. It was built, and its scenes pass in Chromium on Linux. The owner does not like it, because it is still text, and wants drawings and buttons that stand for what they do. Of two proposals they chose a mouse that is plugged into the window of the game. They also want a second way to aim: clicks where the pointer is, turned on and off with a combination of keys.
 
 The sentence stays on this branch only until the mouse replaces it. What is behind it goes on: the state, the questions to Rust, the words, the letters and the checks. None of it has been tried on Windows yet. The installer in the [release steps](releases/README.md) is the one from before, and the program is not published before the new panel has passed the same checks.
+
+## December 26 · Desktop version: the mouse and the pointer
+
+The sentence is gone. The panel is now the mouse that the owner chose: its buttons choose the click, a line between a turtle and a hare the speed, and its cable leads to the window that gets the clicks. In place of the window there can be the pointer. Then **Ctrl + Shift + F7** turns the clicks on and off wherever it is, and they keep out of the way: they wait on OpenClick, on the taskbar and on the desktop, stop for a held mouse button, and begin only when the pointer rests after such a place. The [design](superpowers/specs/2026-12-26-mouse-panel-design.md) says what was asked and what was decided, and the [decisions](DECISIONS.md) why.
+
+A look through the finished panel found three faults, each with a scene that failed first. A notice pushed the line of the speed out of sight. Two labels below the round buttons almost touched in Catalan. A limit went back to 100 when its picture was pressed again. The checks on Windows found one of their own: Firefox asked for a place in the taskbar, right above the icon of OpenClick, and got the click that was meant for the menu.
+
+All scenes pass on the real desktops, and in sixteen sessions of twenty minutes all 12,000 clicks arrived each time, one of them at the pointer. The [test report](desktop/TEST_REPORT.md) has the numbers, and the [release steps](releases/README.md) hold the installer that was tested. The packages of the extension are byte for byte the same as before.
+
+Waiting for the owner: the real Cookie Clicker on their computer, and then the two releases. Nothing of the program is on `main` or published yet.

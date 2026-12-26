@@ -2,8 +2,6 @@
 
 For whoever does it there, for example Claude Code. It covers the extension 1.2.0 and OpenClick for Windows 0.1.0. The [release gates](../RELEASE_CHECKLIST.md) say what was checked before. Go on only with the owner's instruction, and stop when something is not as described here.
 
-**Wait with the program.** On 26 December the owner asked for another panel, made of drawings, and for clicks where the pointer is. Neither is finished. Leave out parts 3 and 4, and do not bring this branch to `main`, until this paragraph is gone. For the extension parts 1, 2 and 5 hold as they are.
-
 - Speak with the owner in Spanish, in plain words. Say at the start that the trial takes one hour in which they can work as usual. It can wait for another day, because GitHub keeps the installer for 90 days.
 - The owner looks at the screen, clicks and signs in. You do the rest in PowerShell. Ask for one thing at a time and wait for the answer.
 - Never ask for a password or a key. The owner alone decides about warnings and protections of Windows. Leave the antivirus on.
@@ -45,7 +43,7 @@ The visibility is `public`, and there is no release yet. Then get both downloads
 
 ```powershell
 gh run download 51778994704 --name openclick-unsigned --dir ..\release\extension
-gh run download 51928873845 --name installer --dir ..\release\windows
+gh run download 51989092745 --name installer --dir ..\release\windows
 Get-FileHash ..\release\extension\*, ..\release\windows\* | ForEach-Object { '{0}  {1}' -f $_.Hash.ToLower(), (Split-Path $_.Path -Leaf) }
 ```
 
@@ -55,7 +53,7 @@ Get-FileHash ..\release\extension\*, ..\release\windows\* | ForEach-Object { '{0
 | `OpenClick-1.2.0-firefox-unsigned.xpi`  | `7be1c7d8be5d275baaf5b33c2c6d67c4a6e319a66a1912249a482cc081fb158e` |
 | `OpenClick-1.2.0-source.zip`            | `40d452a31d556f1716d6c8c9d95480bfc44a5ba704b991a0028b144ed746a5b1` |
 | `dependencies.json`                     | `195578743997dd1795a82817296cc22b4595b7501b8e19226cf11776e363ac42` |
-| `OpenClick-0.1.0-windows-x64-setup.exe` | `c82828abe7c87e30ae3b92c4aa4290f9eb56a05ab5fd00a4833419203d1505cc` |
+| `OpenClick-0.1.0-windows-x64-setup.exe` | `8661d6342884c53b4f991e0f45be19104f1039dd3ab503cadd91ec8b69c039c3` |
 
 Each folder also has a `SHA256SUMS` with the same values. GitHub keeps the files of the extension until 1 January 2027. If they are gone, `gh run rerun 51778994704` makes the same ones again from the same commit, and `gh run watch 51778994704` waits for them. That works for 30 days after 25 December 2026.
 

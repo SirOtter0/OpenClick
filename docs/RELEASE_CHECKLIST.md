@@ -5,7 +5,7 @@ This checklist covers the desktop packages. The [verification record](TEST_REPOR
 ## OpenClick for Windows 0.1.0
 
 - [x] The engine, the panel and the clicks have tests, and every scene of `desktop/check` passes on real Windows desktops. See the [test report](desktop/TEST_REPORT.md).
-- [x] Twenty minutes in each program, covered and minimized, and in Edge with a strip of it in sight. Every click counted, no letter lost.
+- [x] Twenty minutes in each program, covered and minimized, in Edge with a strip of it in sight, and in Chrome at the pointer. Every click counted, no letter lost.
 - [x] No connection of the program, no WebView2 with the panel closed, nothing that starts by itself.
 - [x] Installation without administrator rights, update, removal with and without the profiles.
 - [x] Audit of the npm and the Rust packages, licenses of everything that the installer contains, and the packages of the extension byte for byte the same.
