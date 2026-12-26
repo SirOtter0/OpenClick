@@ -104,6 +104,8 @@ await rest();
 
 await scene('a target from before is confirmed once', async () => {
   launch(program);
+  // Windows prepares WebView2 for a new program, which can take half a minute here.
+  await until('the panel', panel, 60);
   await choose();
   await restart();
   // Something else is in front of the game.

@@ -75,6 +75,7 @@ await rest();
 
 await scene('the keyboard alone, from choosing to stopping', async () => {
   launch(program);
+  await until('the panel', panel, 60);
   await to('pick');
   const before = target.count().clicks;
   await keys(KEYS.enter);

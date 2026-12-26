@@ -1,6 +1,7 @@
 // Choosing and clicking on a screen where Windows makes everything bigger.
 // CHECK_TOOLS=<folder of the examples> node scale.mjs <OpenClick.exe> <family>
 import assert from 'node:assert/strict';
+import { rmSync } from 'node:fs';
 import {
   AT,
   BOX,
@@ -10,8 +11,10 @@ import {
   counts,
   end,
   family,
+  folder,
   keys,
   kill,
+  middle,
   panel,
   press,
   program,
@@ -60,9 +63,11 @@ for (const percent of [125, 150, 175]) {
       const byHand = target.count();
       await rest();
 
+      // Without what the last one has chosen.
+      rmSync(folder, { recursive: true, force: true });
       launch(program);
       const window = await until('the panel', panel, 60);
-      await ready('pick');
+      const pick = await ready('pick');
       const [frame, bar] = await windows().then((all) => [
         all.find((one) => one.window === window).area,
         all.find((one) => one.class === 'Shell_TrayWnd').area,
@@ -78,7 +83,8 @@ for (const percent of [125, 150, 175]) {
         assert.ok(inside(area, seen), `${id} is cut off`);
       }
 
-      await press('pick');
+      // On a small screen with big things, only its upper half is in sight.
+      await person('click', { x: middle(pick.area).x, y: pick.area[1] + 20 });
       await until('the panel hides', async () => !(await panel()));
       await person('move', AT);
       await until('the label', async () =>
