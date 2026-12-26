@@ -7,6 +7,15 @@ body:
       value: >
         Issues are public. Leave out personal data, private pages, account details and exported
         profiles. Use the private form for security problems. English, Spanish and Catalan are fine.
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which OpenClick?
+      options:
+        - Browser extension
+        - OpenClick for Windows
+    validations:
+      required: true
   - type: textarea
     id: what
     attributes:
@@ -17,7 +26,9 @@ body:
     id: steps
     attributes:
       label: Steps to reproduce
-      description: Use the local lab or a small page of your own if possible.
+      description: >
+        Use the local lab or a small page of your own if possible. For OpenClick for Windows, name
+        the program that gets the clicks.
       placeholder: |
         1. Open the lab with `node tests/browser/server.mjs`
         2. Pick Target A as a fixed point
@@ -27,14 +38,14 @@ body:
   - type: input
     id: version
     attributes:
-      label: OpenClick version
+      label: Version of OpenClick
       description: Settings → Help & privacy, or the commit you have built.
     validations:
       required: true
   - type: input
     id: browser
     attributes:
-      label: Browser, version and operating system
+      label: Browser or program, its version and your operating system
       placeholder: Firefox 162.0 on Windows 11
     validations:
       required: true

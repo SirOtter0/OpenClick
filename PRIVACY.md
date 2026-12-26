@@ -1,8 +1,10 @@
 # OpenClick privacy policy
 
-**Version 1.2.0 · 25 December 2026**
+**Extension 1.2.0 and OpenClick for Windows 0.1.0 · 26 December 2026**
 
-OpenClick is a local browser extension from SirOtter0 and OpenClick contributors. Its single purpose is to send user-configured synthetic mouse actions to a page the user authorizes. It has no account, ads, analytics, tracking identifiers, telemetry, subscription service, remote code or application server.
+OpenClick comes from SirOtter0 and OpenClick contributors. It is a browser extension and a program for Windows. Neither of them has an account, ads, analytics, tracking identifiers, telemetry, a subscription service, remote code or an application server. The first sections are about the extension. [OpenClick for Windows](#openclick-for-windows) has its own.
+
+The single purpose of the extension is to send user-configured synthetic mouse actions to a page the user authorizes.
 
 ## What happens on your device
 
@@ -34,6 +36,28 @@ The page you choose receives synthetic pointer and mouse events, including posit
 - Use **Profiles** to inspect, export, reset or delete a profile. Reset the last remaining profile to remove its saved actions. Delete individual macros in **Macros**.
 - Remove the extension or clear its local data through the browser to remove the library. Delete any downloads and backups separately. Refresh open documents after removal.
 - Temporary Firefox installation is for testing. Back up profiles before restart or removal.
+
+## OpenClick for Windows
+
+OpenClick for Windows clicks a button or a point that you choose in another program. It works only on your computer.
+
+| Data                                                                                                                                                  | Purpose                                         | Retention                                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Names of profiles, speeds, limits, steps, language, theme and shortcuts                                                                               | Restore your configuration                      | One file in your Windows account until you change it or remove it with the program |
+| For each target: file name of the program such as `chrome.exe`, kind and size of the window, the point, and type, identifier and place of the control | Find the target again                           | In the same file                                                                   |
+| Address of the page in a browser, up to the `#`                                                                                                       | Notice that the page has changed, and then wait | In memory only while the target is in use. It is never shown or saved              |
+| Place of the pointer and the keys Enter, Esc and arrows while you choose a target                                                                     | Mark what you would choose                      | In memory, until you have chosen or cancelled                                      |
+
+It asks other programs only for the type, identifier, place and size of controls and whether they can be used. It does not read texts or window titles, takes no pictures of the screen, never types and does not listen to the keyboard. Windows tells it only when somebody presses the shortcuts of OpenClick. It keeps no history and writes no log.
+
+**Connections.** The program makes none, and nothing about you reaches the developer. Two parts belong to Microsoft:
+
+- The panel is drawn by WebView2, a part of Windows. It can send Microsoft the diagnostic data that your Windows settings allow, as in any other program that uses it. The panel shows only files of OpenClick, and with the panel closed WebView2 does not run. Its working files are in a folder of OpenClick in your account.
+- If WebView2 is missing, the installer downloads it from Microsoft.
+
+The program that you choose receives the clicks and can react to them as to yours, for example by sending something over the internet. Use OpenClick only where you may.
+
+To remove everything, uninstall OpenClick and tick **Delete the application data**. Without that, your profiles stay in `%APPDATA%\io.github.sirotter0.openclick`.
 
 ## Contact and changes
 

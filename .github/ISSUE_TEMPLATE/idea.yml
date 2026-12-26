@@ -5,8 +5,9 @@ body:
   - type: markdown
     attributes:
       value: >
-        OpenClick stays local and free, with three permissions and no network access. An idea that
-        needs an account, tracking, a remote service or real input outside the page does not fit.
+        OpenClick stays local and free. The extension has three permissions, the Windows program has
+        your rights and no more, and neither of them uses the network. An idea that needs an account,
+        tracking, a remote service or a way around a protection does not fit.
   - type: textarea
     id: problem
     attributes:

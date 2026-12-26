@@ -10,6 +10,19 @@ OpenClick's own source, product mark and interface icons are covered by the [MIT
 
 The browser loads the packaged JavaScript, CSS, font, translations and PNGs. There is no runtime dependency installation or remote font request. The license of the font remains in force independently of the source license.
 
+## OpenClick for Windows
+
+The installer of the Windows program puts `LICENSES.txt` next to it. It holds the license of OpenClick and the notices of everything that the program contains. [licenses.mjs](desktop/licenses.mjs) writes it from the packages that are really linked, and stops the build if one of them has no known text.
+
+| Material                                                         | Origin                                                        | License                                                                     |
+| ---------------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| [Tauri](https://github.com/tauri-apps/tauri) and 180 more crates | crates.io, exact versions in [Cargo.lock](desktop/Cargo.lock) | MIT, Apache-2.0 and others that allow the same. All texts in `LICENSES.txt` |
+| Rust standard library                                            | [Rust](https://www.rust-lang.org) 1.101.0                     | MIT or Apache-2.0, with its own notices                                     |
+| Loader of WebView2                                               | Microsoft, in the crate `webview2-com-sys`                    | BSD-3-Clause                                                                |
+| Geist, words and artwork                                         | As in the extension                                           | SIL Open Font License 1.1 and MIT                                           |
+
+WebView2 itself is part of Windows and does not come with OpenClick. If it is missing, the installer gets it from Microsoft under the terms of Microsoft. The installer is made with NSIS.
+
 ## Inventory
 
 The exact resolutions and integrity values are in [pnpm-lock.yaml](pnpm-lock.yaml). All direct package-manager dependencies are development dependencies. Only the materials listed above are intended for inclusion in the extension itself. Build tooling, browser test drivers and test browsers do not ship to the user. The patch in `patches/` restores six exports of one of these tools, domutils, and stays under its BSD-2-Clause license.
