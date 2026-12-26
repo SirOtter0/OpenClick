@@ -1,4 +1,7 @@
-use engine::model::{Fault, Library};
+mod common;
+
+use common::{profile, target};
+use engine::model::{Fault, Library, Mode, Profile, Step};
 use serde_json::{Value, json};
 
 const SAMPLE: &str = include_str!("../../shared/library.json");
@@ -232,4 +235,30 @@ fn refuses_what_the_panel_never_writes() {
         let shown: String = value.to_string().chars().take(60).collect();
         assert_eq!(result, Err(fault), "{pointer} {shown}");
     }
+}
+
+#[test]
+fn only_the_targets_in_use_have_to_be_there() {
+    let mut profile = profile();
+    profile.targets = vec![
+        target('a', None, None),
+        target('b', None, None),
+        target('c', None, None),
+    ];
+    let used = |profile: &Profile| -> String {
+        let ids = profile.used().into_iter().map(|target| &target.id[..1]);
+        ids.collect()
+    };
+    assert_eq!(used(&profile), "abc");
+    profile.mode = Mode::Sequence;
+    assert_eq!(used(&profile), "");
+    let step = |id: char| Step::Click {
+        target_id: id.to_string().repeat(24),
+        button: None,
+        interval_ms: None,
+        repeat: 1,
+    };
+    profile.sequence.steps = vec![step('c'), Step::Wait { ms: 5 }, step('a'), step('c')];
+    // In the order of the list, each of them once.
+    assert_eq!(used(&profile), "ac");
 }

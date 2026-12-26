@@ -3,7 +3,8 @@ mod common;
 use common::place;
 use engine::model::{Area, Button, ControlSpec, Place, Way, WindowSpec};
 use engine::rules::{
-    Advice, Host, Method, Seen, advice, browser, hold, host, kind_of, method, same, steady, title,
+    Advice, Host, Method, Seen, advice, browser, hold, host, kind_of, method, other, same, steady,
+    title,
 };
 
 const BUTTON: i32 = 50_000;
@@ -295,4 +296,13 @@ fn a_browser_wakes_up_late() {
         "Chrome_RenderWidgetHostHWND"
     )));
     assert!(!browser(&window("Notepad", "Edit")));
+}
+
+#[test]
+fn another_way_exists_only_for_a_left_click_on_a_control() {
+    let mut place = place();
+    assert!(other(&place, Button::Left));
+    assert!(!other(&place, Button::Right));
+    place.control = None;
+    assert!(!other(&place, Button::Left));
 }

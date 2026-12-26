@@ -99,6 +99,25 @@ pub enum Outcome {
     Failed,
 }
 
+impl Outcome {
+    /// For the panel, after a single click.
+    pub fn name(self) -> &'static str {
+        match self {
+            Outcome::Sent => "sent",
+            Outcome::Skipped => "skipped",
+            Outcome::Blocked(wait) | Outcome::Unsure(wait) => match wait {
+                Wait::Sight => "sight",
+                Wait::Edge => "edge",
+                Wait::Gone => "gone",
+                Wait::Silent => "silent",
+            },
+            Outcome::Resized => "resized",
+            Outcome::Closed => "closed",
+            Outcome::Failed => "failed",
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Found {
     Ready,

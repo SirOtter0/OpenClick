@@ -311,6 +311,19 @@ impl Place {
 }
 
 impl Profile {
+    /// The targets that a run clicks, in the order of the list.
+    pub fn used(&self) -> Vec<&Target> {
+        let steps: HashSet<&str> = (self.sequence.steps.iter())
+            .filter_map(|step| match step {
+                Step::Click { target_id, .. } => Some(target_id.as_str()),
+                Step::Wait { .. } => None,
+            })
+            .collect();
+        let used =
+            |target: &&Target| self.mode == Mode::Click || steps.contains(target.id.as_str());
+        self.targets.iter().filter(used).collect()
+    }
+
     pub fn check(&self) -> Result<(), Fault> {
         check_id(&self.id)?;
         check_name(&self.name)?;

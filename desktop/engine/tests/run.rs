@@ -428,3 +428,21 @@ fn tells_each_fact_once() {
     stopped.stop(1.0);
     assert_eq!(stopped.notice(2.0), None);
 }
+
+#[test]
+fn the_answer_of_a_single_click_has_a_name() {
+    let answers = [
+        (Outcome::Sent, "sent"),
+        (Outcome::Skipped, "skipped"),
+        (Outcome::Blocked(Wait::Sight), "sight"),
+        (Outcome::Blocked(Wait::Edge), "edge"),
+        (Outcome::Blocked(Wait::Gone), "gone"),
+        (Outcome::Unsure(Wait::Silent), "silent"),
+        (Outcome::Resized, "resized"),
+        (Outcome::Closed, "closed"),
+        (Outcome::Failed, "failed"),
+    ];
+    for (outcome, name) in answers {
+        assert_eq!(outcome.name(), name);
+    }
+}

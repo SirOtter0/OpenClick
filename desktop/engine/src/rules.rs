@@ -23,7 +23,8 @@ pub enum Host {
     Other,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+/// What the person may do with the window meanwhile. The later ones ask for more.
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Advice {
     /// Cover or minimize it.
@@ -99,6 +100,12 @@ pub fn method(place: &Place, way: Way, button: Button) -> Method {
         (Button::Left, Way::Auto) if PRESSABLE.contains(&control.kind) || !large => Method::Press,
         _ => Method::Point,
     }
+}
+
+/// Whether the person can choose between two ways. Only the left button can be pressed like a
+/// screen reader does.
+pub fn other(place: &Place, button: Button) -> bool {
+    place.control.is_some() && button == Button::Left
 }
 
 pub fn advice(place: &Place, method: Method) -> Advice {
