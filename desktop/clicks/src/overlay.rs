@@ -652,17 +652,23 @@ impl Canvas {
     fn text(&self, line: &str, font: &Font, place: Option<(RECT, Colour)>) -> SIZE {
         let mut text: Vec<u16> = line.encode_utf16().collect();
         let (mut area, colour) = place.unwrap_or_default();
-        let mut format = DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS;
-        if place.is_none() {
-            format |= DT_CALCRECT;
-        }
+        // Asked for the end that fits, Windows measures only that end.
+        let how = match place {
+            None => DT_CALCRECT,
+            Some(_) => DT_END_ELLIPSIS,
+        };
         let [red, green, blue] = colour.map(|part| part as u32);
         // SAFETY: see above. The font goes back before it can be deleted.
         unsafe {
             let before = SelectObject(self.dc, font.0.into());
             SetBkMode(self.dc, TRANSPARENT);
             SetTextColor(self.dc, COLORREF(blue << 16 | green << 8 | red));
-            DrawTextW(self.dc, &mut text, &mut area, format);
+            DrawTextW(
+                self.dc,
+                &mut text,
+                &mut area,
+                DT_SINGLELINE | DT_NOPREFIX | how,
+            );
             SelectObject(self.dc, before);
         }
         SIZE {

@@ -31,28 +31,25 @@ impl Page {
         })
     }
 
-    /// Whether the page still shows the same address. One that was loaded again does too.
-    pub fn still_there(
-        &mut self,
+    /// Whether the page still shows the same address.
+    pub fn still_there(&self) -> std::result::Result<bool, Halt> {
+        Ok(there(address(&self.document))?.is_some_and(|now| now == self.address))
+    }
+
+    /// The same page after it was loaded again.
+    pub fn again(
+        &self,
         eyes: &Eyes,
         inner: Option<Window>,
-    ) -> std::result::Result<bool, Halt> {
-        if there(address(&self.document))?.is_some_and(|now| now == self.address) {
-            return Ok(true);
-        }
-        let place = match (inner, &self.holder) {
-            (Some(window), _) => there(eyes.top(window))?,
-            (None, holder) => holder.clone(),
+    ) -> std::result::Result<Option<Page>, Halt> {
+        let place = match inner {
+            Some(window) => there(eyes.top(window))?,
+            None => self.holder.clone(),
         };
         let Some(place) = place else {
-            return Ok(false);
+            return Ok(None);
         };
-        let found = self.same_in(eyes, &place)?.into_iter().next();
-        let there = found.is_some();
-        if let Some(page) = found {
-            *self = page;
-        }
-        Ok(there)
+        Ok(self.same_in(eyes, &place)?.into_iter().next())
     }
 
     /// The pages in here that show the same address.

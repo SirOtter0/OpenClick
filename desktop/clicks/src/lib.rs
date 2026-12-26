@@ -12,7 +12,7 @@ mod point;
 mod window;
 
 pub use choose::Labels;
-use control::{Control, Press, SEARCH};
+use control::{Control, Press, SEARCH, State};
 use engine::model::{Place, Spot, Target, WindowSpec};
 use engine::rules::{self, Host, Method};
 use engine::run::{Found, Order, Outcome, Wait};
@@ -23,6 +23,7 @@ use overlay::Overlay;
 use page::{Page, Tab};
 use patience::Patience;
 use std::collections::HashMap;
+use std::thread;
 use std::time::{Duration, Instant};
 use window::{Screen, Window};
 use windows::Win32::Foundation::POINT;
@@ -61,6 +62,8 @@ pub struct Aim {
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum Halt {
     Wait(Wait),
+    /// This click is left out, and the next one can come.
+    Disabled,
     Resized,
     Closed,
     Failed,
@@ -70,6 +73,7 @@ impl From<Halt> for Outcome {
     fn from(halt: Halt) -> Outcome {
         match halt {
             Halt::Wait(wait) => Outcome::Blocked(wait),
+            Halt::Disabled => Outcome::Skipped,
             Halt::Resized => Outcome::Resized,
             Halt::Closed => Outcome::Closed,
             Halt::Failed => Outcome::Failed,
@@ -81,6 +85,7 @@ impl From<Halt> for Found {
     fn from(halt: Halt) -> Found {
         match halt {
             Halt::Wait(wait) => Found::Still(wait),
+            Halt::Disabled => Found::Ready,
             Halt::Resized => Found::Resized,
             Halt::Closed => Found::Closed,
             Halt::Failed => Found::Failed,
@@ -91,9 +96,14 @@ impl From<Halt> for Found {
 /// How often Edge is asked whether another tab is in front.
 const EDGE: Duration = Duration::from_secs(1);
 /// Browsers build the list of their controls only after somebody asks for it.
-const WAKE: (u32, Duration) = (8, Duration::from_millis(500));
-/// For a press, and for each look at what is under the pointer.
+const WAKE: Duration = Duration::from_secs(4);
+const AGAIN: Duration = Duration::from_millis(500);
+/// Firefox does the same with the identifiers.
+const NAMES: (u32, Duration) = (5, Duration::from_millis(100));
+/// For a press, and for every other question that needs no search.
 const ANSWER: Duration = Duration::from_secs(3);
+/// A click that has taken longer does not begin once more.
+const ONCE_MORE: Duration = Duration::from_secs(1);
 
 /// Use it on one thread only. `Runner` does that.
 pub struct Desk {
@@ -124,21 +134,31 @@ impl Desk {
     pub fn at(&mut self, x: i32, y: i32) -> Result<Aim, Refusal> {
         let screen = POINT { x, y };
         let mut aim = self.glance(screen)?;
-        for _ in 1..WAKE.0 {
+        let start = Instant::now();
+        while aim.control.is_none() && rules::browser(&aim.place.window) && start.elapsed() < WAKE {
             // A browser that has shown its page twice has nothing more to say.
             let awake = aim.page.is_some();
-            if aim.control.is_some() || !rules::browser(&aim.place.window) {
-                break;
-            }
-            std::thread::sleep(WAKE.1);
+            thread::sleep(AGAIN);
             aim = self.glance(screen)?;
             if awake && aim.page.is_some() {
                 break;
             }
         }
-        if let Some(eyes) = &self.eyes
-            && rules::host(&aim.place.window) == Host::Firefox
-        {
+        if rules::host(&aim.place.window) != Host::Firefox {
+            return Ok(aim);
+        }
+        let named = |aim: &Aim| {
+            let control = aim.control.as_ref();
+            control.is_none_or(|control| !control.spec.id.is_empty())
+        };
+        for _ in 0..NAMES.0 {
+            if named(&aim) {
+                break;
+            }
+            thread::sleep(NAMES.1);
+            aim = self.glance(screen)?;
+        }
+        if let Some(eyes) = &self.eyes {
             (aim.tab, _) = self.patience.ask(ANSWER, || eyes.tab(aim.window));
         }
         Ok(aim)
@@ -210,18 +230,24 @@ impl Desk {
         if aim.window.process() != aim.process {
             return Err(Halt::Closed);
         }
-        let (eyes, screen) = (self.eyes.as_ref(), &self.screen);
-        let (ready, ended) = self.patience.ask(SEARCH, || {
+        let state = self.patience.answer(ANSWER, || {
             aim.window.answers()?;
             match method {
-                Method::Press => aim.ready_to_press(eyes, screen),
-                Method::Point => aim.ready_to_point(eyes),
+                Method::Press => aim.ready_to_press(self.eyes.as_ref(), &self.screen),
+                Method::Point => aim.ready_to_point(),
             }
-        });
-        if ended && ready.is_err() {
-            return Err(Halt::Wait(Wait::Silent));
+        })?;
+        match state {
+            State::Ready => Ok(()),
+            State::Disabled => Err(Halt::Disabled),
+            State::Gone => self.patience.answer(SEARCH, || {
+                let eyes = self.eyes.as_ref().ok_or(Halt::Failed)?;
+                match method {
+                    Method::Press => aim.find_control(eyes),
+                    Method::Point => aim.find_page(eyes),
+                }
+            }),
         }
-        ready
     }
 
     fn press(&mut self, id: &str) -> Press {
@@ -243,7 +269,7 @@ impl Default for Desk {
 }
 
 impl Aim {
-    fn ready_to_point(&mut self, eyes: Option<&Eyes>) -> Result<(), Halt> {
+    fn ready_to_point(&mut self) -> Result<State, Halt> {
         let spec = &self.place.window;
         let minimized = self.window.minimized();
         let now = self.window.size().map(|(w, h)| (w, h, self.window.dpi()));
@@ -289,12 +315,22 @@ impl Aim {
         if self.inner != self.window && self.inner.process() != self.process {
             self.inner.answers()?;
         }
-        if let (Some(eyes), Some(page)) = (eyes, &mut self.page) {
-            let inner = (host != Host::Firefox).then_some(self.inner);
-            if !page.still_there(eyes, inner)? {
-                return gone;
-            }
+        match &self.page {
+            Some(page) if !page.still_there()? => Ok(State::Gone),
+            _ => Ok(State::Ready),
         }
+    }
+
+    fn find_page(&mut self, eyes: &Eyes) -> Result<(), Halt> {
+        let inner = (rules::host(&self.place.window) != Host::Firefox).then_some(self.inner);
+        let found = match &self.page {
+            Some(page) => page.again(eyes, inner)?,
+            None => None,
+        };
+        if found.is_none() {
+            return Err(Halt::Wait(Wait::Gone));
+        }
+        self.page = found;
         Ok(())
     }
 
@@ -314,8 +350,8 @@ impl Aim {
         same
     }
 
-    fn ready_to_press(&mut self, eyes: Option<&Eyes>, screen: &Screen) -> Result<(), Halt> {
-        let Some((eyes, control)) = eyes.zip(self.control.as_mut()) else {
+    fn ready_to_press(&mut self, eyes: Option<&Eyes>, screen: &Screen) -> Result<State, Halt> {
+        let Some((eyes, control)) = eyes.zip(self.control.as_ref()) else {
             return Err(Halt::Failed);
         };
         let edge = self.place.program.eq_ignore_ascii_case("msedge.exe");
@@ -335,19 +371,26 @@ impl Aim {
                 self.asked = Some(Instant::now());
             }
         }
-        if !control.gone()? {
-            return Ok(());
-        }
+        control.state()
+    }
+
+    fn find_control(&mut self, eyes: &Eyes) -> Result<(), Halt> {
+        let control = self.control.as_ref().ok_or(Halt::Failed)?;
         let origin = self.window.on_screen(POINT::default());
         let windows = [self.inner, self.window];
         let Some((found, page)) = control.again(eyes, windows, origin, self.page.as_ref())? else {
             return Err(Halt::Wait(Wait::Gone));
         };
-        *control = found;
+        let state = found.state()?;
+        self.control = Some(found);
         if page.is_some() {
             self.page = page;
         }
-        Ok(())
+        match state {
+            State::Ready => Ok(()),
+            State::Disabled => Err(Halt::Disabled),
+            State::Gone => Err(Halt::Wait(Wait::Gone)),
+        }
     }
 }
 
@@ -357,10 +400,18 @@ impl Hand for Desk {
             return Outcome::Failed;
         };
         let method = rules::method(place, target.way, order.button);
+        let start = Instant::now();
         // Its program can draw the control again right before the press.
         for _ in 0..2 {
+            if start.elapsed() > ONCE_MORE {
+                break;
+            }
             if let Err(halt) = self.check(&target.id, method) {
                 return halt.into();
+            }
+            // After a long search there is no time left for a press. The next look goes on.
+            if start.elapsed() > SEARCH {
+                return Outcome::Blocked(Wait::Silent);
             }
             if method == Method::Point {
                 let Some(aim) = self.aims.get(&target.id) else {

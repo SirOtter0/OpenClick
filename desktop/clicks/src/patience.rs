@@ -1,6 +1,8 @@
 //! Ends a question that a program leaves without an answer. UI Automation has a time limit of
 //! its own, but it asks Firefox and older programs through COM, which waits as long as they
 //! hang.
+use crate::Halt;
+use engine::run::Wait;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -56,6 +58,18 @@ impl Patience {
         let answer = question();
         drop(under_way);
         (answer, self.0.lock().ended)
+    }
+
+    /// The same for what a click needs. If the program has kept quiet, that is the reason.
+    pub fn answer<T>(
+        &self,
+        limit: Duration,
+        question: impl FnOnce() -> Result<T, Halt>,
+    ) -> Result<T, Halt> {
+        match self.ask(limit, question) {
+            (Err(_), true) => Err(Halt::Wait(Wait::Silent)),
+            (answer, _) => answer,
+        }
     }
 }
 

@@ -21,6 +21,13 @@ use windows::core::Result;
 /// A search that takes longer stops before the run believes that the computer slept.
 pub(crate) const SEARCH: Duration = Duration::from_secs(5);
 
+pub(crate) enum State {
+    Ready,
+    Disabled,
+    /// Its program has let go of it. If it is drawn again, it is another one.
+    Gone,
+}
+
 enum Action {
     Invoke(IUIAutomationInvokePattern),
     Toggle(IUIAutomationTogglePattern),
@@ -85,12 +92,17 @@ impl Control {
         })
     }
 
-    /// Whether its program has let go of it. If it is drawn again, it is another one.
-    pub fn gone(&self) -> std::result::Result<bool, Halt> {
+    /// Ask before every press. Firefox and older Chromium take a press of a disabled control,
+    /// do nothing with it and say that all went well.
+    pub fn state(&self) -> std::result::Result<State, Halt> {
         if self.lost {
-            return Ok(true);
+            return Ok(State::Gone);
         }
-        there(self.disabled()).map(|answer| answer.is_none())
+        Ok(match there(self.disabled())? {
+            Some(false) => State::Ready,
+            Some(true) => State::Disabled,
+            None => State::Gone,
+        })
     }
 
     fn disabled(&self) -> Result<bool> {
@@ -114,15 +126,7 @@ impl Control {
 
     pub fn press(&mut self) -> Press {
         for at in 0..self.actions.len() {
-            let action = &self.actions[at];
-            // These two do nothing with a disabled control, and say that all went well.
-            let careless = matches!(action, Action::Default(_) | Action::Direct(..));
-            let pressed = match careless.then(|| self.disabled()) {
-                None | Some(Ok(false)) => action.start(),
-                Some(Ok(true)) => continue,
-                Some(Err(error)) => Err(error),
-            };
-            match pressed {
+            match self.actions[at].start() {
                 Ok(()) => {
                     self.actions[..=at].rotate_right(1);
                     return Press::Done;
