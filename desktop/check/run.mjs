@@ -660,6 +660,17 @@ async function last() {
 
 await tidy();
 await wait(1000);
+if (process.env.CHECK_STUCK === 'true') {
+  const { execFileSync } = await import('node:child_process');
+  const { join, resolve } = await import('node:path');
+  const tool = join(resolve(process.env.CHECK_TOOLS), 'stuck.exe');
+  try {
+    console.log(execFileSync(tool, [AT.x, AT.y, target.process].map(String), { encoding: 'utf8' }));
+  } catch (error) {
+    console.log(error.stdout, error.message);
+  }
+  finish(0);
+}
 await scene('the target is found', async () => {
   const { place, took } = await bind('auto');
   console.log(`        ${JSON.stringify(place)} in ${took} ms`);
