@@ -2,6 +2,8 @@
 
 For whoever does it there, for example Claude Code. It covers the extension 1.2.0 and OpenClick for Windows 0.1.0. The [release gates](../RELEASE_CHECKLIST.md) say what was checked before. Go on only with the owner's instruction, and stop when something is not as described here.
 
+**Wait with the program.** On 26 December the owner asked for another panel, made of drawings, and for clicks where the pointer is. Neither is finished. Leave out parts 3 and 4, and do not bring this branch to `main`, until this paragraph is gone. For the extension parts 1, 2 and 5 hold as they are.
+
 - Speak with the owner in Spanish, in plain words. Say at the start that the trial takes one hour in which they can work as usual. It can wait for another day, because GitHub keeps the installer for 90 days.
 - The owner looks at the screen, clicks and signs in. You do the rest in PowerShell. Ask for one thing at a time and wait for the answer.
 - Never ask for a password or a key. The owner alone decides about warnings and protections of Windows. Leave the antivirus on.

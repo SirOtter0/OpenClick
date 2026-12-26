@@ -263,3 +263,9 @@ The long check found a worse one. The design said that other windows may cover E
 With both changes every scene passes on the real desktops, and in fifteen sessions of twenty minutes all 12,000 clicks arrived each time. One scene of the panel had failed because it depended on the speed of the machine. It now decides itself when the program answers. The numbers are in the [test report](desktop/TEST_REPORT.md), and what is still open in the [known limits](KNOWN_ISSUES.md#openclick-for-windows).
 
 Waiting for the owner: the real Cookie Clicker on their computer, and then the two releases. Nothing of this is on `main` or published yet.
+
+## December 26 · Desktop version: a panel with less text
+
+The owner asked for a panel that is simpler to use. The first answer was one sentence whose words can be changed, with one button below it. It was built, and its scenes pass in Chromium on Linux. The owner does not like it, because it is still text, and wants drawings and buttons that stand for what they do. Of two proposals they chose a mouse that is plugged into the window of the game. They also want a second way to aim: clicks where the pointer is, turned on and off with a combination of keys.
+
+The sentence stays on this branch only until the mouse replaces it. What is behind it goes on: the state, the questions to Rust, the words, the letters and the checks. None of it has been tried on Windows yet. The installer in the [release steps](releases/README.md) is the one from before, and the program is not published before the new panel has passed the same checks.
