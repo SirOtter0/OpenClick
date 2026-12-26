@@ -89,13 +89,14 @@ scene('keys that cannot be a shortcut', {}, async (p) => {
 });
 
 scene('the shortcuts work again however slow Windows is', {}, async (p) => {
-  await p.rust(() => (window.fake.slow.listen = 300));
+  const answer = await p.hold('listen');
   await keysOf(p, 'stop');
   await p.page.keyboard.press('Escape');
   await closed(p);
   // One after the other, or the shortcuts could stay off.
   await p.page.waitForTimeout(100);
   assert.deepEqual(await p.asked(), [['listen', { on: true }]]);
+  await answer();
   await until(p, () => window.fake.asked.length > 0);
   assert.deepEqual(await p.asked(), [['listen', { on: false }]]);
 });

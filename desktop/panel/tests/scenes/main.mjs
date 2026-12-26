@@ -104,7 +104,7 @@ for (const [outcome, text] of [
   });
 
 scene('a program that takes long to answer', {}, async (p) => {
-  await p.rust(() => (window.fake.slow.attempt = 900));
+  const answer = await p.hold('attempt');
   await p.click('try');
   await p.click('try');
   await p.page.waitForFunction(
@@ -112,6 +112,7 @@ scene('a program that takes long to answer', {}, async (p) => {
     es('trying'),
   );
   assert.equal(await p.focused(), 'try');
+  await answer();
   await p.page.waitForSelector('#another');
   assert.equal((await p.asked()).length, 1);
   assert.equal(await p.focused(), 'try');
@@ -267,12 +268,11 @@ scene('a change that cannot be saved is taken back', {}, async (p) => {
 });
 
 scene('nothing starts with what could not be saved', {}, async (p) => {
-  await p.rust(() => {
-    window.fake.faults.save = 'storage';
-    window.fake.slow.save = 1000;
-  });
+  await p.rust(() => (window.fake.faults.save = 'storage'));
+  const answer = await p.hold('save');
   await p.page.selectOption('#button', 'right');
   await p.click('primary');
+  await answer();
   await p.page.waitForSelector('.alert:not([hidden])');
   await p.page.waitForTimeout(100);
   assert.deepEqual(

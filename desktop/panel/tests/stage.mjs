@@ -93,6 +93,13 @@ export async function open(options = {}) {
     count: (id) => page.locator('#' + id).count(),
     /** Changes the fake, or asks it for something. */
     rust: (job, argument) => page.evaluate(job, argument),
+    /** This command gets no answer until the check calls what it gets back. */
+    hold: async (command) => {
+      await page.evaluate((command) => {
+        window.fake.slow[command] = new Promise((done) => (window.fake.answer = done));
+      }, command);
+      return () => page.evaluate(() => window.fake.answer());
+    },
     /** What the panel asked since the last time, without the questions that repeat. */
     asked: () =>
       page.evaluate(() =>

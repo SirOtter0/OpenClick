@@ -56,7 +56,7 @@ export function fake(setup) {
     wanted,
     /** The fault that a command gives from now on. */
     faults: {},
-    /** How long the next commands take. */
+    /** How long the next commands take, or what they wait for. */
     slow: {},
     /** The run gets another phase. */
     now(phase, why, more) {
@@ -123,7 +123,8 @@ export function fake(setup) {
   window.__TAURI_INTERNALS__ = {
     async invoke(command, args) {
       rust.asked.push([command, structuredClone(args)]);
-      if (rust.slow[command]) await new Promise((done) => setTimeout(done, rust.slow[command]));
+      const slow = rust.slow[command];
+      await (slow > 0 ? new Promise((done) => setTimeout(done, slow)) : slow);
       if (rust.faults[command]) throw rust.faults[command];
       return structuredClone(commands[command](args)) ?? null;
     },

@@ -120,13 +120,14 @@ scene('Escape ends it while the next window is looked for', {}, async (p) => {
   await prepare(p, question({ of: 2 }), question({ at: 2, of: 2 }));
   await p.click('primary');
   await opened(p);
-  await p.rust(() => (window.fake.slow.answer = 700));
+  const answer = await p.hold('answer');
   await p.asked();
   await p.click('next');
   assert.equal(await p.enabled('ok'), false);
   await p.page.keyboard.press('Escape');
   await closed(p);
-  await p.page.waitForTimeout(900);
+  await answer();
+  await p.page.waitForTimeout(200);
   assert.equal(await dialog(p).count(), 0);
   assert.deepEqual(await p.asked(), [
     ['answer', { said: 'next' }],
