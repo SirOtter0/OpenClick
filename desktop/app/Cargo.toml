@@ -8,6 +8,11 @@ license.workspace = true
 repository.workspace = true
 publish.workspace = true
 
+# People see this name in the folder and in the Task Manager.
+[[bin]]
+name = "OpenClick"
+path = "src/main.rs"
+
 [dependencies]
 clicks = { path = "../clicks" }
 engine.workspace = true
