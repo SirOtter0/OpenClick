@@ -15,9 +15,7 @@ import {
   panel,
   press,
   program as setup,
-  ready,
   rest,
-  say,
 } from '../../desktop/check/panel.mjs';
 import {
   finish,
@@ -38,13 +36,6 @@ await person('place', { window: desk.cover, x: 900, y: 640, w: 400, h: 200 });
 await person('place', { window: target.window, ...BOX });
 await person('place', { window: desk.notes, ...NOTES });
 await rest();
-const SCREEN = { x: 960, y: 100, w: 960, h: 980 };
-const list = async (what) => {
-  console.log(`=== ${what}`);
-  for (const one of await windows())
-    if (/notif|toast|center|CoreWindow|Xaml/i.test(`${one.title} ${one.class}`))
-      console.log(JSON.stringify(one));
-};
 const inside = async (window) => {
   for (const one of await look(window)) console.log(`    ${JSON.stringify(one)}`);
 };
@@ -66,59 +57,52 @@ async function notice() {
   await close();
 }
 
+const front = async (what) => {
+  const { window } = await person('front');
+  const own = (await windows()).find((one) => one.window === window);
+  console.log(`=== ${what}: ${window} ${JSON.stringify(own ?? 'not in the list of windows')}`);
+  return window;
+};
+const WHOLE = { x: 1500, y: 0, w: 420, h: 1080 };
+
 await notice();
-for (let time = 0; time < 6; time++) {
-  await wait(500);
-  await list(`${time * 500 + 500} ms after closing`);
-}
-picture('quiet', SCREEN);
+await wait(2000);
 await keys(0x5b, 'N'.charCodeAt());
 await wait(2000);
-await list('the list of notices is open');
-picture('list', SCREEN);
-const center = (await windows()).find((one) => /notification/i.test(one.title));
-if (center) {
-  await inside(center.window);
-  const parts = await look(center.window);
-  const own = parts.find((one) => one.name.includes(say('closed')));
-  if (own) {
-    await person('click', middle(own.area));
-    await wait(3000);
-    console.log(`panel after a click in the list: ${Boolean(await panel())}`);
-    picture('clicked', SCREEN);
+const center = await front('the list of notices');
+await inside(center);
+picture('list', WHOLE);
+const own = (await look(center)).filter((one) => one.name.includes('keeps clicking'));
+console.log(`found ${own.length}`);
+if (own.length) {
+  await person('click', middle(own[0].area));
+  for (let time = 0; time < 10; time++) {
+    await wait(500);
+    if (await panel()) break;
   }
+  console.log(`panel after a click in the list: ${Boolean(await panel())}`);
+  await front('after the click');
 }
-if (!(await windows()).some((one) => /notification/i.test(one.title))) {
-  await keys(0x5b, 'N'.charCodeAt());
-  await wait(2000);
-}
-const again = (await windows()).find((one) => /notification/i.test(one.title));
-if (again) {
-  const bell = (await look(again.window)).find((one) => /disturb/i.test(one.name));
-  console.log(`bell ${JSON.stringify(bell)}`);
-  if (bell) await person('click', middle(bell.area));
-  await wait(1000);
-  await inside(again.window);
-  picture('loud', SCREEN);
-  await keys(0x1b);
-}
+await keys(0x5b, 'N'.charCodeAt());
+await wait(2000);
+const again = await front('the list once more');
+const bell = (await look(again)).find((one) => /disturb/i.test(one.name));
+console.log(`bell ${JSON.stringify(bell)}`);
+if (bell) await person('click', middle(bell.area));
+await wait(1000);
+picture('loud', WHOLE);
+await keys(0x1b);
 forget();
 await wait(1000);
 await notice();
-for (let time = 0; time < 6; time++) {
+await wait(1500);
+picture('banner', WHOLE);
+await person('click', { x: 1740, y: 960 });
+for (let time = 0; time < 10; time++) {
   await wait(500);
-  await list(`loud, ${time * 500 + 500} ms after closing`);
+  if (await panel()) break;
 }
-picture('toast', SCREEN);
-const toast = (await windows()).find((one) => /notification/i.test(one.title));
-if (toast) {
-  await inside(toast.window);
-  await person('click', middle(toast.area));
-  await wait(3000);
-  console.log(`panel after a click on the notice: ${Boolean(await panel())}`);
-  await ready('stop').then(
-    () => console.log('and it can be used'),
-    (error) => console.log(error.message),
-  );
-}
+console.log(`panel after a click on the banner: ${Boolean(await panel())}`);
+await front('after the banner');
+picture('after', WHOLE);
 finish(0);
