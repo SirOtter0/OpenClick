@@ -15,6 +15,8 @@ const LOOK_SELDOM: f64 = 5_000.0;
 const LONG: f64 = 10_000.0;
 /// Two calls are never so far apart, unless the computer slept in between.
 const SLEEP: f64 = 10_000.0;
+/// The same if a program that does not answer has held up the hand.
+const HANG: f64 = 60_000.0;
 
 /// Never repeated, so that a late answer cannot be taken for one of another run.
 static TICKET: AtomicU64 = AtomicU64::new(1);
@@ -269,8 +271,8 @@ impl Run {
         };
     }
 
-    fn slept(&mut self, now: f64) -> bool {
-        let slept = now - self.last_call > SLEEP;
+    fn slept(&mut self, now: f64, silent: bool) -> bool {
+        let slept = now - self.last_call > if silent { HANG } else { SLEEP };
         if slept {
             self.halt(Pause::Slept, self.position(self.last_call));
         }
@@ -281,7 +283,7 @@ impl Run {
     /// What to do at this time. Ask again after each answer.
     pub fn next(&mut self, now: f64) -> Next {
         let moving = matches!(self.phase, Phase::Running | Phase::Waiting(_));
-        if self.flight.is_some() || !moving || self.slept(now) {
+        if self.flight.is_some() || !moving || self.slept(now, false) {
             return Next::Rest;
         }
         if let (Phase::Waiting(_), Some(order)) = (self.phase, self.held) {
@@ -341,7 +343,11 @@ impl Run {
         if !self.active() {
             return;
         }
-        let asleep = now - self.last_call > SLEEP;
+        let silent = matches!(
+            outcome,
+            Outcome::Blocked(Wait::Silent) | Outcome::Unsure(Wait::Silent)
+        );
+        let asleep = now - self.last_call > if silent { HANG } else { SLEEP };
         let finished = if unsure {
             fired
         } else {
@@ -384,7 +390,8 @@ impl Run {
 
     /// The answer to `Next::Look`.
     pub fn looked(&mut self, now: f64, found: Found) {
-        if !matches!(self.phase, Phase::Waiting(_)) || self.slept(now) {
+        let silent = found == Found::Still(Wait::Silent);
+        if !matches!(self.phase, Phase::Waiting(_)) || self.slept(now, silent) {
             return;
         }
         match found {

@@ -27,7 +27,9 @@ use std::thread;
 use std::time::{Duration, Instant};
 use window::{Screen, Window};
 use windows::Win32::Foundation::POINT;
-use windows::Win32::System::WindowsProgramming::QueryInterruptTimePrecise;
+use windows::Win32::System::WindowsProgramming::{
+    QueryInterruptTimePrecise, QueryUnbiasedInterruptTimePrecise,
+};
 
 /// Why something cannot be chosen.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -254,10 +256,16 @@ impl Desk {
         let Some(control) = self.aims.get_mut(id).and_then(|aim| aim.control.as_mut()) else {
             return Press::Denied;
         };
-        match self.patience.ask(ANSWER, || control.press()) {
-            (Press::Done, _) => Press::Done,
-            (_, true) => Press::Unsure,
-            (press, _) => press,
+        let start = awake();
+        let (press, ended) = self.patience.ask(ANSWER, || control.press());
+        // Nothing ends a press through UI Automation. It waits until the program answers, and
+        // then says that all went well.
+        let late = awake().saturating_sub(start) >= ANSWER;
+        match press {
+            Press::Done if !late => Press::Done,
+            Press::Done => Press::Unsure,
+            _ if ended => Press::Unsure,
+            press => press,
         }
     }
 }
@@ -444,6 +452,12 @@ impl Hand for Desk {
             Err(halt) => halt.into(),
         }
     }
+}
+
+/// The time that the computer has been awake.
+fn awake() -> Duration {
+    // SAFETY: it only reads the clock, in units of 100 nanoseconds.
+    Duration::from_nanos(unsafe { QueryUnbiasedInterruptTimePrecise() }.saturating_mul(100))
 }
 
 /// The clock of Windows that goes on while the computer sleeps.

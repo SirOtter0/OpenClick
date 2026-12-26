@@ -443,7 +443,21 @@ async function presses() {
     // Nobody knows whether the program took the one that was under way.
     await run.ends({ clicks: [299, 300] });
   });
-  if (host === 'other') return;
+  if (host === 'other') {
+    await scene('a program that disables its button', async () => {
+      const run = await start(await button(), { count: 40 });
+      await until('', () => run.since('clicks') >= 5);
+      await person('click', { x: AT.x + 310, y: AT.y - 50 });
+      await wait(600);
+      const before = run.since('clicks');
+      await wait(200);
+      assert.equal(run.since('clicks'), before, 'clicks on a disabled button');
+      // The person has clicked in that window, so it is in front now.
+      await person('click', { x: NOTES.x + 300, y: NOTES.y + 200 });
+      await run.ends({ stay: false });
+    });
+    return;
+  }
   await scene('a page that draws its button again', async () => {
     const run = await start(await button());
     for (let time = 1; time <= 3; time++) {
@@ -503,6 +517,17 @@ async function presses() {
     assert.equal(elsewhere.count().clicks, others, 'clicks in the other page');
     await back();
     await run.ends({ clicks: [36, 40] });
+  });
+  await scene('a button in a quiet page that goes elsewhere', async () => {
+    // The browser keeps such a page as it is, and takes presses for it all the same.
+    const run = await start(await button(), { count: 3, every: 2500 });
+    await until('', () => run.since('clicks') === 1);
+    await wait(500);
+    await otherPage();
+    await run.reach('waiting', sleepy ? 'edge' : 'gone');
+    assert.equal((await run.status()).stats.actions, 1);
+    await back();
+    await run.ends();
   });
 }
 
@@ -625,7 +650,8 @@ async function general() {
     await run.reach('ended', 'limit');
   });
   await scene('the computer slept', async () => {
-    const run = await start(await bind('auto'), { count: 400 });
+    // Slowly, because a press that takes so long would be blamed on the program.
+    const run = await start(await bind('auto'), { count: 400, every: 1000 });
     await wait(500);
     assert.equal(await person('suspend', { process: hand.process, ms: 12_000 }), true);
     await run.reach('paused', 'slept');
@@ -660,39 +686,6 @@ async function last() {
 
 await tidy();
 await wait(1000);
-if (process.env.CHECK_STATES === 'true') {
-  const { talk } = await import('./stage.mjs');
-  const { join, resolve } = await import('node:path');
-  const states = talk(join(resolve(process.env.CHECK_TOOLS), 'states.exe'));
-  const print = async (name, order, details) =>
-    console.log(`STATES ${name}: ${(await states(order, details)).join(' ')}`);
-  const find = () => print('find', 'find', AT);
-  await find();
-  await print('there', 'ask');
-  if (host !== 'other') {
-    target.order('disable');
-    await wait(300);
-    await print('disabled', 'ask');
-    await print('disabled press', 'press');
-    await wait(1500);
-    await print('enabled again', 'ask');
-    for (const change of ['redraw', 'hide', 'reload', 'go']) {
-      await find();
-      target.order(change);
-      for (const ms of [30, 300, 2500]) {
-        await wait(ms);
-        await print(`${change} +${ms}`, 'ask');
-      }
-      await print(`${change} press`, 'press');
-      if (change === 'go') elsewhere.order('back');
-      await wait(3000);
-    }
-    await person('minimize', { window: target.window });
-    await wait(1000);
-    await print('minimized', 'ask');
-  }
-  finish(0);
-}
 await scene('the target is found', async () => {
   const { place, took } = await bind('auto');
   console.log(`        ${JSON.stringify(place)} in ${took} ms`);

@@ -20,7 +20,17 @@ if ($Kind -eq 'wpf') {
   }
   $button.Add_Click({ Count 'clicks' })
   $button.Add_MouseRightButtonUp({ Count 'right' })
-  $window.Content = $button
+  $nap = New-Object Windows.Controls.Button -Property @{
+    Width = 200; Height = 100; Content = 'Nap'; Name = 'nap'
+    HorizontalAlignment = 'Left'; VerticalAlignment = 'Top'; Margin = '400,160,0,0'
+  }
+  $timer = New-Object Windows.Threading.DispatcherTimer -Property @{ Interval = '0:0:1' }
+  $timer.Add_Tick({ $timer.Stop(); $button.IsEnabled = $true })
+  $nap.Add_Click({ $button.IsEnabled = $false; $timer.Start() })
+  $all = New-Object Windows.Controls.Grid
+  [void]$all.Children.Add($button)
+  [void]$all.Children.Add($nap)
+  $window.Content = $all
   $window.Add_ContentRendered({ Count })
   [void]$window.ShowDialog()
   return
@@ -57,7 +67,14 @@ if ($Kind -eq 'forms') {
       $dialog.Height = 200
       [void]$dialog.ShowDialog($form)
     })
-  $form.Controls.AddRange(@($button, $ask))
+  # Switches the first button off for a second.
+  $nap = New-Object Windows.Forms.Button -Property @{
+    Text = 'Nap'; Name = 'nap'; Left = 400; Top = 160; Width = 200; Height = 100
+  }
+  $timer = New-Object Windows.Forms.Timer -Property @{ Interval = 1000 }
+  $timer.Add_Tick({ $timer.Stop(); $button.Enabled = $true })
+  $nap.Add_Click({ $button.Enabled = $false; $timer.Start() })
+  $form.Controls.AddRange(@($button, $ask, $nap))
   $form.Add_Shown({ Count })
   [Windows.Forms.Application]::Run($form)
   return

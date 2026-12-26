@@ -30,7 +30,7 @@ function start(program, args, options = {}) {
 }
 
 /** A program that takes one JSON order in each line and gives one answer. */
-export function talk(program) {
+function talk(program) {
   const child = start(program, [], { stdio: ['pipe', 'pipe', 'inherit'] });
   const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
   let last = Promise.resolve();

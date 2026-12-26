@@ -297,6 +297,32 @@ fn a_gap_of_ten_seconds_pauses() {
 }
 
 #[test]
+fn a_program_that_hangs_is_not_taken_for_a_sleep() {
+    for outcome in [
+        Outcome::Unsure(Wait::Silent),
+        Outcome::Blocked(Wait::Silent),
+    ] {
+        let mut run = start(&profile());
+        let order = click(&mut run, 0.0);
+        run.clicked(order.ticket, 15_000.0, outcome);
+        assert_eq!(run.phase(), Phase::Waiting(Wait::Silent));
+        look(&mut run, 15_250.0);
+        run.looked(27_000.0, Found::Still(Wait::Silent));
+        assert_eq!(run.phase(), Phase::Waiting(Wait::Silent));
+        look(&mut run, 27_250.0);
+        run.looked(27_251.0, Found::Ready);
+        assert_eq!(run.phase(), Phase::Running);
+        // None of it counts as time of the run.
+        assert!(run.status(27_751.0).stats.run_elapsed_ms < 1.0);
+    }
+    // Nothing hangs for so long.
+    let mut run = start(&profile());
+    let order = click(&mut run, 0.0);
+    run.clicked(order.ticket, 60_001.0, Outcome::Unsure(Wait::Silent));
+    assert_eq!(run.phase(), Phase::Paused(Pause::Slept));
+}
+
+#[test]
 fn a_late_answer_counts_only_for_its_run() {
     let mut first = start(&profile());
     let mut second = start(&profile());

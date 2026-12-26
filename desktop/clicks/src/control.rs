@@ -28,6 +28,12 @@ pub(crate) enum State {
     Gone,
 }
 
+/// Who tells the state of the control: itself, or Windows in its place.
+enum Voice {
+    Own(IAccessible, i32),
+    Windows(IUIAutomationLegacyIAccessiblePattern),
+}
+
 enum Action {
     Invoke(IUIAutomationInvokePattern),
     Toggle(IUIAutomationTogglePattern),
@@ -54,6 +60,7 @@ pub struct Control {
     element: IUIAutomationElement,
     /// The one that worked last comes first.
     actions: Vec<Action>,
+    voice: Option<Voice>,
     /// A press has said so.
     lost: bool,
 }
@@ -63,7 +70,7 @@ pub struct Control {
 impl Control {
     /// Nothing if it cannot be pressed.
     pub fn of(element: &IUIAutomationElement, origin: POINT) -> Option<Control> {
-        let actions = actions_of(element);
+        let (actions, voice) = actions_of(element);
         if actions.is_empty() {
             return None;
         }
@@ -88,40 +95,46 @@ impl Control {
             },
             element: element.clone(),
             actions,
+            voice,
             lost: false,
         })
     }
 
     /// Ask before every press. Firefox and older Chromium take a press of a disabled control,
-    /// do nothing with it and say that all went well.
+    /// do nothing with it and say that all went well. Newer Chromium does the same for a page
+    /// that it only keeps for the way back.
     pub fn state(&self) -> std::result::Result<State, Halt> {
         if self.lost {
             return Ok(State::Gone);
         }
-        Ok(match there(self.disabled())? {
-            Some(false) => State::Ready,
-            Some(true) => State::Disabled,
-            None => State::Gone,
-        })
-    }
-
-    fn disabled(&self) -> Result<bool> {
         // SAFETY: see above.
-        if unsafe { self.element.CurrentIsEnabled() }?.as_bool() {
-            return Ok(false);
-        }
-        // Windows calls a control disabled that is gone from Firefox or from older Chromium,
-        // and every control in a hidden window of the latter. The control itself knows better.
-        let own = self.actions.iter().find_map(|action| match action {
-            Action::Direct(control, child) => Some((control, VARIANT::from(*child))),
-            _ => None,
-        });
-        let Some((control, child)) = own else {
-            return Ok(true);
+        let Some(enabled) = there(unsafe { self.element.CurrentIsEnabled() })? else {
+            return Ok(State::Gone);
         };
-        // SAFETY: see above.
-        let state = unsafe { control.get_accState(&child) }?;
-        Ok(i32::try_from(&state)? & STATE_SYSTEM_UNAVAILABLE.0 as i32 != 0)
+        let state = match &self.voice {
+            // SAFETY: see above.
+            Some(Voice::Own(control, child)) => unsafe {
+                control
+                    .get_accState(&VARIANT::from(*child))
+                    .and_then(|state| i32::try_from(&state))
+                    .map(|state| state as u32)
+            },
+            // SAFETY: see above.
+            Some(Voice::Windows(control)) => unsafe { control.CurrentState() },
+            None => Ok(0),
+        };
+        let Some(state) = there(state)? else {
+            return Ok(State::Gone);
+        };
+        Ok(match (&self.voice, enabled.as_bool()) {
+            _ if state & STATE_SYSTEM_UNAVAILABLE.0 != 0 => State::Disabled,
+            // Windows calls every control disabled in a hidden window of older Chromium. The
+            // control knows better.
+            (Some(Voice::Own(..)), _) | (_, true) => State::Ready,
+            (None, false) => State::Disabled,
+            // Firefox tells this about a control that is gone.
+            (Some(Voice::Windows(_)), false) => State::Gone,
+        })
     }
 
     pub fn press(&mut self) -> Press {
@@ -217,8 +230,9 @@ impl Action {
     }
 }
 
-fn actions_of(element: &IUIAutomationElement) -> Vec<Action> {
+fn actions_of(element: &IUIAutomationElement) -> (Vec<Action>, Option<Voice>) {
     let mut actions = Vec::new();
+    let mut voice = None;
     // SAFETY: COM calls with our own values, on the thread that made the objects.
     unsafe {
         if let Ok(found) = element.GetCurrentPatternAs(UIA_InvokePatternId) {
@@ -232,17 +246,22 @@ fn actions_of(element: &IUIAutomationElement) -> Vec<Action> {
         }
         let old: Result<IUIAutomationLegacyIAccessiblePattern> =
             element.GetCurrentPatternAs(UIA_LegacyIAccessiblePatternId);
-        if let Ok(found) = old
-            && found
+        if let Ok(found) = old {
+            let own = found.GetIAccessible().ok().zip(found.CurrentChildId().ok());
+            if found
                 .CurrentDefaultAction()
                 .is_ok_and(|name| !name.is_empty())
-        {
-            let direct = found.GetIAccessible().ok().zip(found.CurrentChildId().ok());
-            actions.push(Action::Default(found));
-            if let Some((control, child)) = direct {
-                actions.push(Action::Direct(control, child));
+            {
+                actions.push(Action::Default(found.clone()));
+                if let Some((control, child)) = own.clone() {
+                    actions.push(Action::Direct(control, child));
+                }
             }
+            voice = Some(match own {
+                Some((control, child)) => Voice::Own(control, child),
+                None => Voice::Windows(found),
+            });
         }
     }
-    actions
+    (actions, voice)
 }

@@ -20,7 +20,8 @@ pub trait Clock: Send + Sync + 'static {
     fn now(&self) -> f64;
 }
 
-/// What touches other programs. Neither call may take ten seconds.
+/// What touches other programs. Neither call may take ten seconds, unless a program holds it
+/// up. Then the answer has to say so.
 pub trait Hand {
     fn click(&mut self, target: &Target, order: &Order) -> Outcome;
     /// Whether the click that was held back could be made now.
