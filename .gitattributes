@@ -1,0 +1,2 @@
+# The same bytes on every system: checks compare files, and both programs are built from them.
+* text=auto eol=lf
