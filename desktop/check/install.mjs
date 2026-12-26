@@ -159,11 +159,13 @@ await scene('what it leaves on the computer', async () => {
 });
 /** The list with the notices of Windows. It is in no list of windows, but it comes to the front. */
 async function notices() {
-  await keys(KEYS.windows, 'N'.charCodeAt());
-  return until('the list of notices', async () => {
+  const list = async () => {
     const parts = await look(await person('front'));
     return parts.some((one) => one.id === 'NotificationCenterGrid') && parts;
-  });
+  };
+  // The same keys would close it.
+  if (!(await list())) await keys(KEYS.windows, 'N'.charCodeAt());
+  return until('the list of notices', list);
 }
 await scene('a notice when the panel closes for the first time opens it again', async () => {
   await choose();
