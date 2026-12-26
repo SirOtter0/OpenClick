@@ -454,7 +454,8 @@ async function presses() {
       assert.equal(run.since('clicks'), before, 'clicks on a disabled button');
       // The person has clicked in that window, so it is in front now.
       await person('click', { x: NOTES.x + 300, y: NOTES.y + 200 });
-      await run.ends({ stay: false });
+      // A press can be under way while the button is being disabled.
+      await run.ends({ stay: false, clicks: [39, 40] });
     });
     return;
   }

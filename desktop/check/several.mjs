@@ -85,7 +85,8 @@ await scene('both get their clicks in turn, one of them minimized', async () => 
   const pointer = await person('pointer');
   const since = await start({ limit: { kind: 'count', value: 40 } });
   const { stats } = await reach('ended', 'limit');
-  assert.deepEqual([stats.actions, stats.loops], [40, 20]);
+  // As in the extension, the last loop does not count if a limit ends it.
+  assert.deepEqual([stats.actions, stats.loops], [40, 19]);
   await counted(since, [20, 20]);
   assert.deepEqual(await person('pointer'), pointer, 'the pointer moved');
 });
