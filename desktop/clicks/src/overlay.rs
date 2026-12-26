@@ -3,7 +3,7 @@
 use crate::window::{Window, use_physical_pixels};
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{Sender, channel};
+use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::{self, JoinHandle};
 use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, POINT, RECT, SIZE, WPARAM};
@@ -65,6 +65,10 @@ pub(crate) trait Guest {
     /// Every few milliseconds.
     fn tick(&mut self) -> After;
     fn message(&mut self, message: &MSG) -> After;
+    /// The screen is clean, and somebody waits until this is done.
+    fn leave(&mut self) {}
+    /// Nobody waits any more.
+    fn stay(&mut self) {}
 }
 
 pub(crate) enum After {
@@ -75,8 +79,11 @@ pub(crate) enum After {
 
 /// Draws in a thread of its own, so that a program that answers slowly holds nothing up.
 pub(crate) struct Overlay {
-    thread: Option<JoinHandle<()>>,
+    /// Its number belongs to it as long as somebody holds on to the thread.
+    _thread: JoinHandle<()>,
     id: u32,
+    /// Hears when the screen is clean.
+    clean: Receiver<()>,
     /// The window of the label.
     label: isize,
     picture: Arc<Mutex<Picture>>,
@@ -86,13 +93,21 @@ impl Overlay {
     /// `make` is called in the thread that draws.
     pub fn new<G: Guest>(make: impl FnOnce() -> Option<G> + Send + 'static) -> Option<Overlay> {
         let (ready, started) = channel();
+        let (cleaned, clean) = channel();
         let picture = Arc::new(Mutex::new(Picture::default()));
         let next = picture.clone();
-        let thread = thread::spawn(move || run(make, &ready, &next));
+        let thread = thread::spawn(move || {
+            if let Some(mut guest) = run(make, &ready, &next) {
+                guest.leave();
+                let _ = cleaned.send(());
+                guest.stay();
+            }
+        });
         let (id, label) = started.recv().ok()?;
         Some(Overlay {
-            thread: Some(thread),
+            _thread: thread,
             id,
+            clean,
             label,
             picture,
         })
@@ -123,9 +138,8 @@ impl Drop for Overlay {
     /// Nothing is left on the screen afterwards.
     fn drop(&mut self) {
         self.post(WM_QUIT);
-        if let Some(thread) = self.thread.take() {
-            let _ = thread.join();
-        }
+        // An error says that the thread is over.
+        let _ = self.clean.recv();
     }
 }
 
@@ -146,26 +160,24 @@ impl Guest for Until {
     }
 }
 
+/// Draws until it is over, and gives the guest back.
 fn run<G: Guest>(
     make: impl FnOnce() -> Option<G>,
     ready: &Sender<(u32, isize)>,
     next: &Mutex<Picture>,
-) {
+) -> Option<G> {
     use_physical_pixels();
     let mut message = MSG::default();
     // The queue exists from the first question on.
     // SAFETY: it only looks at the messages of this thread.
     let _ = unsafe { PeekMessageW(&mut message, None, 0, 0, PM_NOREMOVE) };
-    let (Some(mut stage), Some(mut guest)) = (Stage::new(), make()) else {
-        return;
-    };
+    let mut stage = Stage::new()?;
+    let mut guest = make()?;
     // SAFETY: calls with our own values, on the thread that made the windows.
     unsafe {
         SetTimer(Some(stage.label.0), 1, FOLLOW, None);
         let label = stage.label.0.0 as isize;
-        if ready.send((GetCurrentThreadId(), label)).is_err() {
-            return;
-        }
+        ready.send((GetCurrentThreadId(), label)).ok()?;
         // It is over with WM_QUIT, or with an error.
         while GetMessageW(&mut message, None, 0, 0).0 > 0 {
             match message.message {
@@ -188,6 +200,7 @@ fn run<G: Guest>(
             }
         }
     }
+    Some(guest)
 }
 
 struct Stage {

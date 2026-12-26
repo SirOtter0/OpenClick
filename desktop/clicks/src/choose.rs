@@ -13,12 +13,14 @@ use std::time::{Duration, Instant};
 use windows::Win32::Foundation::{LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    GetAsyncKeyState, HOT_KEY_MODIFIERS, MOD_NOREPEAT, MOD_SHIFT, RegisterHotKey, UnregisterHotKey,
-    VIRTUAL_KEY, VK_DOWN, VK_ESCAPE, VK_LEFT, VK_RETURN, VK_RIGHT, VK_UP,
+    GetAsyncKeyState, GetDoubleClickTime, HOT_KEY_MODIFIERS, MOD_NOREPEAT, MOD_SHIFT,
+    RegisterHotKey, UnregisterHotKey, VIRTUAL_KEY, VK_DOWN, VK_ESCAPE, VK_LEFT, VK_RETURN,
+    VK_RIGHT, VK_UP,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    CallNextHookEx, HC_ACTION, HHOOK, MSG, MSLLHOOKSTRUCT, SetCursorPos, SetWindowsHookExW,
-    UnhookWindowsHookEx, WH_MOUSE_LL, WM_HOTKEY, WM_LBUTTONDOWN, WM_LBUTTONUP,
+    CallNextHookEx, GetMessageW, HC_ACTION, HHOOK, KillTimer, MSG, MSLLHOOKSTRUCT, SetCursorPos,
+    SetTimer, SetWindowsHookExW, UnhookWindowsHookEx, WH_MOUSE_LL, WM_HOTKEY, WM_LBUTTONDOWN,
+    WM_LBUTTONUP,
 };
 
 /// The words beside the pointer.
@@ -164,6 +166,8 @@ const DIRECTIONS: [(VIRTUAL_KEY, i32, i32); 4] = [
     (VK_DOWN, 0, 1),
 ];
 const FAR: i32 = 10;
+/// How far the hand can move during a double click, in pixels.
+const SHAKE: u32 = 40;
 
 thread_local! {
     /// The hook has no other way to find it.
@@ -173,8 +177,19 @@ thread_local! {
 struct Mouse {
     send: Sender<Event>,
     elevated: bool,
-    /// Where the button went down, if the click is ours.
-    down: Option<POINT>,
+    /// The button is down, and the click is ours.
+    down: Option<Down>,
+    /// The click before, which can be the one on the button of the panel. Who clicks twice out
+    /// of habit means only the first one.
+    last: (POINT, Instant),
+    /// Something was chosen, or the person has given up.
+    over: bool,
+}
+
+enum Down {
+    Chooses(POINT),
+    /// The second one of a double click.
+    Nothing,
 }
 
 impl Mouse {
@@ -183,18 +198,40 @@ impl Mouse {
     fn heard(&mut self, message: u32, point: POINT) -> bool {
         match message {
             WM_LBUTTONDOWN => {
-                self.down = window::at(point, self.elevated).is_ok().then_some(point);
+                self.down = if self.twice(point) {
+                    Some(Down::Nothing)
+                } else if !self.over && window::at(point, self.elevated).is_ok() {
+                    Some(Down::Chooses(point))
+                } else {
+                    None
+                };
                 self.down.is_some()
             }
             WM_LBUTTONUP => match self.down.take() {
-                Some(point) => {
+                Some(Down::Chooses(point)) => {
+                    self.last = (point, Instant::now());
                     let _ = self.send.send(Event::Chosen(point));
                     true
                 }
+                Some(Down::Nothing) => true,
                 None => false,
             },
             _ => false,
         }
+    }
+
+    fn twice(&self, point: POINT) -> bool {
+        let (last, _) = self.last;
+        !self.rest().is_zero()
+            && point.x.abs_diff(last.x) <= SHAKE
+            && point.y.abs_diff(last.y) <= SHAKE
+    }
+
+    /// The time that is left for a second click.
+    fn rest(&self) -> Duration {
+        // SAFETY: it only reads a setting of Windows, in milliseconds.
+        let time = Duration::from_millis(unsafe { GetDoubleClickTime() }.into());
+        time.saturating_sub(self.last.1.elapsed())
     }
 }
 
@@ -231,6 +268,8 @@ impl Catch {
             send: send.clone(),
             elevated,
             down: None,
+            last: (pointer().unwrap_or_default(), Instant::now()),
+            over: false,
         };
         MOUSE.set(Some(mouse));
         let key = |id: i32, how: HOT_KEY_MODIFIERS, key: VIRTUAL_KEY| {
@@ -295,17 +334,51 @@ impl Guest for Catch {
             }
         }
     }
+
+    /// The keys belong to the person again.
+    fn leave(&mut self) {
+        for id in ENTER..ARROWS + 2 * DIRECTIONS.len() as i32 {
+            // SAFETY: it takes back what `new` asked for, on the same thread.
+            let _ = unsafe { UnregisterHotKey(None, id) };
+        }
+        MOUSE.with_borrow_mut(|mouse| {
+            if let Some(mouse) = mouse {
+                mouse.over = true;
+            }
+        });
+    }
+
+    /// The second click of the one that has chosen goes nowhere either.
+    fn stay(&mut self) {
+        let rest = || {
+            MOUSE.with_borrow(|mouse| {
+                let mouse = mouse.as_ref()?;
+                let rest = mouse.rest();
+                // What went down has to come up here too.
+                (mouse.down.is_some() || !rest.is_zero()).then_some(rest)
+            })
+        };
+        let mut message = MSG::default();
+        while let Some(rest) = rest() {
+            // Windows calls the hook only while this thread waits for messages.
+            // SAFETY: calls with our own values, on the thread that has the hook.
+            unsafe {
+                let timer = SetTimer(None, 0, (rest.as_millis() as u32).max(15), None);
+                let more = GetMessageW(&mut message, None, 0, 0).0 > 0;
+                let _ = KillTimer(None, timer);
+                if !more {
+                    break;
+                }
+            }
+        }
+    }
 }
 
 impl Drop for Catch {
     fn drop(&mut self) {
+        self.leave();
         // SAFETY: it takes back what `new` asked for, on the same thread.
-        unsafe {
-            let _ = UnhookWindowsHookEx(self.hook);
-            for id in ENTER..ARROWS + 2 * DIRECTIONS.len() as i32 {
-                let _ = UnregisterHotKey(None, id);
-            }
-        }
+        let _ = unsafe { UnhookWindowsHookEx(self.hook) };
         MOUSE.set(None);
     }
 }
