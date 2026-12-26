@@ -188,6 +188,7 @@ jobs:
         # Edge puts a page to sleep that nobody can see, so a strip of it stays in sight.
         include:
           - { family: edge, how: partly covered }
+          - { family: chrome, how: at the pointer }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

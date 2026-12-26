@@ -1,10 +1,12 @@
 // Twenty minutes with the panel closed. The person writes somewhere else, and nobody sees the
-// program that gets the clicks, or only a strip of it. It takes that long, so only a commit with
-// [long] asks for it.
+// program that gets the clicks, or only a strip of it. At the pointer nobody can write elsewhere,
+// so there the person only moves it a little. It takes that long, so only a commit with [long]
+// asks for it.
 // CHECK_TOOLS=<folder of the examples>
-//   node long.mjs <OpenClick.exe> <family> <covered|minimized|partly covered>
+//   node long.mjs <OpenClick.exe> <family> <covered|minimized|partly covered|at the pointer>
 import assert from 'node:assert/strict';
 import {
+  AT,
   BOX,
   KEYS,
   NOTES,
@@ -19,6 +21,7 @@ import {
   press,
   program,
   quiet,
+  ready,
   rest,
   running,
   saved,
@@ -30,6 +33,7 @@ import { launch, open, openDesk, person, until, wait } from './stage.mjs';
 
 const how = process.argv[4];
 const CLICKS = 12_000;
+const pointer = how === 'at the pointer';
 const PER_SECOND = 10;
 const MINUTE = 60_000;
 
@@ -46,7 +50,8 @@ await scene(
   async () => {
     launch(program);
     await until('the panel', panel, 60);
-    await choose();
+    if (pointer) await press('at-pointer');
+    else await choose();
     await press('limit');
     await press('limit-count');
     await press('limit-value');
@@ -55,13 +60,17 @@ await scene(
     await press('ok');
     const before = target.count().clicks;
     await press('primary');
-    await counts(target, 5);
+    if (pointer) await ready('stop');
+    else await counts(target, 5);
     assert.ok(saved().includes(`"value":${CLICKS}`), 'the limit is another one');
     await close();
     const cover = (w) => person('place', { window: desk.cover, x: 20, y: 20, w, h: 760 });
-    if (how === 'minimized') await person('minimize', { window: target.window });
-    else await cover(how === 'covered' ? 860 : 760);
-    await rest();
+    if (pointer) await person('move', AT);
+    else {
+      if (how === 'minimized') await person('minimize', { window: target.window });
+      else await cover(how === 'covered' ? 860 : 760);
+      await rest();
+    }
 
     const arrived = () => target.count().clicks - before;
     const [from, early] = [Date.now(), arrived()];
@@ -81,14 +90,22 @@ await scene(
         `${use?.megabytes.toFixed(1)} MB, ${use?.seconds.toFixed(1)} s of the processor`,
       );
       const next = Date.now() + MINUTE;
-      const word = 'whilethepersonwrites';
-      strays += await person('work', {
-        x: NOTES.x + 100,
-        y: NOTES.y + 100,
-        text: word,
-        ms: 20_000,
-      });
-      text += word;
+      if (pointer) {
+        const place = { x: AT.x + (uses.length % 5), y: AT.y };
+        await person('move', place);
+        await wait(20_000);
+        const [x, y] = await person('pointer');
+        strays += x === place.x && y === place.y ? 0 : 1;
+      } else {
+        const word = 'whilethepersonwrites';
+        strays += await person('work', {
+          x: NOTES.x + 100,
+          y: NOTES.y + 100,
+          text: word,
+          ms: 20_000,
+        });
+        text += word;
+      }
       while (!over && Date.now() < next) await wait(250);
     }
     assert.ok(!((await all) instanceof Error), `only ${arrived()} clicks arrived`);
