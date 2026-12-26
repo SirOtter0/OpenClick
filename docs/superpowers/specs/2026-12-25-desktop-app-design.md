@@ -1,6 +1,6 @@
 # OpenClick for Windows: design
 
-Status: approved by the owner on 25 December 2026. The [plan](../plans/2026-12-25-desktop-app.md) says how it is built and what later measurements changed. The most important change: an Edge window that others cover completely sleeps as well, so a part of it has to stay in sight. The [Spanish version](2026-12-25-desktop-app-design.es.md) says the same in plain words, without the technical part.
+Status: approved by the owner on 25 December 2026. The [plan](../plans/2026-12-25-desktop-app.md) says how it is built and what later measurements changed. The most important change: an Edge window that others cover completely sleeps as well, so a part of it has to stay in sight. Later on 26 December the owner chose another panel and asked for clicks at the pointer: the [addition](2026-12-26-mouse-panel-design.md) names the parts of this document that it replaces. The [Spanish version](2026-12-25-desktop-app-design.es.md) says the same in plain words, without the technical part.
 
 ## What it is for
 

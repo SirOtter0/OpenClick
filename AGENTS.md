@@ -16,7 +16,7 @@ Start by reading docs/ROADMAP.md, docs/PROGRESS.md, docs/DECISIONS.md, docs/KNOW
 `desktop/` holds a program with rules of its own:
 
 - Rust decides and clicks. The panel is TypeScript without WXT. Use exact versions, both lockfiles and `--locked`. Write `unsafe` only where Windows needs it, with the reason why each block is sound.
-- Click only the target that the person chose. Never move the pointer, type, take the focus, read the texts or the picture of another program, get around a protection or start alone. The icon, the shortcut, the panel and a second start of OpenClick all have to offer Stop.
+- Click only the target that the person chose or, if they turned that on, where their pointer is. Such a click brings its window to the front, as their own would. Never move the pointer, type, take the focus in any other way, read the texts or the picture of another program, get around a protection or start alone. The icon, the shortcut, the panel and a second start of OpenClick all have to offer Stop.
 - Make no connections and write no log. Never store titles, addresses or folders.
 - A change that is only for Windows must leave both packages of the extension the same byte for byte.
 - Check every change in the clicks on real Windows desktops with `desktop/check`, and say what was not tested.

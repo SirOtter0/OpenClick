@@ -1,6 +1,6 @@
 # OpenClick para Windows: diseño
 
-Estado: aprobado por ti el 25 de diciembre de 2026. **Corrección del 26 de diciembre:** Edge también duerme la página cuando otras ventanas la tapan del todo, así que en Edge tiene que quedar a la vista una parte del juego. Si no, OpenClick espera y te avisa. El [plan de trabajo](../plans/2026-12-25-desktop-app.md), en inglés, dice cómo se construye. La [versión en inglés](2026-12-25-desktop-app-design.md) dice lo mismo y añade los detalles técnicos.
+Estado: aprobado por ti el 25 de diciembre de 2026. **Corrección del 26 de diciembre:** Edge también duerme la página cuando otras ventanas la tapan del todo, así que en Edge tiene que quedar a la vista una parte del juego. Si no, OpenClick espera y te avisa. Ese mismo día elegiste otro panel y pediste los clics con el cursor: lo cuenta [este otro documento](2026-12-26-mouse-panel-design.es.md). El [plan de trabajo](../plans/2026-12-25-desktop-app.md), en inglés, dice cómo se construye. La [versión en inglés](2026-12-25-desktop-app-design.md) dice lo mismo y añade los detalles técnicos.
 
 ## Para qué es
 
