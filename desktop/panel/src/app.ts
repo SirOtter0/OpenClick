@@ -103,6 +103,8 @@ export class App {
   private timer: number | undefined;
   private opener = '';
   private beside = false;
+  /** Enter is down, and this window has not lost the keyboard since. */
+  private enter = false;
   /** The last click, and what it was on. */
   private last = { time: -TWICE.ms, x: 0, y: 0, on: '' };
   private readonly shell = el('div', 'shell');
@@ -129,6 +131,10 @@ export class App {
     this.voice.setAttribute('role', 'status');
     root.replaceChildren(this.shell, this.box, this.voice);
     document.addEventListener('keydown', (event) => this.key(event));
+    document.addEventListener('keyup', ({ key }) => {
+      if (key === 'Enter') this.enter = false;
+    });
+    window.addEventListener('blur', () => (this.enter = false));
     document.addEventListener('click', (event) => this.twice(event), true);
     // Beside a dialog that has nothing to cancel. A hand that slips out of a field is not there.
     this.box.addEventListener('mousedown', ({ target }) => {
@@ -222,8 +228,13 @@ export class App {
 
   private key(event: KeyboardEvent) {
     // A held Enter presses again and again, and one place can start, pause and resume.
-    const button = event.target instanceof HTMLButtonElement;
-    if (event.repeat && event.key === 'Enter' && button) event.preventDefault();
+    // While the panel is away it does not hear that the key comes up, and for two seconds the
+    // browser takes the next press for the same one.
+    if (event.key === 'Enter') {
+      const button = event.target instanceof HTMLButtonElement;
+      if (event.repeat && this.enter && button) event.preventDefault();
+      this.enter = true;
+    }
     // The same Escape may just have closed a dialog.
     const escape = event.key === 'Escape' && !event.repeat;
     if (escape && !this.box.open && this.busy) this.act('stop');

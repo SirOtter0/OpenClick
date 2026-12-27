@@ -260,6 +260,9 @@ struct Catch {
     trust: Option<u32>,
     /// Enter may still be down from the button of the panel that brought us here.
     enter: bool,
+    /// Where it went down after that. It counts when it comes up, or the panel would come back
+    /// under the finger and take the same key for Start.
+    under: Option<POINT>,
 }
 
 impl Catch {
@@ -292,6 +295,7 @@ impl Catch {
             send,
             trust,
             enter: false,
+            under: None,
         })
     }
 }
@@ -299,7 +303,11 @@ impl Catch {
 impl Guest for Catch {
     fn tick(&mut self) -> After {
         // SAFETY: it only reads the state of one key.
-        self.enter |= unsafe { GetAsyncKeyState(i32::from(VK_RETURN.0)) } >= 0;
+        let up = unsafe { GetAsyncKeyState(i32::from(VK_RETURN.0)) } >= 0;
+        self.enter |= up;
+        if up && let Some(point) = self.under.take() {
+            let _ = self.send.send(Event::Chosen(point));
+        }
         After::Nothing
     }
 
@@ -313,7 +321,7 @@ impl Guest for Catch {
                     && let Some(point) = pointer()
                     && window::at(point, self.trust).is_ok()
                 {
-                    let _ = self.send.send(Event::Chosen(point));
+                    self.under = Some(point);
                 }
                 After::Nothing
             }
