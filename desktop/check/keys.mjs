@@ -111,6 +111,8 @@ async function first() {
 }
 await scene('Enter starts at once after a click has chosen', async () => {
   await first();
+  // A click at once would be the second half of a double click.
+  await wait(700);
   await person('click', AT);
   await until('the panel comes back', panel);
   // Not two seconds after the Enter before.
@@ -134,6 +136,8 @@ await scene('Enter that is held for long chooses and does no more', async () => 
   assert.equal(target.count().clicks, before);
   await press('primary');
   await counts(target, 5);
+  await press('stop');
+  await quiet(target);
 });
 await scene('Stop gets other keys, and the old ones are free', async () => {
   await press('settings');
