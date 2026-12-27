@@ -1,6 +1,6 @@
 # OpenClick privacy policy
 
-**Extension 1.2.0 and OpenClick for Windows 0.1.0 · 26 December 2026**
+**Extension 1.2.0 and OpenClick for Windows 0.1.0 · 27 December 2026**
 
 OpenClick comes from SirOtter0 and OpenClick contributors. It is a browser extension and a program for Windows. Neither of them has an account, ads, analytics, tracking identifiers, telemetry, a subscription service, remote code or an application server. The first sections are about the extension. [OpenClick for Windows](#openclick-for-windows) has its own.
 
@@ -51,14 +51,15 @@ OpenClick for Windows clicks a button or a point that you choose in another prog
 
 It asks other programs only for the type, identifier, place and size of controls and whether they can be used. It does not read texts or window titles, takes no pictures of the screen, never types and does not listen to what you write. Windows tells it only when somebody presses the shortcuts of OpenClick. It keeps no history and writes no log.
 
-**Connections.** The program makes none, and nothing about you reaches the developer. Two parts belong to Microsoft:
+**Connections.** The program makes none, and nothing about you reaches the developer. These parts belong to Microsoft:
 
 - The panel is drawn by WebView2, a part of Windows. It can send Microsoft the diagnostic data that your Windows settings allow, as in any other program that uses it. The panel shows only files of OpenClick, and with the panel closed WebView2 does not run. Its working files are in a folder of OpenClick in your account.
 - If WebView2 is missing, the installer downloads it from Microsoft.
+- With OpenClick from the Microsoft Store, the store installs and updates it. Microsoft shows its developer how many people have installed it and, from computers whose owner allows optional diagnostic data, reports about crashes. OpenClick itself adds nothing to that. The [privacy statement of Microsoft](https://privacy.microsoft.com/privacystatement) applies to the store.
 
 The program that you choose receives the clicks and can react to them as to yours, for example by sending something over the internet. Use OpenClick only where you may.
 
-To remove everything, uninstall OpenClick and tick **Delete the application data**. Without that, your profiles stay in `%APPDATA%\io.github.sirotter0.openclick`.
+To remove everything, uninstall OpenClick. If you installed it with the file from the releases, also tick **Delete the application data**. Without that, your profiles stay in `%APPDATA%\io.github.sirotter0.openclick`. With the version from the Microsoft Store, Windows always removes them together with the program.
 
 ## Contact and changes
 

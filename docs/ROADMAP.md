@@ -6,8 +6,9 @@
 2. Build the engine, the clicks, the panel, the icon, the shortcuts and the installer after the [plan](superpowers/plans/2026-12-25-desktop-app.md). Check each part on real desktops.
 3. Leave it running for twenty minutes in every program of the tests while somebody writes in another window. No click may get lost, and no letter may land in the wrong place.
 4. Try the installer with the real Cookie Clicker on the owner's computer. After that the owner publishes it.
+5. Prepare a [package for the Microsoft Store](desktop/STORE.md), because the owner's computer has Smart App Control, which blocks the installer. The owner creates the account, reserves the name and sends it, first to a private audience.
 
-Open after 0.1: the list of what [nobody has tested](desktop/TEST_REPORT.md#not-tested), a signature, and updates if the owner wants them. Macros, pressing keys, macOS and Linux need a design of their own.
+Open after 0.1: the list of what [nobody has tested](desktop/TEST_REPORT.md#not-tested), a signature for the installer, and updates for it if the owner wants them. Macros, pressing keys, macOS and Linux need a design of their own.
 
 ## 1.2 · Audit and public repository
 

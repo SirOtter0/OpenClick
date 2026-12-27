@@ -15,7 +15,7 @@ You need Windows 11 or Windows 10 (22H2), 64 bit.
 
 1. Download `OpenClick-0.1.0-windows-x64-setup.exe` from the [releases](https://github.com/SirOtter0/OpenClick/releases). To check the file, compare the result of `Get-FileHash .\OpenClick-0.1.0-windows-x64-setup.exe` in PowerShell with `SHA256SUMS`.
 2. Open it. The file has no signature, so Windows can show a warning. If the file comes from the releases of this project and its hash is right, choose **More info → Run anyway**. If your antivirus blocks it, do not turn the antivirus off. Tell us in an [issue](https://github.com/SirOtter0/OpenClick/issues).
-   On some computers with Windows 11 **Smart App Control** blocks programs without a signature and offers no **Run anyway**. Windows allows no exception for a single program, so OpenClick cannot run there while that protection is on ([what Microsoft says about it](https://support.microsoft.com/windows/smart-app-control-faq-285ea03d-fa88-4d56-882e-6698afdb7003)).
+   On some computers with Windows 11 **Smart App Control** blocks programs without a signature and offers no **Run anyway**. Windows allows no exception for a single program, so this file cannot run there while that protection is on ([what Microsoft says about it](https://support.microsoft.com/windows/smart-app-control-faq-285ea03d-fa88-4d56-882e-6698afdb7003)).
 3. Follow the steps. It installs only for you and asks for no administrator rights. The panel needs Microsoft WebView2, which is part of Windows 11. If it is missing, the installer downloads it from Microsoft.
 
 To update, open the installer of the new version. It closes OpenClick, which also ends a run, and keeps your profiles.
@@ -147,4 +147,4 @@ More in the [known limits](../KNOWN_ISSUES.md#openclick-for-windows), the [test 
 
 ## Remove it
 
-Open **Settings → Apps → Installed apps** in Windows, find OpenClick and choose **Uninstall**. Your profiles and settings stay on the computer unless you tick **Delete the application data**.
+Open **Settings → Apps → Installed apps** in Windows, find OpenClick and choose **Uninstall**. Your profiles and settings stay on the computer unless you tick **Delete the application data**. With the version from the Microsoft Store, Windows always deletes them too.

@@ -72,7 +72,7 @@ Without the panel, OpenClick needs memory for its icon and little else. The firs
 
 ## Packages and licenses
 
-The npm packages and the 447 Rust packages have no known vulnerability. Three Rust packages are not maintained any more. They belong to the Linux part of Tauri and are not in the program. `LICENSES.txt` beside the program holds the licenses of everything that travels with it. Both packages of the browser extension stay byte for byte the same.
+The npm packages have no known vulnerability. Of the 447 Rust packages in the list one has: `zbus`, with [RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724). Three more are not maintained any more. All four belong to the Linux part of Tauri and are not in the program, which the workflow checks for `zbus` each time. `LICENSES.txt` beside the program holds the licenses of everything that travels with it. Both packages of the browser extension stay byte for byte the same.
 
 | File                                    |     Bytes | SHA-256                                                            |
 | --------------------------------------- | --------: | ------------------------------------------------------------------ |

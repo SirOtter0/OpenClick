@@ -73,7 +73,7 @@ Then the owner removes the extension or turns it off, so that only one program c
 
 ## 3. Try the program with the real game
 
-`(Get-MpComputerStatus).SmartAppControlState` shows whether Smart App Control is on. It blocks programs without a signature, and Windows allows no exception for a single one. If it says `On`, or if the antivirus removes the file, do not look for a way around it. Tell the owner, publish only the extension and leave the branch as it is.
+`(Get-MpComputerStatus).SmartAppControlState` shows whether Smart App Control is on. It blocks programs without a signature, and Windows allows no exception for a single one. If it says `On`, or if the antivirus removes the file, do not look for a way around it. Tell the owner, publish only the extension and leave the branch as it is. For such a computer there is the [version for the Microsoft Store](../desktop/STORE.es.md), which the owner sends to Microsoft.
 
 The owner opens `..\release\windows\OpenClick-0.1.0-windows-x64-setup.exe`. Windows can show a warning because it has no signature: **Más información → Ejecutar de todas formas**. Then they open Cookie Clicker in a window of its own, in the browser or the Steam version that they use.
 

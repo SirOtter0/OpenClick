@@ -126,6 +126,7 @@ flowchart LR
 | [`app`](../desktop/app/src/main.rs)      | Tauri. Windows, icon, shortcuts, notices and the commands of the panel. It contains no `unsafe` code                 |
 | [`panel`](../desktop/panel/src/app.ts)   | TypeScript that draws what the app says. It holds no clock and decides nothing about a click                         |
 | [`shared`](../desktop/shared/)           | Cases that the extension and the engine both have to pass, and the digests of the extension's packages               |
+| [`store`](../desktop/store/)             | The [package for the Microsoft Store](desktop/STORE.md), with the same program as the installer                      |
 
 ### How a click is made
 

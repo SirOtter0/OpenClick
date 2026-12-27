@@ -62,6 +62,9 @@ const imageNames = [
       (key) => browser + '-' + key + '.png',
     ),
   ),
+  ...['running', 'choose', 'pointer', 'sequence'].flatMap((what) =>
+    ['en', 'es', 'ca'].map((locale) => 'windows-' + what + '-' + locale + '.png'),
+  ),
 ];
 for (const name of imageNames) assert(existsSync(join('docs/images', name)), name);
 for (const name of readdirSync('docs/images')) {
@@ -72,7 +75,8 @@ for (const name of readdirSync('docs/images')) {
   if (name.startsWith('promo-')) assert.equal(name, 'promo-' + size + '.png');
   else if (name.startsWith('panel-')) assert.equal(png.readUInt32BE(16), 394);
   else {
-    assert.equal(size, '1280x800', name);
+    // The store of Microsoft takes nothing smaller than 1366x768.
+    assert.equal(size, name.startsWith('windows-') ? '1440x810' : '1280x800', name);
     assert.equal(png[25], 2, 'store screenshot must be RGB');
   }
 }

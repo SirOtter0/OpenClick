@@ -21,7 +21,7 @@ Both build sequences from clicks and waits, keep profiles and speak English, Spa
 
 Leave it clicking in one program while you do something else. The window that gets the clicks can lie behind others.
 
-![The panel of OpenClick for Windows while it clicks in the game of the checks](docs/images/windows-running.png)
+![The panel of OpenClick for Windows while it clicks in the game of the checks](docs/images/windows-running-en.png)
 
 1. Download `OpenClick-0.1.0-windows-x64-setup.exe` and open it. It has no signature, so Windows can show a warning. [Check the file](docs/desktop/USER_GUIDE.md#install) and choose **More info → Run anyway**.
 2. Open the game in a window of its own. In OpenClick select **Choose where** and click the button of the game. **Try** sends one click.

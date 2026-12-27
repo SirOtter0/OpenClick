@@ -1,6 +1,6 @@
 # Store submission kit
 
-**Prepared for OpenClick 1.2.0. Official requirements checked 19 December 2026.** This is draft material for the owner. No listing, signature, submission, registration or payment has been made. Recheck the live dashboards before any authorized submission.
+**Prepared for OpenClick 1.2.0. Official requirements checked 19 December 2026.** This is draft material for the owner. OpenClick for Windows has [its own kit for the Microsoft Store](desktop/STORE.md). No listing, signature, submission, registration or payment has been made. Recheck the live dashboards before any authorized submission.
 
 ## Common listing fields
 

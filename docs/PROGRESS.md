@@ -279,3 +279,11 @@ A look through the finished panel found three faults, each with a scene that fai
 All scenes pass on the real desktops, and in sixteen sessions of twenty minutes all 12,000 clicks arrived each time, one of them at the pointer. The [test report](desktop/TEST_REPORT.md) has the numbers, and the [release steps](releases/README.md) hold the installer that was tested. The packages of the extension are byte for byte the same as before.
 
 Waiting for the owner: the real Cookie Clicker on their computer, and then the two releases. Nothing of the program is on `main` or published yet.
+
+## December 27 · Desktop version: a package for the Microsoft Store
+
+The owner's computer has Smart App Control, which blocks the installer because it has no signature. The owner chose the way through the Microsoft Store, which signs what it distributes. There is now a package with the same program, a [kit](desktop/STORE.md) with the texts in three languages, the answers for the forms and the pictures, and [steps in Spanish](desktop/STORE.es.md) for what only the owner can do. No account, name or package has been sent.
+
+On a real desktop the package installs, clicks, updates and goes away without a trace, and Microsoft's own certification kit passes it. One thing had to change in the program: from a package Windows showed none of its notices, because it knows the program there under another name. The scene for it failed first. The example policy for Smart App Control in Windows accepts the signature of the store, but no computer that has it on has tried OpenClick.
+
+Two things came up on the way. A scene of the panel looked at an animation of 380 ms and was too late on a slow machine, so it now holds the animation. And `zbus` got an advisory. It belongs to the Linux part of Tauri, which cannot use the corrected version yet. The workflow makes sure that it is not in the program for Windows.
