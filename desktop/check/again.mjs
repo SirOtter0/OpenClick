@@ -31,7 +31,7 @@ import {
   thing,
   title,
 } from './panel.mjs';
-import { launch, open, openDesk, person, picture, until, wait, windows } from './stage.mjs';
+import { hold, launch, open, openDesk, person, picture, until, wait, windows } from './stage.mjs';
 
 const desk = await openDesk();
 let target = await open(family, 'first');
@@ -135,6 +135,24 @@ await scene('no window has it, and then the program is open again', async () => 
   await show(target.window);
   await press('primary');
   await asks(target);
+  await press('ok');
+  await counts(target, 10);
+  await stop();
+});
+await scene('a program that has just been opened needs some seconds to answer', async () => {
+  const old = target.window;
+  await person('close', { window: old });
+  await until('the window is closed', async () =>
+    (await windows()).every(({ window }) => window !== old),
+  );
+  target = await open(family, 'slow');
+  await show(target.window);
+  // A computer that has just been started is that busy.
+  const over = hold(target.process, 5500);
+  await wait(300);
+  await press('primary');
+  await asks(target);
+  assert.equal(await over, true);
   await press('ok');
   await counts(target, 10);
   await stop();

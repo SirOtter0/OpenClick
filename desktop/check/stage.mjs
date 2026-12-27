@@ -55,6 +55,8 @@ function helper(name) {
 }
 export const person = helper('person.exe');
 export const hand = helper('hand.exe');
+/** Stops a whole program for a while. The person can go on meanwhile. */
+export const hold = (process, ms) => helper('person.exe')('suspend', { process, ms });
 /** Another hand. Windows trusts it less than all the other programs here, as at home. */
 export async function weakHand() {
   let caller;
