@@ -102,6 +102,17 @@
           });
           document.body.append(...others);
         },
+        // For the pictures: the button looks like a cookie.
+        dress: () => {
+          document.title = 'Cookies';
+          const chip = (x, y, size) =>
+            `radial-gradient(circle at ${x}% ${y}%, #3b2110 ${size}px, transparent ${size + 1}px)`;
+          const chips = [chip(26, 30, 15), chip(62, 17, 12), chip(82, 44, 14), chip(18, 62, 11)];
+          chips.push(chip(68, 76, 16), chip(40, 86, 10), chip(45, 24, 8), chip(33, 70, 7));
+          cookie().style.background = `${chips}, radial-gradient(circle at 38% 32%, #e0a765, #b5722f 78%)`;
+          cookie().style.boxShadow = '0 14px 40px #0009';
+          cookie().style.textShadow = '0 2px 10px #0009';
+        },
         // As a real one does: it counts by itself and draws all the time.
         busy: () => {
           const shop = document.createElement('div');
