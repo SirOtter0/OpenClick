@@ -51,5 +51,3 @@ tool('makeappx', 'pack', '/d', box, '/p', file, '/o');
 rmSync(box, { recursive: true });
 rmSync(settings);
 console.log(`${file}\n${values.name} ${values.version} ${values.publisher}`);
-if (/^CN=[0-]+$/.test(values.publisher))
-  console.log('The store refuses it until identity.json has the values of Partner Center.');
