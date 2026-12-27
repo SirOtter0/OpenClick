@@ -301,3 +301,5 @@ That run found something worse on its way. In one of eight runs the icon next to
 With both corrections everything ran once more, and all 45 jobs passed the first time: every scene, sixteen sessions of twenty minutes with 12,000 clicks each, the package with the owner's identity and Microsoft's kit. The [test report](desktop/TEST_REPORT.md) and the [release steps](releases/README.md) name this run and its installer. What is left for the store is the owner's: upload the package and submit it.
 
 The owner has submitted the package to the Microsoft Store. Microsoft has not decided yet, and nobody has installed it from there.
+
+The owner has published the extension: [OpenClick 1.2.0](https://github.com/SirOtter0/OpenClick/releases/tag/v1.2.0), with the tag on `e7ee6d0`. Its five files were downloaded without an account. Their digests are those of the tested packages, both manifests say 1.2.0 and ask for the same three permissions, and every link in the notes opens.

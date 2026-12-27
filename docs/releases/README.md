@@ -39,41 +39,28 @@ gh api repos/SirOtter0/OpenClick --jq .visibility
 gh release list
 ```
 
-The visibility is `public`, and there is no release yet. Then get both downloads into a folder outside the repository.
+The visibility is `public`, and the list has `v1.2.0`, the extension. Then get the installer into a folder outside the repository.
 
 ```powershell
-gh run download 51778994704 --name openclick-unsigned --dir ..\release\extension
 gh run download 52166693388 --name installer --dir ..\release\windows
-Get-FileHash ..\release\extension\*, ..\release\windows\* | ForEach-Object { '{0}  {1}' -f $_.Hash.ToLower(), (Split-Path $_.Path -Leaf) }
+Get-FileHash ..\release\windows\* | ForEach-Object { '{0}  {1}' -f $_.Hash.ToLower(), (Split-Path $_.Path -Leaf) }
 ```
 
 | File                                    | SHA-256                                                            |
 | --------------------------------------- | ------------------------------------------------------------------ |
-| `OpenClick-1.2.0-chromium.zip`          | `ce8d05be7bb00c96d18c0afc4167dec26a38c0be09806b289ec359aafc736ca6` |
-| `OpenClick-1.2.0-firefox-unsigned.xpi`  | `7be1c7d8be5d275baaf5b33c2c6d67c4a6e319a66a1912249a482cc081fb158e` |
-| `OpenClick-1.2.0-source.zip`            | `40d452a31d556f1716d6c8c9d95480bfc44a5ba704b991a0028b144ed746a5b1` |
-| `dependencies.json`                     | `195578743997dd1795a82817296cc22b4595b7501b8e19226cf11776e363ac42` |
 | `OpenClick-0.1.0-windows-x64-setup.exe` | `b79f84ea762e858280a57fb46814d489ceb4be062e135add5d6b1861a500b9a2` |
 
-Each folder also has a `SHA256SUMS` with the same values. GitHub keeps the files of the extension until 1 January 2027. If they are gone, `gh run rerun 51778994704` makes the same ones again from the same commit, and `gh run watch 51778994704` waits for them. That works for 30 days after 25 December 2026.
+The folder also has a `SHA256SUMS` with the same value.
 
-## 2. Try and publish the extension
+## 2. The extension is published
 
-1. Extract the Chromium ZIP into a new folder. The owner loads it in Chrome or Edge as the [installation guide](../INSTALLATION.md#chromium) says.
-2. In Cookie Clicker, the owner notes the number of cookie clicks in the statistics of the game. In the extension they choose **Elegir → Punto fijo** and the cookie, set 10 CPS and a limit of 7 clicks, and start. The number has to grow by 7.
-3. They start again without a limit and stop it with the button and with the keyboard shortcut.
+The owner published [OpenClick 1.2.0](https://github.com/SirOtter0/OpenClick/releases/tag/v1.2.0) on 27 December 2026, on the commit that was tested. All five files were downloaded afterwards without an account. They have the digests of the [verification record](../TEST_REPORT.md). There is nothing left to do for it here.
 
-If that works, publish it. The tag has to be on this commit, because its files come from there.
-
-```powershell
-gh release create v1.2.0 --target e7ee6d0aa1e35c98c3dac11a896ec53285ff47df --title "OpenClick 1.2.0" --notes-file docs/releases/1.2.0.md (Get-ChildItem ..\release\extension\*).FullName
-```
-
-Then the owner removes the extension or turns it off, so that only one program clicks in the next part.
+If the owner has it in the browser, they turn it off now, so that only one program clicks in the next part.
 
 ## 3. Try the program with the real game
 
-`(Get-MpComputerStatus).SmartAppControlState` shows whether Smart App Control is on. It blocks programs without a signature, and Windows allows no exception for a single one. If it says `On`, or if the antivirus removes the file, do not look for a way around it. Tell the owner, publish only the extension and leave the branch as it is. For such a computer there is the [version for the Microsoft Store](../desktop/STORE.es.md), which the owner sends to Microsoft.
+`(Get-MpComputerStatus).SmartAppControlState` shows whether Smart App Control is on. It blocks programs without a signature, and Windows allows no exception for a single one. If it says `On`, or if the antivirus removes the file, do not look for a way around it. Tell the owner, stop here and leave the branch as it is. For such a computer there is the [version for the Microsoft Store](../desktop/STORE.es.md), which the owner sends to Microsoft.
 
 The owner opens `..\release\windows\OpenClick-0.1.0-windows-x64-setup.exe`. Windows can show a warning because it has no signature: **Más información → Ejecutar de todas formas**. Then they open Cookie Clicker in a window of its own, in the browser or the Steam version that they use.
 

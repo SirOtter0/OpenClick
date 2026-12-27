@@ -15,7 +15,7 @@ This checklist covers the desktop packages. The [verification record](TEST_REPOR
 
 The [steps in detail](releases/README.md) hold the commands, the digests and the texts of both releases.
 
-- [ ] Publish the extension first, with the tag `v1.2.0` on the commit that was tested.
+- [x] Publish the extension first, with the tag `v1.2.0` on the commit that was tested.
 - [ ] Try the installer with the real Cookie Clicker on a computer of the owner: one hour behind other windows, the counter of the game, the four ways to stop, and the question after both programs were closed.
 - [ ] Merge the branch, and check that Verify and Desktop pass on `main`.
 - [ ] Create the release with the tag `desktop-v0.1.0`, with exactly the installer that was tried and its `SHA256SUMS`. Say that it has no signature.
@@ -55,7 +55,7 @@ These are decisions and settings of the owner. The open ones are not part of thi
 - [ ] Protect `main` with a ruleset: no force pushes, no deletion, and Verify must pass. Allow other contributors to run workflows only after approval.
 - [x] Add a description.
 - [ ] Add topics. Turn off the wiki and the projects if they stay empty.
-- [ ] Create a release with the five files of `dist/` if you want to offer packages. Mark the Firefox package as unsigned.
+- [x] Create a [release](https://github.com/SirOtter0/OpenClick/releases/tag/v1.2.0) with the five files of `dist/`. Its Firefox package is marked as unsigned.
 
 ## 1.1.0 fixed-point update
 
