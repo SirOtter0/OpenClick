@@ -2,7 +2,7 @@
 
 ## 0.1.0 · 27 December 2026
 
-Everything below ran on real Windows desktops, on throwaway machines of GitHub with Windows Server 2025 (build 26100), a screen of 1920 × 1080 and Windows in English. The code is that of [6759584](https://github.com/SirOtter0/OpenClick/commit/67595847caf9aac49c7ff4ad5ea8a37de2f780bf), and [one workflow run](https://github.com/SirOtter0/OpenClick/actions/runs/52145118010) holds all of it, with its logs. One of its 45 jobs, the store package, had to be played again with the same package: the check had read a notice before Windows gave it a place, and clicked in the corner of the screen. The check now waits for that. Nobody has tried it on a computer at home yet. See [what was not tested](#not-tested).
+Everything below ran on real Windows desktops, on throwaway machines of GitHub with Windows Server 2025 (build 26100), a screen of 1920 × 1080 and Windows in English. The code is that of [ea5a66e](https://github.com/SirOtter0/OpenClick/commit/ea5a66e9b69a8f11ea3bc7a94944cf158f81965a), and [one workflow run](https://github.com/SirOtter0/OpenClick/actions/runs/52166693388) holds all of it, with its logs. All of its 45 jobs passed the first time. Nobody has tried it on a computer at home yet. See [what was not tested](#not-tested).
 
 The clicks went to a page of the project that counts them like Cookie Clicker, and to two small Windows programs with a button. No check used the real game or a page of somebody else.
 
@@ -22,52 +22,52 @@ OpenClick clicked ten times a second with its panel closed. The person wrote in 
 
 | Program       | Window           | Clicks | Per second | Memory after 2 and 20 minutes | Processor time   |
 | ------------- | ---------------- | -----: | ---------: | ----------------------------- | ---------------- |
-| Chrome        | covered          | 12,000 |     10.000 | 5.9 and 5.9 MB                | 11.2 s in 19 min |
-| Chrome        | minimized        | 12,000 |     10.000 | 5.9 and 5.8 MB                | 11.3 s in 19 min |
-| Edge          | a strip in sight | 12,000 |     10.000 | 5.8 and 5.8 MB                | 10.0 s in 19 min |
-| Firefox       | covered          | 12,000 |      9.983 | 5.8 and 5.7 MB                | 18.4 s in 19 min |
-| Firefox       | minimized        | 12,000 |      9.973 | 5.9 and 5.8 MB                | 21.3 s in 19 min |
-| Electron 22   | covered          | 12,000 |     10.000 | 5.8 and 5.8 MB                | 3.1 s in 19 min  |
-| Electron 22   | minimized        | 12,000 |     10.001 | 5.9 and 5.9 MB                | 5.5 s in 19 min  |
-| Electron 30   | covered          | 12,000 |     10.001 | 6.0 and 6.0 MB                | 3.9 s in 19 min  |
-| Electron 30   | minimized        | 12,000 |     10.000 | 5.9 and 5.8 MB                | 1.0 s in 19 min  |
-| Electron 45   | covered          | 12,000 |     10.000 | 6.0 and 5.9 MB                | 6.5 s in 19 min  |
-| Electron 45   | minimized        | 12,000 |     10.000 | 5.8 and 5.8 MB                | 9.5 s in 19 min  |
-| Windows Forms | covered          | 12,000 |      9.995 | 6.0 and 5.9 MB                | 1.8 s in 19 min  |
-| Windows Forms | minimized        | 12,000 |      9.997 | 5.8 and 5.8 MB                | 8.8 s in 19 min  |
-| WPF           | covered          | 12,000 |      9.998 | 6.0 and 5.8 MB                | 10.5 s in 19 min |
-| WPF           | minimized        | 12,000 |     10.000 | 5.9 and 5.8 MB                | 7.4 s in 19 min  |
+| Chrome        | covered          | 12,000 |     10.000 | 5.9 and 5.9 MB                | 10.1 s in 19 min |
+| Chrome        | minimized        | 12,000 |     10.000 | 5.9 and 5.9 MB                | 5.0 s in 19 min  |
+| Edge          | a strip in sight | 12,000 |     10.000 | 5.9 and 5.9 MB                | 14.9 s in 19 min |
+| Firefox       | covered          | 12,000 |      9.975 | 6.0 and 5.9 MB                | 11.5 s in 19 min |
+| Firefox       | minimized        | 12,000 |      9.967 | 5.8 and 5.8 MB                | 17.0 s in 19 min |
+| Electron 22   | covered          | 12,000 |     10.000 | 5.8 and 5.8 MB                | 7.1 s in 19 min  |
+| Electron 22   | minimized        | 12,000 |     10.000 | 5.9 and 5.8 MB                | 1.8 s in 19 min  |
+| Electron 30   | covered          | 12,000 |     10.000 | 5.9 and 5.8 MB                | 8.5 s in 19 min  |
+| Electron 30   | minimized        | 12,000 |     10.000 | 6.0 and 5.9 MB                | 1.1 s in 19 min  |
+| Electron 45   | covered          | 12,000 |     10.000 | 5.9 and 5.8 MB                | 9.0 s in 19 min  |
+| Electron 45   | minimized        | 12,000 |     10.000 | 6.9 and 6.8 MB                | 4.5 s in 19 min  |
+| Windows Forms | covered          | 12,000 |     10.000 | 6.0 and 5.9 MB                | 10.4 s in 19 min |
+| Windows Forms | minimized        | 12,000 |     10.000 | 5.9 and 5.9 MB                | 12.3 s in 19 min |
+| WPF           | covered          | 12,000 |      9.995 | 5.9 and 5.8 MB                | 6.8 s in 19 min  |
+| WPF           | minimized        | 12,000 |      9.994 | 5.8 and 5.8 MB                | 5.6 s in 19 min  |
 
 All 12,000 clicks arrived each time, and none came too many. The written text was complete, the pointer moved only by the person, and the number was exactly the limit that had been set.
 
-In a sixteenth session OpenClick clicked where the pointer was, in Chrome. Nobody can write elsewhere then, so the person only moved the pointer a little now and then. Here too all 12,000 clicks arrived, 9.998 a second, with 5.1 to 5.8 MB of memory and one second of processor time.
+In a sixteenth session OpenClick clicked where the pointer was, in Chrome. Nobody can write elsewhere then, so the person only moved the pointer a little now and then. Here too all 12,000 clicks arrived, 9.998 a second, with 5.1 to 5.5 MB of memory and 12 seconds of processor time.
 
 ## What the checks cover
 
 | Part               | Scenes | What they look at                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | ------------------ | -----: | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Clicks             |    455 | In each of the eight programs: choosing with the mouse, with a double click and with the keyboard. Buttons and points in windows that are in sight, partly covered, covered, minimized, on another desktop and behind another tab, with the screen off and the computer locked. Pages that load again, go elsewhere, hide, disable or draw their button again. A program that hangs or is closed. Clicks where the pointer is: they follow it, wait on the taskbar, on the desktop and over a program of an administrator, and end when the computer is locked |
-| Whole program      |     41 | First start, choosing, trying, the four ways to stop, pausing, the counter, the file with the profiles, connections, everything with the keyboard alone and with other shortcuts, and a page that Edge puts to sleep                                                                                                                                                                                                                                                                                                                                           |
+| Whole program      |     43 | First start, choosing, trying, the four ways to stop, pausing, the counter, the file with the profiles, connections, everything with the keyboard alone, also Enter right after choosing and Enter that is held, other shortcuts, and a page that Edge puts to sleep                                                                                                                                                                                                                                                                                           |
 | Bigger screens     |      3 | The panel, the frame and the place of a click at 125, 150 and 175 %                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| At the pointer     |      8 | The second way to aim in the whole program: the panel, turning it on and off with the keys, waiting next to the clock with the panel closed                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| At the pointer     |      9 | The second way to aim in the whole program: the panel, turning it on and off with the keys, waiting next to the clock with the panel closed, and Stop while the taskbar hangs                                                                                                                                                                                                                                                                                                                                                                                  |
 | After a restart    |     28 | The question about the target, two windows of the same game, a program that was just opened and is still busy, a window with another size, a minimized game                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Several targets    |      5 | Two programs in turn and sequences with waits                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Installer          |     11 | The wizard, the notices of Windows, an update during a run, removal with and without the profiles, an account without administrator rights                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Store package      |     37 | The package for the Microsoft Store, installed: its entry in the Start menu, choosing, clicking, the notices, an update and the removal, and the scenes of the whole program, of the pointer and of the keyboard once more                                                                                                                                                                                                                                                                                                                                     |
-| Panel in a browser |    175 | Every view in three languages, light, dark and high contrast, with the rules of WCAG 2.2 AA in axe-core, and what it does when something goes wrong                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Store package      |     40 | The package for the Microsoft Store, installed: its entry in the Start menu, choosing, clicking, the notices, an update and the removal, and the scenes of the whole program, of the pointer and of the keyboard once more                                                                                                                                                                                                                                                                                                                                     |
+| Panel in a browser |    176 | Every view in three languages, light, dark and high contrast, with the rules of WCAG 2.2 AA in axe-core, and what it does when something goes wrong                                                                                                                                                                                                                                                                                                                                                                                                            |
 
 The engine has 101 tests in Rust, and the panel 33 in TypeScript. They use the same cases for sequences and programs, so both parts agree.
 
 ## Measurements
 
-| What                                                    | Result                                                                      |
-| ------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Request of 100 clicks a second                          | 99.1 to 100.0, depending on the program. Each click was counted             |
-| With the panel closed, at 10 clicks a second            | 6 MB of memory and less than 2 % of one processor core                      |
-| With the panel open                                     | 7 processes with 107 MB, almost all of it for WebView2                      |
-| WebView2 after the panel is closed                      | No process left                                                             |
-| Connections of `OpenClick.exe`, as Windows records them | None. WebView2 belongs to Microsoft and made some, one of them to Microsoft |
-| Installer and installed program                         | 2.0 MB and 7.1 MB                                                           |
+| What                                                    | Result                                                                          |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Request of 100 clicks a second                          | 95.8 to 100.0, depending on the program and the machine. Each click was counted |
+| With the panel closed, at 10 clicks a second            | 6 MB of memory and less than 2 % of one processor core                          |
+| With the panel open                                     | 7 processes with 106 to 110 MB, almost all of it for WebView2                   |
+| WebView2 after the panel is closed                      | No process left                                                                 |
+| Connections of `OpenClick.exe`, as Windows records them | None. WebView2 belongs to Microsoft and made some, one of them to Microsoft     |
+| Installer and installed program                         | 2.0 MB and 7.1 MB                                                               |
 
 Without the panel, OpenClick needs memory for its icon and little else. The first start of a new installation took longer on these machines, about 12 seconds, because Windows prepares WebView2.
 
@@ -77,7 +77,7 @@ The npm packages have no known vulnerability. Of the 447 Rust packages in the li
 
 | File                                    |     Bytes | SHA-256                                                            |
 | --------------------------------------- | --------: | ------------------------------------------------------------------ |
-| `OpenClick-0.1.0-windows-x64-setup.exe` | 2,128,602 | `cada4f120cde5558d73daad7fbcbfa7c3f5a0acbb48e6b6d44acd684519aed20` |
+| `OpenClick-0.1.0-windows-x64-setup.exe` | 2,121,720 | `b79f84ea762e858280a57fb46814d489ceb4be062e135add5d6b1861a500b9a2` |
 
 The installer stores the time at which the program was built, so another run gives a file with another digest. Only this one was tested.
 

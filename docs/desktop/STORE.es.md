@@ -15,7 +15,7 @@ Esta guía es para el dueño del proyecto. El paquete, los textos y las capturas
 
 El paquete ya lleva los datos de **Identidad del producto**: `SirOtter.OpenClick`, publicado por `SirOtter`. No son secretos: quedan a la vista en cualquier aplicación de la tienda. Si algún día cambian, díselo a Claude, porque la tienda rechaza un paquete con otros.
 
-1. Inicia sesión en GitHub y abre la [lista de pruebas de Windows](https://github.com/SirOtter0/OpenClick/actions/workflows/desktop.yml). Entra en la última que tenga la marca verde. Claude te da el enlace directo.
+1. Inicia sesión en GitHub y abre [esta prueba de Windows](https://github.com/SirOtter0/OpenClick/actions/runs/52166693388), que ha pasado entera. GitHub guarda el paquete hasta el 27 de marzo de 2027.
 2. Baja hasta **Artifacts** y descarga **store**. Es un archivo `.zip`.
 3. Descomprímelo. Dentro está `OpenClick-0.1.0-store-x64.msix`. No hace falta abrirlo: solo hay que subirlo.
 
