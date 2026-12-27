@@ -19,6 +19,17 @@ The [steps in detail](releases/README.md) hold the commands, the digests and the
 - [ ] Try the installer with the real Cookie Clicker on a computer of the owner: one hour behind other windows, the counter of the game, the four ways to stop, and the question after both programs were closed.
 - [ ] Merge the branch, and check that Verify and Desktop pass on `main`.
 - [ ] Create the release with the tag `desktop-v0.1.0`, with exactly the installer that was tried and its `SHA256SUMS`. Say that it has no signature.
+
+### Owner steps for the Microsoft Store
+
+The package, the texts and the pictures are ready. [The steps in Spanish](desktop/STORE.es.md) say what to do on each page.
+
+- [x] The package installs, clicks, shows its notices, updates and goes away without a trace, and the Windows App Certification Kit passes it.
+- [ ] Create the free account for individual developers and reserve the name.
+- [ ] Put the three values of _Product identity_ into `desktop/store/identity.json`, and take the package from the next run in which every job passes.
+- [ ] Bring the privacy policy to `main`, whose address the store shows.
+- [ ] Send it to a private audience, install it from the store on a computer with Smart App Control and try the real game.
+- [ ] Open it to everybody.
 - [ ] Download it once from outside and compare the digest.
 - [ ] If you like, name the program in the description of the repository too. It speaks only of the extension.
 

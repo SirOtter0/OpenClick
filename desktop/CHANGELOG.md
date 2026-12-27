@@ -2,7 +2,7 @@
 
 The [browser extension](../CHANGELOG.md) has a changelog and versions of its own.
 
-## 0.1.0 · 2026-12-26
+## 0.1.0 · 2026-12-27
 
 The first version. Leave it clicking in one program while you work in another.
 
@@ -17,4 +17,4 @@ The first version. Leave it clicking in one program while you work in another.
 - English, Spanish and Catalan, light and dark.
 - It installs without administrator rights, makes no connections and writes no log.
 
-It has no signature, so Windows can show a warning. Macros, pressing keys, updates by itself, macOS and Linux are not part of it. See the [known limits](../docs/KNOWN_ISSUES.md#openclick-for-windows) and [what was tested](../docs/desktop/TEST_REPORT.md).
+The installer has no signature, so Windows can show a warning. There is also a [package for the Microsoft Store](../docs/desktop/STORE.md), which has not been sent yet. Macros, pressing keys, updates by itself, macOS and Linux are not part of it. See the [known limits](../docs/KNOWN_ISSUES.md#openclick-for-windows) and [what was tested](../docs/desktop/TEST_REPORT.md).
