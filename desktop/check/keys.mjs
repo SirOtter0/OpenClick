@@ -1,6 +1,7 @@
 // The shortcuts, and OpenClick without a mouse, on a real Windows desktop.
 // CHECK_TOOLS=<folder of the examples> node keys.mjs <OpenClick.exe> <family>
 import assert from 'node:assert/strict';
+import { rmSync } from 'node:fs';
 import {
   AT,
   BOX,
@@ -10,6 +11,7 @@ import {
   counts,
   end,
   family,
+  folder,
   keys,
   kill,
   look,
@@ -95,6 +97,43 @@ await scene('the keyboard alone, from choosing to stopping', async () => {
   await keys(KEYS.enter);
   await quiet(target);
   assert.ok(target.count().clicks > before);
+});
+/** Enter on "Choose where", as a person who has the panel for the first time. */
+async function first() {
+  await kill();
+  rmSync(folder, { recursive: true, force: true });
+  launch(program);
+  await until('the panel', panel, 60);
+  await to('pick');
+  await keys(KEYS.enter);
+  await until('the panel hides', async () => !(await panel()));
+  await person('move', AT);
+}
+await scene('Enter starts at once after a click has chosen', async () => {
+  await first();
+  await person('click', AT);
+  await until('the panel comes back', panel);
+  // Not two seconds after the Enter before.
+  await to('primary');
+  await keys(KEYS.enter);
+  await counts(target, 5, 5);
+  await press('stop');
+  await quiet(target);
+});
+await scene('Enter that is held for long chooses and does no more', async () => {
+  await first();
+  // So long that the browser has forgotten the Enter before.
+  await wait(2500);
+  const before = target.count().clicks;
+  await person('hold', { key: KEYS.enter, times: 40 });
+  await person('release', { key: KEYS.enter });
+  await until('the panel comes back', panel);
+  await ready('primary');
+  await wait(1000);
+  assert.equal(await thing('stop'), undefined, 'it has started');
+  assert.equal(target.count().clicks, before);
+  await press('primary');
+  await counts(target, 5);
 });
 await scene('Stop gets other keys, and the old ones are free', async () => {
   await press('settings');

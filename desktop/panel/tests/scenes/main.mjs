@@ -707,6 +707,24 @@ scene('a held Enter does not press again', {}, async (p) => {
   assert.deepEqual(await p.asked(), [['act', { intent: 'start' }]]);
 });
 
+scene('Enter counts again after the panel was away', {}, async (p) => {
+  // It hides while the person chooses, so it does not hear that the key comes up. For the browser
+  // the next Enter within two seconds is then one that is still held.
+  await p.page.focus('#target');
+  await p.page.keyboard.down('Enter');
+  await p.page.waitForFunction(() => window.fake.asked.some(([name]) => name === 'pick'));
+  await p.page.evaluate(() => window.dispatchEvent(new window.Event('blur')));
+  await p.asked();
+  await p.page.focus('#primary');
+  await p.page.keyboard.down('Enter');
+  await p.page.waitForSelector('#stop', { timeout: 2000 });
+  for (let i = 0; i < 5; i++) await p.page.keyboard.down('Enter');
+  await p.page.keyboard.up('Enter');
+  await p.page.waitForTimeout(100);
+  const acts = (await p.asked()).filter(([name]) => name === 'act');
+  assert.deepEqual(acts, [['act', { intent: 'start' }]]);
+});
+
 scene('the right button opens no menu, except where text is written', {}, async (p) => {
   const prevented = (selector) =>
     p.page.evaluate((selector) => {

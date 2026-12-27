@@ -3,7 +3,7 @@ name: Probe
 on:
   push:
     branches: ['claude/**']
-    paths: ['.github/workflows/probe.yml', '.github/probe/**']
+    paths: ['.github/workflows/probe.yml']
 permissions:
   contents: read
   actions: read
@@ -15,7 +15,7 @@ jobs:
       fail-fast: false
       matrix:
         run: [52160112578]
-        copy: [1, 2, 3, 4, 5, 6, 7, 8]
+        copy: [1, 2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -29,6 +29,6 @@ jobs:
         run: |
           '{"name":"SirOtter0.OpenClick","publisher":"CN=00000000-0000-0000-0000-000000000000","publisherName":"SirOtter0","displayName":"OpenClick"}' | Set-Content desktop/store/identity.json
       - run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
-      - run: node .github/probe/keys.mjs (Get-Item store/*.msix).FullName edge
+      - run: node desktop/check/keys.mjs (Get-Item store/*.msix).FullName edge
         env:
           CHECK_TOOLS: tools

@@ -795,7 +795,10 @@ async function choices() {
     for (let time = 0; time < 3; time++) await press(KEYS.right);
     await press(KEYS.shift, KEYS.down);
     assert.deepEqual(await person('pointer'), [AT.x + 3, AT.y + 10]);
-    await press(KEYS.enter);
+    // It counts when the key comes up, so that the panel does not come back under the finger.
+    await person('hold', { key: KEYS.enter, times: 10 });
+    assert.equal((await hand('chosen')).choosing, true, 'Enter is still down');
+    await person('release', { key: KEYS.enter });
     const place = await chosen();
     assert.equal(place?.control?.id, id);
     assert.deepEqual(place.point, { x: first.point.x + 3, y: first.point.y + 10 });
