@@ -171,8 +171,13 @@ function plain(kind, title) {
   start('powershell.exe', [...script, join(here, 'plain.ps1'), ...args]);
 }
 
+// The PowerShell of Windows. A newer one that started this program would lend it its own modules,
+// which do not work there.
+const env = Object.fromEntries(
+  Object.entries(process.env).filter(([name]) => name.toLowerCase() !== 'psmodulepath'),
+);
 export const shell = (script) =>
-  execFileSync('powershell.exe', ['-NoProfile', '-Command', script], { encoding: 'utf8' });
+  execFileSync('powershell.exe', ['-NoProfile', '-Command', script], { encoding: 'utf8', env });
 
 /** What Windows tells about this place, from the inside out. For a scene that breaks. */
 export const chain = ({ x, y }) =>

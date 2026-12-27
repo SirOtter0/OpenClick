@@ -168,13 +168,6 @@ jobs:
         env:
           CHECK_TOOLS: tools
           CHECK_PICTURES: ${{ contains(github.event.head_commit.message, '[pictures]') }}
-      - name: What Smart App Control accepts
-        if: matrix.what == 'certify' && !cancelled()
-        run: |
-          $folder = 'C:/Windows/schemas/CodeIntegrity/ExamplePolicies'
-          Get-ChildItem $folder | ForEach-Object Name
-          $file = Get-ChildItem $folder -Filter *SmartApp*.xml | Select-Object -First 1
-          if ($file) { Get-Content -Raw $file.FullName }
   app:
     needs: [build, program]
     runs-on: windows-latest

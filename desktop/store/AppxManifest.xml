@@ -6,7 +6,7 @@
   IgnorableNamespaces="uap rescap">
   <Identity Name="{name}" Publisher="{publisher}" Version="{version}" ProcessorArchitecture="x64" />
   <Properties>
-    <DisplayName>OpenClick</DisplayName>
+    <DisplayName>{displayName}</DisplayName>
     <PublisherDisplayName>{publisherName}</PublisherDisplayName>
     <Logo>images\StoreLogo.png</Logo>
   </Properties>
@@ -21,7 +21,7 @@
   <Applications>
     <Application Id="OpenClick" Executable="OpenClick.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
-        DisplayName="OpenClick"
+        DisplayName="{displayName}"
         Description="{description}"
         BackgroundColor="transparent"
         Square150x150Logo="images\Square150x150Logo.png"
