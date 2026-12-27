@@ -14,7 +14,6 @@ import {
   panel,
   press,
   program,
-  quiet,
   ready,
   rest,
 } from '../../desktop/check/panel.mjs';
@@ -38,7 +37,20 @@ await person('place', { window: desk.notes, ...NOTES });
 await rest();
 const start = Date.now();
 const tell = (...words) => console.log(`PROBE ${String(Date.now() - start).padStart(6)}`, ...words);
+// The button of the panel in the taskbar has a name like this one too, so the panel is closed.
 const name = async () => JSON.stringify((await icon()).name);
+/** How long clicks still come after the keys for Stop. */
+async function stopped() {
+  const from = Date.now();
+  await stop();
+  let [last, at] = [target.count().clicks, Date.now()];
+  while (Date.now() - at < 1500) {
+    const now = target.count().clicks;
+    if (now !== last) [last, at] = [now, Date.now()];
+    await wait(20);
+  }
+  return at - from;
+}
 const toggle = () => keys(KEYS.ctrl, KEYS.shift, KEYS.f7);
 const stop = () => keys(KEYS.ctrl, KEYS.shift, KEYS.f8);
 
@@ -46,52 +58,41 @@ launch(program);
 await until('the panel', panel, 60);
 await press('at-pointer');
 await ready('primary');
+await close();
+await wait(1000);
+await person('move', AT);
 if (how === 'held') {
   const bar = (await windows()).find((one) => one.class === 'Shell_TrayWnd');
-  for (const ms of [2000, 6000, 12000]) {
-    await rest();
-    await person('move', AT);
+  for (const [ms, first] of [
+    [3000, 1200],
+    [8000, 1200],
+    [15000, 1200],
+    [15000, 6000],
+  ]) {
     await toggle();
     await counts(target, 15);
-    tell(`before, ${ms}:`, await name());
-    await person('move', AT);
     const over = hold(bar.process, ms);
-    await wait(300);
-    const from = Date.now();
-    await stop();
-    await quiet(target);
-    tell('stopped after', Date.now() - from);
+    await wait(first);
+    tell(`held for ${ms}, Stop after ${first}: the last click came`, await stopped(), 'ms later');
     await over;
-    for (const more of [500, 1500, 3000, 5000]) {
+    for (const more of [500, 2000, 4000]) {
       await wait(more);
-      tell(`after ${ms}:`, await name());
+      tell('   the icon:', await name());
     }
+    await person('move', AT);
   }
 } else {
-  for (let time = 0; time < 12; time++) {
-    await rest();
-    await person('move', AT);
+  for (let time = 0; time < 60; time++) {
     await toggle();
     await counts(target, 10);
-    await press('stop');
-    await ready('primary');
-    await quiet(target);
-    if (time % 3 === 2) {
-      await close();
-      await wait(1500);
-    }
-    let last = await name();
-    tell(`round ${time}:`, last);
+    const took = await stopped();
+    const last = await name();
+    tell(`round ${time}: ${took} ms`, last);
     if (last.includes('Running'))
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < 3; i++) {
         await wait(2000);
         tell('   later:', await name());
       }
-    if (time % 3 === 2) {
-      launch(program);
-      await until('the panel', panel, 60);
-      await ready('primary');
-    }
   }
 }
 await kill();
