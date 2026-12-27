@@ -100,7 +100,8 @@ impl Tray {
         })
     }
 
-    /// Shows how the run is doing, until the program ends.
+    /// Shows how the run is doing, until the program ends. What Windows did not take, it gets
+    /// again.
     pub fn follow(&self, app: &AppHandle, events: &Receiver<Event>) {
         let shared = app.state::<Shared>();
         let mut shown: Option<Look> = None;
@@ -117,15 +118,18 @@ impl Tray {
                     words.say("waits.keys").replace("{keys}", &keys)
                 }),
             };
+            let active = now.face.active;
             if shown.as_ref() != Some(&now) {
-                let _ = self.show(&now, shown.as_ref());
+                // The thread of the windows does it. While it waits for a taskbar that hangs, it
+                // hears no keys, and nothing could stop the clicks.
+                let done = clicks::taskbar_answers() && self.show(&now, shown.as_ref()).is_ok();
+                shown = done.then_some(now);
             }
-            let event = if now.face.active {
+            let event = if active || shown.is_none() {
                 events.recv_timeout(RENEW)
             } else {
                 events.recv().map_err(|_| RecvTimeoutError::Disconnected)
             };
-            shown = Some(now);
             match event {
                 Ok(Event::Notice(notice)) => {
                     if let Some(text) = face::notice(shared.words(), notice) {

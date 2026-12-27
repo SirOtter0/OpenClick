@@ -23,7 +23,7 @@ use engine::run::{Found, Order, Outcome, Wait};
 use engine::runner::{Clock, Hand};
 use eyes::Eyes;
 use overlay::Overlay;
-pub use own::{front, full_speed};
+pub use own::{front, full_speed, taskbar_answers};
 use page::{Page, Tab};
 use patience::Patience;
 pub use seek::Whereabouts;

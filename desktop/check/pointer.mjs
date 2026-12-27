@@ -29,7 +29,7 @@ import {
   scene as play,
   thing,
 } from './panel.mjs';
-import { launch, open, openDesk, person, picture, until, wait } from './stage.mjs';
+import { hold, launch, open, openDesk, person, picture, until, wait, windows } from './stage.mjs';
 
 const desk = await openDesk();
 const target = await open(family);
@@ -113,6 +113,19 @@ await scene('it waits next to the clock for its keys', async () => {
   }
   assert.equal(await panel(), undefined, 'the panel came back');
   await there();
+});
+await scene('Stop works while the taskbar hangs', async () => {
+  const bar = (await windows()).find((one) => one.class === 'Shell_TrayWnd');
+  await toggle();
+  await counts(target, 10);
+  // The icon gets the new count every second, and Windows waits for the taskbar then.
+  const over = hold(bar.process, 8000);
+  await wait(2500);
+  await stop();
+  await quiet(target);
+  await over;
+  const idle = say('waits.keys', { keys: 'Ctrl + Shift + F7' });
+  await until('the icon tells it afterwards', async () => (await icon()).name.includes(idle));
 });
 await scene('Exit in the menu of the icon ends the program', async () => {
   await (await menu()).press('exit');
