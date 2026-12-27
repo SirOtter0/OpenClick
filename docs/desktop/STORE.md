@@ -1,6 +1,6 @@
 # OpenClick for Windows in the Microsoft Store
 
-**Prepared for 0.1.0. What Microsoft asks for was looked up on 27 December 2026.** No account, name, package or listing has been sent. That is for the owner alone, and the [steps in Spanish](STORE.es.md) lead through it. The kit for the browser stores is [another document](../STORES.md).
+**Prepared for 0.1.0. What Microsoft asks for was looked up on 27 December 2026.** The owner submitted it on 27 December 2026, following the [steps in Spanish](STORE.es.md). Microsoft has not decided yet. The kit for the browser stores is [another document](../STORES.md).
 
 - [Why the store](#why-the-store) · [The package](#the-package) · [What is checked](#what-is-checked) · [Answers for Partner Center](#answers-for-partner-center)
 - [Texts](#texts): [English](#english) · [Español](#español) · [Català](#català)
