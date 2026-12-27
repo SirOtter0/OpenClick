@@ -85,14 +85,24 @@ await scene('the first start, choosing and clicking', async () => {
   await press('primary');
   await counts(target, 20);
 });
+/** It asks once after a new start. */
+const begin = async () => {
+  if (await thing('stop')) return;
+  await press('primary');
+  await until('the run', async () => {
+    if (await thing('ok')) await press('ok');
+    return thing('stop');
+  });
+};
 await scene('a notice says where it is when the panel closes for the first time', async () => {
-  if (!(await thing('stop'))) await press('primary');
+  await begin();
   await close();
   await told();
   assert.equal(await launch(program), 0);
   await ready('stop');
 });
 await scene('a click on a notice that says why it waits opens the panel', async () => {
+  await begin();
   await waits(target);
   await person('place', { window: target.window, ...BOX });
   await counts(target, 5);
@@ -107,7 +117,7 @@ await scene('all that it keeps is in the folder of the package', async () => {
     assert.ok(!existsSync(join(place, ID)), `there is something in ${place}`);
 });
 await scene('an update from the store keeps the profiles', async () => {
-  if (!(await thing('stop'))) await press('primary');
+  await begin();
   await counts(target, 5);
   const before = saved();
   const next = version.replace(/^(\d+\.\d+)\.\d+/, '$1.9');
@@ -122,12 +132,7 @@ await scene('an update from the store keeps the profiles', async () => {
   await ready('primary');
 });
 await scene('taking it away while it clicks leaves nothing', async () => {
-  await press('primary');
-  await until('five clicks', async () => {
-    // It asks once after a new start.
-    if (await thing('ok')) await press('ok');
-    return target.count().clicks > 0 && (await thing('stop'));
-  });
+  await begin();
   await counts(target, 5);
   remove();
   assert.equal(found(), undefined);

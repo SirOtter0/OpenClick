@@ -4,6 +4,7 @@ use crate::state::{Shared, lock};
 use std::sync::Mutex;
 use std::thread;
 use tauri::{AppHandle, Manager};
+use windows::ApplicationModel::Package;
 use windows::Data::Xml::Dom::XmlDocument;
 use windows::Foundation::TypedEventHandler;
 use windows::UI::Notifications::{ToastNotification, ToastNotificationManager};
@@ -38,7 +39,11 @@ fn tell(app: &AppHandle, text: &str) -> Result<()> {
         panel::open(&own);
         Ok(())
     }))?;
-    ToastNotificationManager::CreateToastNotifierWithId(&identifier(app))?.Show(&toast)?;
+    let notifier = match identifier(app) {
+        Some(own) => ToastNotificationManager::CreateToastNotifierWithId(&own),
+        None => ToastNotificationManager::CreateToastNotifier(),
+    };
+    notifier?.Show(&toast)?;
     *lock(&LAST) = Some(toast);
     Ok(())
 }
@@ -47,13 +52,17 @@ fn tell(app: &AppHandle, text: &str) -> Result<()> {
 pub fn clear(app: &AppHandle) {
     *lock(&LAST) = None;
     let name = HSTRING::from(NAME);
-    let _ = ToastNotificationManager::History()
-        .and_then(|history| history.RemoveGroupedTagWithId(&name, &name, &identifier(app)));
+    let _ = ToastNotificationManager::History().and_then(|history| match identifier(app) {
+        Some(own) => history.RemoveGroupedTagWithId(&name, &name, &own),
+        None => history.RemoveGroupedTag(&name, &name),
+    });
 }
 
-/// The installer gives the same one to the entry in the Start menu.
-fn identifier(app: &AppHandle) -> HSTRING {
-    HSTRING::from(app.config().identifier.as_str())
+/// The installer gives the same one to the entry in the Start menu. A program from a package has
+/// none: there Windows knows by itself who says something, and refuses any other name.
+fn identifier(app: &AppHandle) -> Option<HSTRING> {
+    let packaged = Package::Current().is_ok();
+    (!packaged).then(|| HSTRING::from(app.config().identifier.as_str()))
 }
 
 /// The first time that the panel is closed and OpenClick stays, because Windows may tuck the icon

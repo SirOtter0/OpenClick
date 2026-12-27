@@ -23,6 +23,7 @@ tauri = { version = "=2.13.1", features = ["custom-protocol", "tray-icon"] }
 tauri-plugin-global-shortcut = "=2.4.1"
 tauri-plugin-single-instance = "=2.5.5"
 windows = { workspace = true, features = [
+  "ApplicationModel",
   "Data_Xml_Dom",
   "Foundation",
   "UI_Notifications",
