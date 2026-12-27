@@ -43,22 +43,29 @@ for (let round = 1; round <= 12; round++) {
     await p.counts(target, 5);
     await p.close();
     await person('minimize', { window: target.window });
-    const first = await until('the notice', async () => ((await seen()).text ? seen() : null), 25);
+    const first = await until(
+      'the notice',
+      async () => {
+        const now = await seen();
+        return now.text && now;
+      },
+      25,
+    );
     const found = at();
     if (!first.text) console.log(`round ${round}: it was gone when it was looked at twice`);
     const area = first.text?.area;
     const place = p.middle(area);
-    const under = await person('under', place);
     await person('click', place);
     const clicked = at();
     const again = (await seen()).text?.area;
     const opened = await until('the panel', p.panel, 8).catch(() => null);
     console.log(
       `round ${round}: ${opened ? 'opened' : 'NOT OPENED'}; seen ${found} ms, clicked ${clicked} ms, ` +
-        `area ${area}, then ${again}, window ${first.window}, under the click ${under}, end ${at()} ms`,
+        `area ${area}, then ${again}, window ${first.window}, end ${at()} ms`,
     );
     if (!opened) {
       bad++;
+      await wait(300);
       const late = await seen();
       console.log(`  now under: ${late.window}, notice ${late.text?.area}`);
       for (const one of late.all.slice(0, 12))
