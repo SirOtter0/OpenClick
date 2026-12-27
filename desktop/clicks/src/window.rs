@@ -2,9 +2,10 @@
 use crate::{Halt, Refusal};
 use engine::run::Wait;
 use std::ffi::c_void;
+use std::time::Duration;
 use windows::Win32::Foundation::{
-    CloseHandle, ERROR_ACCESS_DENIED, ERROR_INVALID_WINDOW_HANDLE, HANDLE, HWND, LPARAM, POINT,
-    RECT, WPARAM,
+    CloseHandle, ERROR_ACCESS_DENIED, ERROR_INVALID_WINDOW_HANDLE, FILETIME, HANDLE, HWND, LPARAM,
+    POINT, RECT, WPARAM,
 };
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
 use windows::Win32::Graphics::Gdi::{ClientToScreen, ScreenToClient};
@@ -16,9 +17,10 @@ use windows::Win32::System::StationsAndDesktops::{
     CloseDesktop, DESKTOP_CONTROL_FLAGS, DESKTOP_READOBJECTS, GetUserObjectInformationW,
     OpenInputDesktop, UOI_NAME,
 };
+use windows::Win32::System::SystemInformation::GetSystemTimeAsFileTime;
 use windows::Win32::System::Threading::{
-    OpenProcess, OpenProcessToken, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
-    QueryFullProcessImageNameW,
+    GetProcessTimes, OpenProcess, OpenProcessToken, PROCESS_NAME_WIN32,
+    PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
 };
 use windows::Win32::UI::HiDpi::{
     DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, GetDpiForWindow, SetThreadDpiAwarenessContext,
@@ -338,6 +340,21 @@ fn file_of(process: u32) -> Option<String> {
     .ok()?;
     let path = String::from_utf16_lossy(&buffer[..length as usize]);
     path.rsplit('\\').next().map(str::to_owned)
+}
+
+/// How long a program has been open. Nothing if Windows does not tell.
+pub(crate) fn age(process: u32) -> Option<Duration> {
+    let handle = open(process)?;
+    let [mut start, mut end, mut kernel, mut user] = [FILETIME::default(); 4];
+    // SAFETY: the times live longer than the call, and the handle is open.
+    unsafe { GetProcessTimes(handle.0, &mut start, &mut end, &mut kernel, &mut user) }.ok()?;
+    // SAFETY: it needs nothing.
+    let now = unsafe { GetSystemTimeAsFileTime() };
+    let ticks =
+        |time: FILETIME| (u64::from(time.dwHighDateTime) << 32) | u64::from(time.dwLowDateTime);
+    // Each of them is a ten-millionth of a second. Somebody can have changed the clock.
+    let ticks = ticks(now).checked_sub(ticks(start))?;
+    Some(Duration::from_micros(ticks / 10))
 }
 
 /// How far Windows trusts a program: more if it runs as administrator. Nothing if Windows does

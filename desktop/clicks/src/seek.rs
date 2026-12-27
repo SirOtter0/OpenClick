@@ -13,6 +13,9 @@ use std::thread;
 use std::time::{Duration, Instant};
 use windows::Win32::Foundation::{HWND, POINT};
 
+/// A program that was opened less than this ago may still be busy with its start, above all right
+/// after that of the computer.
+const OPENING: Duration = Duration::from_secs(20);
 /// How long a window may take to show again what is in it.
 const SIGHT: Duration = Duration::from_secs(2);
 const SOON: Duration = Duration::from_millis(100);
@@ -47,7 +50,8 @@ impl Desk {
     }
 
     /// The windows that have something like each of these targets, the front one first. A browser
-    /// that was never asked for its controls needs up to four seconds.
+    /// that was never asked for its controls needs up to four seconds, and a program that has just
+    /// been opened gets longer.
     pub fn seek(&mut self, targets: &[Target], cancel: &AtomicBool) -> Vec<Vec<isize>> {
         let mut all = Vec::new();
         for target in targets {
@@ -64,6 +68,9 @@ impl Desk {
                     // Each program wakes up by itself. The one that has the target is awake.
                     if found.iter().any(|one| one.process() == window.process()) {
                         return false;
+                    }
+                    if window::age(window.process()).is_some_and(|age| age < OPENING) {
+                        return true;
                     }
                     let met = self.met.get(&window.process());
                     let asleep = met.is_some_and(|first| first.elapsed() < WAKE);
