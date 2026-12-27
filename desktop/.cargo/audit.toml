@@ -1,0 +1,5 @@
+# Tauri starts one program at a time with "zbus" on Linux. It is in the list of versions, but not in
+# the program for Windows, which the workflow makes sure of. Tauri does not work with the version
+# that has the fix yet.
+[advisories]
+ignore = ["RUSTSEC-2026-0724"]
