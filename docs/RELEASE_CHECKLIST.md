@@ -25,8 +25,9 @@ The [steps in detail](releases/README.md) hold the commands, the digests and the
 The package, the texts and the pictures are ready. [The steps in Spanish](desktop/STORE.es.md) say what to do on each page.
 
 - [x] The package installs, clicks, shows its notices, updates and goes away without a trace, and the Windows App Certification Kit passes it.
-- [ ] Create the free account for individual developers and reserve the name.
-- [ ] Put the three values of _Product identity_ into `desktop/store/identity.json`, and take the package from the next run in which every job passes.
+- [x] Create the free account for individual developers and reserve the name.
+- [x] Put the three values of _Product identity_ into `desktop/store/identity.json`.
+- [ ] Take the package from the newest run in which every job passes.
 - [x] Bring the privacy policy to `main`, whose address the store shows.
 - [ ] Send it to a private audience, install it from the store on a computer with Smart App Control and try the real game.
 - [ ] Open it to everybody.

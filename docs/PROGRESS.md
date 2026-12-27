@@ -291,3 +291,5 @@ Three things came up on the way. With Firefox on a slow machine, Start said once
 The final run holds everything once more with this program: every scene, sixteen sessions of twenty minutes with 12,000 clicks each, the package and Microsoft's kit. The [test report](desktop/TEST_REPORT.md) and the [release steps](releases/README.md) now name its installer.
 
 With the owner's permission the privacy policy, and nothing else, went to `main`, because the store needs it at a fixed address.
+
+The owner has created the account and reserved the name OpenClick. The package now carries the identity that Partner Center gave it. Nothing has been sent to Microsoft yet.

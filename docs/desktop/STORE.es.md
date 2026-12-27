@@ -11,17 +11,15 @@ Esta guía es para el dueño del proyecto. El paquete, los textos y las capturas
 3. **El nombre de editor lo ve todo el mundo.** Si no quieres que sea el tuyo, escribe `SirOtter0`.
 4. En el [Centro de partners](https://partner.microsoft.com/dashboard) abre **Aplicaciones y juegos → Nuevo producto → Aplicación MSIX o PWA** y reserva **OpenClick**. Si está ocupado, prueba con **OpenClick Autoclicker**. Tienes tres meses para usarlo.
 
-## 2. Dar los tres datos al paquete
+## 2. Descargar el paquete
 
-En el producto abre **Administración de productos → Identidad del producto** y copia estos tres valores:
+El paquete ya lleva los datos de **Identidad del producto**: `SirOtter.OpenClick`, publicado por `SirOtter`. No son secretos: quedan a la vista en cualquier aplicación de la tienda. Si algún día cambian, díselo a Claude, porque la tienda rechaza un paquete con otros.
 
-- `Package/Identity/Name`
-- `Package/Identity/Publisher`, que empieza por `CN=`
-- `Package/Properties/PublisherDisplayName`
+1. Inicia sesión en GitHub y abre la [lista de pruebas de Windows](https://github.com/SirOtter0/OpenClick/actions/workflows/desktop.yml). Entra en la última que tenga la marca verde. Claude te da el enlace directo.
+2. Baja hasta **Artifacts** y descarga **store**. Es un archivo `.zip`.
+3. Descomprímelo. Dentro está `OpenClick-0.1.0-store-x64.msix`. No hace falta abrirlo: solo hay que subirlo.
 
-Pégaselos a Claude junto con el nombre que has reservado. No son secretos: quedan a la vista en cualquier aplicación de la tienda. Claude los pone en el proyecto y prepara el paquete definitivo. Con los datos de ahora, que son de relleno, la tienda lo rechazaría.
-
-Microsoft exige una política de privacidad en una dirección fija. La del proyecto ya está en la rama `main`, con el apartado sobre Windows. No tienes que hacer nada más con ella.
+La política de privacidad que pide Microsoft ya está en la rama `main`, con el apartado sobre Windows.
 
 ## 3. Rellenar el envío
 
@@ -30,7 +28,7 @@ Pulsa **Iniciar envío**. Las respuestas para cada página están en la tabla [A
 1. **Precios y disponibilidad:** gratis, en todos los mercados. En visibilidad elige **Audiencia privada** y crea un grupo con el correo de la cuenta de Microsoft que usas en tu PC.
 2. **Propiedades:** la categoría, las direcciones de soporte y privacidad, y la respuesta sobre los datos personales.
 3. **Clasificación por edades:** es una utilidad. Responde que no a todo lo que no tiene.
-4. **Paquetes:** sube el archivo `OpenClick-…-store-x64.msix` definitivo.
+4. **Paquetes:** sube el archivo `OpenClick-0.1.0-store-x64.msix`.
 5. **Descripciones de la tienda:** añade inglés, español y catalán, y copia los [textos](STORE.md#texts) y las [capturas](STORE.md#pictures) de cada idioma.
 6. **Opciones de envío:** copia los dos textos en inglés, el que explica `runFullTrust` y las notas para quien lo revise.
 
