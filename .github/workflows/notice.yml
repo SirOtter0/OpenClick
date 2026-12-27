@@ -1,0 +1,31 @@
+# Temporary: repeats one scene of the package with the program of an earlier run.
+name: Notice
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/notice.yml', '.github/probe/**']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  notice:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        copy: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          gh run download 52145118010 --repo $env:GITHUB_REPOSITORY --name tools --dir tools
+          gh run download 52145118010 --repo $env:GITHUB_REPOSITORY --name store --dir store
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+      - run: node .github/probe/notice.mjs (Get-Item store/*.msix).FullName edge
+        env:
+          CHECK_TOOLS: tools
+          CHECK_PICTURES: 'true'
