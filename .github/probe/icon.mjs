@@ -82,7 +82,10 @@ if (how === 'held') {
     await person('move', AT);
   }
 } else {
-  for (let time = 0; time < 60; time++) {
+  for (let time = 0; time < 45; time++) {
+    // The click closes the box with the hidden icons, so it opens anew every time.
+    await rest();
+    await person('move', AT);
     await toggle();
     await counts(target, 10);
     const took = await stopped();
@@ -90,7 +93,7 @@ if (how === 'held') {
     tell(`round ${time}: ${took} ms`, last);
     if (last.includes('Running'))
       for (let i = 0; i < 3; i++) {
-        await wait(2000);
+        await wait(500);
         tell('   later:', await name());
       }
   }
