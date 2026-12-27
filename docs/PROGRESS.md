@@ -293,3 +293,5 @@ The final run holds everything once more with this program: every scene, sixteen
 With the owner's permission the privacy policy, and nothing else, went to `main`, because the store needs it at a fixed address.
 
 The owner has created the account and reserved the name OpenClick. The package now carries the identity that Partner Center gave it. Nothing has been sent to Microsoft yet.
+
+The run with that identity failed twice in the scene with the keyboard alone, always at the first start on a machine. The identity had nothing to do with it: the package before did the same now and then. While the person chooses, the panel is hidden and does not hear that Enter comes up. For two seconds the browser inside then takes the next Enter for one that is still held, and the panel ignored it as such. It now forgets the key as soon as it loses the keyboard. For the same reason Enter chooses a target only when it comes up, or a finger that stays on it could press Start as well. The scenes for both failed first.
