@@ -39,11 +39,13 @@ const GAME = { x: 125, y: 40, w: 790, h: 640 };
 /** On the button of the game there. */
 const BUTTON = { x: 323, y: 330 };
 const WRITING = { x: 430, y: 480, w: 480, h: 290 };
+/** Below the picture. */
+const AWAY = { ...WRITING, y: 840 };
 
 const desk = await openDesk();
 const target = await open(family);
 // A plain wall behind the others, with its title above the screen.
-await person('place', { window: desk.cover, x: 0, y: -60, w: 1500, h: 1000 });
+await person('place', { window: desk.cover, x: -60, y: -60, w: 1700, h: 1000 });
 await person('place', { window: target.window, ...BOX });
 await person('place', { window: desk.notes, ...NOTES });
 await rest();
@@ -64,7 +66,7 @@ async function show(change) {
   await ready('settings');
   const [left, top, right, bottom] = (await windows()).find((one) => one.window === window).area;
   await person('place', { window: target.window, ...GAME });
-  await person('place', { window: desk.notes, ...WRITING });
+  await person('place', { window: desk.notes, ...AWAY });
   await person('place', { window, x: 945, y: 110, w: right - left, h: bottom - top });
 }
 const title = (text) =>
@@ -85,7 +87,8 @@ for (const [at, [language, theme, name, text]] of LANGUAGES.entries()) {
       await press('ok');
       await counts(target, 5);
       await reads(words.RUNNING[at]);
-      await person('click', { x: 600, y: 640 });
+      await person('place', { window: desk.notes, ...WRITING });
+      await person('click', { x: 600, y: 720 });
       await keys(KEYS.end);
       await person('hold', { key: KEYS.back, times: desk.text().length });
       await person('release', { key: KEYS.back });
@@ -100,9 +103,12 @@ for (const [at, [language, theme, name, text]] of LANGUAGES.entries()) {
     `choosing in ${language}`,
     async () => {
       await show(dress);
+      // Alone in the middle, because the panel hides.
+      const aside = 200;
+      await person('place', { window: target.window, ...GAME, x: GAME.x + aside });
       await press('target');
       await until('the panel hides', async () => !(await panel()));
-      await person('move', { x: BUTTON.x + 60, y: BUTTON.y + 40 });
+      await person('move', { x: BUTTON.x + aside + 60, y: BUTTON.y + 40 });
       await until('the label', async () =>
         (await windows()).find((one) => one.title.startsWith('Google Chrome · ')),
       );
