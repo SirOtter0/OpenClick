@@ -184,7 +184,9 @@ export async function waits(target) {
     'the notice on the screen',
     async () => {
       const window = await person('under', { x: 1740, y: 960 });
-      return (await look(window)).find((one) => one.name?.includes(say('wait.edge')));
+      const one = (await look(window)).find((one) => one.name?.includes(say('wait.edge')));
+      // Windows tells what it says before it has given it a place.
+      return one?.area[2] > one?.area[0] && one;
     },
     25,
   );
