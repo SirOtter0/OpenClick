@@ -8,7 +8,7 @@
 
 OpenClick is a free, local mouse automation extension for desktop Chromium and Firefox. Select a point or element, follow the cursor, or build a sequence from clicks and waits. Record eligible mouse clicks, edit them and replay them from a saved profile. Every feature is available without an account, ads, analytics or a paid tier.
 
-**1.2.0 · MIT.** OpenClick is not in a browser store. [Build the packages yourself](#build-from-source) in a few commands, or take them from the [releases](https://github.com/SirOtter0/OpenClick/releases) if one is published. Firefox requires a Mozilla signature for permanent installation in ordinary release builds.
+**1.2.0 · MIT.** OpenClick is not in a browser store. [Download the packages of 1.2.0](https://github.com/SirOtter0/OpenClick/releases/tag/v1.2.0), or [build them yourself](#build-from-source) in a few commands. Firefox requires a Mozilla signature for permanent installation in ordinary release builds.
 
 ![OpenClick running in Firefox on its local click lab](docs/images/firefox-clicker.png)
 

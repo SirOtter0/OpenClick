@@ -8,7 +8,7 @@
 
 OpenClick es una extensión gratuita para automatizar clics en Chromium y Firefox de escritorio. Puedes elegir un punto, seguir el cursor, seleccionar un elemento HTML o combinar clics y esperas. También puedes grabar acciones del ratón, editarlas y guardarlas en perfiles locales. Todas las funciones están disponibles sin cuentas, publicidad, analítica ni suscripciones.
 
-**1.2.0 · Licencia MIT.** OpenClick no está en ninguna tienda de extensiones. Puedes [compilar los paquetes](#compilar) con unas pocas órdenes o descargarlos de las [versiones publicadas](https://github.com/SirOtter0/OpenClick/releases) si hay alguna. Para la instalación permanente en las versiones normales de Firefox hace falta la firma de Mozilla.
+**1.2.0 · Licencia MIT.** OpenClick no está en ninguna tienda de extensiones. [Descarga los paquetes de la 1.2.0](https://github.com/SirOtter0/OpenClick/releases/tag/v1.2.0) o [compílalos](#compilar) con unas pocas órdenes. Para la instalación permanente en las versiones normales de Firefox hace falta la firma de Mozilla.
 
 ![OpenClick en español con el tema oscuro sobre la página de pruebas](docs/images/firefox-dark-es.png)
 
