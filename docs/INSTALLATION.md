@@ -9,7 +9,7 @@ OpenClick runs on desktop Chromium-based browsers and Firefox. The extension req
 OpenClick is not in a browser store. There are three ways to get the files below.
 
 - **Build them.** Follow [Build and develop](#build-and-develop). This takes a few minutes and is the way to know exactly what you install.
-- **Take a release** from the [releases page](https://github.com/SirOtter0/OpenClick/releases). The ones with the tag `v…` are the extension.
+- **Take a release** from the [releases page](https://github.com/SirOtter0/OpenClick/releases). The ones with the tag `v…` are the extension, and [1.2.0](https://github.com/SirOtter0/OpenClick/releases/tag/v1.2.0) is the newest.
 - **Take a build from GitHub Actions.** Each run of the [Verify workflow](https://github.com/SirOtter0/OpenClick/actions/workflows/verify.yml) keeps its packages for seven days. GitHub asks for an account to download them. Use a run of `main`, never one of an unknown pull request.
 
 ## Choose a file
