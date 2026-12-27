@@ -893,6 +893,11 @@ scene(
           return [node.localName, ...[x, y, width, height].map(Math.round)].join(' ');
         });
       }, where);
+    // Nearly still, so that a slow machine has the time to look at it.
+    const film = await p.page.context().newCDPSession(p.page);
+    const pace = (playbackRate) => film.send('Animation.setPlaybackRate', { playbackRate });
+    await film.send('Animation.enable');
+    await pace(0.01);
     const before = await places('.shell');
     await p.click('primary');
     await p.page.waitForSelector('#stop');
@@ -904,7 +909,9 @@ scene(
       'true',
     );
     assert.equal(await p.page.locator('.ghost [id]').count(), 0);
+    await pace(1);
     await p.page.waitForFunction(() => !document.querySelector('.ghost'));
+    await pace(0.01);
     // Wherever the person has scrolled to.
     await p.click('settings');
     await p.page.locator('.body').evaluate((area) => area.scrollTo(0, 1000));
@@ -913,6 +920,7 @@ scene(
     await p.page.waitForFunction(() => !document.getElementById('stop'));
     assert.equal(await old(), 1);
     assert.deepEqual(await places('.ghost'), scrolled);
+    await pace(1);
     await p.page.waitForFunction(() => !document.querySelector('.ghost'));
   },
 );
