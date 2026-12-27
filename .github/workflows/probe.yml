@@ -1,0 +1,34 @@
+# Temporary: looks at Start with the keyboard in the package of two runs.
+name: Probe
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/probe.yml', '.github/probe/**']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [52160112578, 52149973304]
+        copy: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          gh run download ${{ matrix.run }} --repo $env:GITHUB_REPOSITORY --name tools --dir tools
+          gh run download ${{ matrix.run }} --repo $env:GITHUB_REPOSITORY --name store --dir store
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - if: matrix.run == 52149973304
+        run: |
+          '{"name":"SirOtter0.OpenClick","publisher":"CN=00000000-0000-0000-0000-000000000000","publisherName":"SirOtter0","displayName":"OpenClick"}' | Set-Content desktop/store/identity.json
+      - run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+      - run: node .github/probe/keys.mjs (Get-Item store/*.msix).FullName edge
+        env:
+          CHECK_TOOLS: tools
