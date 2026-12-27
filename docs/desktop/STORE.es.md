@@ -21,7 +21,7 @@ En el producto abre **Administración de productos → Identidad del producto** 
 
 Pégaselos a Claude junto con el nombre que has reservado. No son secretos: quedan a la vista en cualquier aplicación de la tienda. Claude los pone en el proyecto y prepara el paquete definitivo. Con los datos de ahora, que son de relleno, la tienda lo rechazaría.
 
-Microsoft exige una política de privacidad en una dirección fija. La del proyecto está en la rama `main`, así que el apartado sobre Windows tiene que estar allí antes de enviar nada. Díselo a Claude cuando le des los datos.
+Microsoft exige una política de privacidad en una dirección fija. La del proyecto ya está en la rama `main`, con el apartado sobre Windows. No tienes que hacer nada más con ella.
 
 ## 3. Rellenar el envío
 

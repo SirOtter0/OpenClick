@@ -27,7 +27,7 @@ The package, the texts and the pictures are ready. [The steps in Spanish](deskto
 - [x] The package installs, clicks, shows its notices, updates and goes away without a trace, and the Windows App Certification Kit passes it.
 - [ ] Create the free account for individual developers and reserve the name.
 - [ ] Put the three values of _Product identity_ into `desktop/store/identity.json`, and take the package from the next run in which every job passes.
-- [ ] Bring the privacy policy to `main`, whose address the store shows.
+- [x] Bring the privacy policy to `main`, whose address the store shows.
 - [ ] Send it to a private audience, install it from the store on a computer with Smart App Control and try the real game.
 - [ ] Open it to everybody.
 - [ ] Download it once from outside and compare the digest.

@@ -289,3 +289,5 @@ On a real desktop the package installs, clicks, updates and goes away without a 
 Three things came up on the way. With Firefox on a slow machine, Start said once that it cannot find the target, because the program had just been opened and OpenClick looked for four seconds only. It now has until twenty seconds after its start, and the scene for it failed first in Firefox, Edge and Chrome. A scene of the panel looked at an animation of 380 ms and was too late on a slow machine, so it now holds the animation. And `zbus` got an advisory. It belongs to the Linux part of Tauri, which cannot use the corrected version yet. The workflow makes sure that it is not in the program for Windows.
 
 The final run holds everything once more with this program: every scene, sixteen sessions of twenty minutes with 12,000 clicks each, the package and Microsoft's kit. The [test report](desktop/TEST_REPORT.md) and the [release steps](releases/README.md) now name its installer.
+
+With the owner's permission the privacy policy, and nothing else, went to `main`, because the store needs it at a fixed address.
