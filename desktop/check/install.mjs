@@ -6,14 +6,12 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import {
   BOX,
-  KEYS,
   NOTES,
   choose,
   close,
   counts,
   end,
   folder,
-  keys,
   kill,
   look,
   middle,
@@ -29,6 +27,8 @@ import {
   say,
   scene as play,
   thing,
+  told,
+  waits,
 } from './panel.mjs';
 import { launch, open, openDesk, person, picture, shell, until, wait, windows } from './stage.mjs';
 
@@ -157,18 +157,6 @@ await scene('what it leaves on the computer', async () => {
   }
   tell(`the program has ${megabytes(after.length)}`);
 });
-/** The list with the notices of Windows. It is in no list of windows, but it comes to the front.
- *  What is in it can come a moment later than the list itself. */
-async function notices(what, there) {
-  const list = async (is) => {
-    const parts = await look(await person('front'));
-    return parts.some(is) && parts;
-  };
-  // The same keys would close it.
-  if (!(await list((one) => one.id === 'NotificationCenterGrid')))
-    await keys(KEYS.windows, 'N'.charCodeAt());
-  return until(what, () => list(there));
-}
 await scene(
   'a notice says where OpenClick is when the panel closes for the first time',
   async () => {
@@ -177,37 +165,14 @@ await scene(
     await counts(target, 5);
     await close();
     await until('the notice', () => toasts().includes(say('closed')));
-    const ours = (one) => one.id === 'Title' && one.name.includes(say('closed'));
-    await notices('the notice in the list', ours);
-    picture('notices', { x: 1500, y: 0, w: 420, h: 1080 });
-    await keys(KEYS.escape);
+    await told();
     shell(`Start-Process '${links[0]}'`);
     await until('the panel comes back', panel);
     await until('the notice is gone', () => !toasts().trim());
   },
 );
 await scene('a click on a notice that says why it waits opens the panel', async () => {
-  // These machines keep notices in the list. A person at home sees them for a moment.
-  const quieter = (one) => one.id === 'DoNotDisturbButton';
-  const parts = await notices('the button that keeps notices away', quieter);
-  if (parts.some((one) => one.name === 'Do not disturb is on'))
-    await person('click', middle(parts.find(quieter).area));
-  await keys(KEYS.escape);
-  if (!(await thing('stop'))) await press('primary');
-  await counts(target, 5);
-  await close();
-  await person('minimize', { window: target.window });
-  const text = await until(
-    'the notice on the screen',
-    async () => {
-      const window = await person('under', { x: 1740, y: 960 });
-      return (await look(window)).find((one) => one.name?.includes(say('wait.edge')));
-    },
-    25,
-  );
-  picture('notice', { x: 1400, y: 700, w: 520, h: 380 });
-  await person('click', middle(text.area));
-  await until('the panel comes back', panel);
+  await waits(target);
   await until('the notice is gone', () => !toasts().trim());
   await person('place', { window: target.window, ...BOX });
   await counts(target, 5);

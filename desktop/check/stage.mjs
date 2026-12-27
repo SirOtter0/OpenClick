@@ -251,8 +251,13 @@ export async function open(family, name = family) {
   return { ...(await opened(name)), tab, more };
 }
 
-/** Starts OpenClick, and tells when that process is over. */
+/** Starts OpenClick, and tells when that process is over. A package has only its entry in the Start
+ *  menu, which tells nothing. With a second start, the first one is left. */
 export function launch(program) {
+  if (program.startsWith('shell:')) {
+    shell(`Start-Process '${program}'`);
+    return until('one OpenClick', () => processes('OpenClick').length === 1).then(() => 0);
+  }
   const child = start(program, []);
   return new Promise((done) => child.on('exit', done));
 }

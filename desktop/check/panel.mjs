@@ -1,13 +1,16 @@
-// What a person sees and does in OpenClick. Both checks of the whole program use it.
-// node <check> <OpenClick.exe> <family>
+// What a person sees and does in OpenClick. All checks of the whole program use it.
+// node <check> <OpenClick.exe or package of the store> <family>
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { add } from './package.mjs';
 import { finish, person, picture, processes, shell, until, wait, windows } from './stage.mjs';
 
 const [, , file, chosen = 'chrome'] = process.argv;
-export const program = resolve(file);
+const packed = file.endsWith('.msix') && add(resolve(file));
+export const program = packed ? packed.start : resolve(file);
 export const family = chosen;
+export const ID = 'io.github.sirotter0.openclick';
 const words = JSON.parse(readFileSync(join(import.meta.dirname, '../shared/words.json'), 'utf8'));
 /** What the program says. The machines speak English. */
 export const say = (key, values = {}) =>
@@ -16,7 +19,7 @@ export const say = (key, values = {}) =>
 export const title =
   { chrome: 'Google Chrome', edge: 'Microsoft Edge', firefox: 'Firefox' }[family] ??
   (family.startsWith('electron') ? 'electron' : 'powershell');
-export const folder = join(process.env.APPDATA, 'io.github.sirotter0.openclick');
+export const folder = join(packed ? packed.roaming : process.env.APPDATA, ID);
 rmSync(folder, { recursive: true, force: true });
 
 export const BOX = { x: 40, y: 40, w: 800, h: 700 };
@@ -144,6 +147,50 @@ export async function menu() {
     press: (key) =>
       person('click', middle(items.find(({ name }) => name.startsWith(say(key))).area)),
   });
+}
+
+/** The list with the notices of Windows. It is in no list of windows, but it comes to the front.
+ *  What is in it can come a moment later than the list itself. */
+export async function notices(what, there) {
+  const list = async (is) => {
+    const parts = await look(await person('front'));
+    return parts.some(is) && parts;
+  };
+  // The same keys would close it.
+  if (!(await list((one) => one.id === 'NotificationCenterGrid')))
+    await keys(KEYS.windows, 'N'.charCodeAt());
+  return until(what, () => list(there));
+}
+/** The first notice, in that list. */
+export async function told() {
+  const ours = (one) => one.id === 'Title' && one.name.includes(say('closed'));
+  await notices('the notice in the list', ours);
+  picture('notices', { x: 1500, y: 0, w: 420, h: 1080 });
+  await keys(KEYS.escape);
+}
+/** Minimizes the program with the target, and clicks on the notice that comes up. */
+export async function waits(target) {
+  // These machines keep notices in the list. A person at home sees them for a moment.
+  const quieter = (one) => one.id === 'DoNotDisturbButton';
+  const parts = await notices('the button that keeps notices away', quieter);
+  if (parts.some((one) => one.name === 'Do not disturb is on'))
+    await person('click', middle(parts.find(quieter).area));
+  await keys(KEYS.escape);
+  if (!(await thing('stop'))) await press('primary');
+  await counts(target, 5);
+  await close();
+  await person('minimize', { window: target.window });
+  const text = await until(
+    'the notice on the screen',
+    async () => {
+      const window = await person('under', { x: 1740, y: 960 });
+      return (await look(window)).find((one) => one.name?.includes(say('wait.edge')));
+    },
+    25,
+  );
+  picture('notice', { x: 1400, y: 700, w: 520, h: 380 });
+  await person('click', middle(text.area));
+  await until('the panel comes back', panel);
 }
 
 let broken = 0;
