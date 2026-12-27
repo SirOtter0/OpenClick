@@ -58,3 +58,5 @@
 56. Offer OpenClick for Windows in the Microsoft Store as an MSIX package. Microsoft signs it, which is free for the owner. Smart App Control blocks a program without a signature and allows no exception for a single one. A certificate of one's own costs money every year, and a free one for open source asks for a reputation that a project without a release does not have. The installer stays for everybody else.
 57. Build one program for both. It asks Windows whether it runs from a package, and only the notices depend on that. A second build would need every check twice.
 58. Submit it to a private audience first. Only an installation from the store shows whether a computer with Smart App Control accepts it, and a product that was public once cannot become private.
+59. Never let the thread that hears the shortcuts wait for another program. Windows makes the caller wait for the taskbar when the text of an icon changes, so another thread asks the taskbar first and tries again later.
+60. Let Enter choose a target when it comes up. A finger that stays on the key could otherwise press Start in the panel that comes back.
