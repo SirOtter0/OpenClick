@@ -15,7 +15,7 @@ OpenClick is a free, local autoclicker. It comes as a browser extension and as a
 | **Also**            | Follows the cursor and records macros                       | Stops from any program with a shortcut or the icon next to the clock |
 | **Version, system** | 1.2.0 for desktop Chromium and Firefox                      | 0.1.0 for Windows 11 and 10                                          |
 
-Both build sequences from clicks and waits, keep profiles and speak English, Spanish and Catalan. The files are in the [releases](https://github.com/SirOtter0/OpenClick/releases), or you can [build them yourself](#build-from-source). OpenClick is not in a store. Firefox requires a Mozilla signature for permanent installation in ordinary release builds.
+Both build sequences from clicks and waits, keep profiles and speak English, Spanish and Catalan. [Download the extension](https://github.com/SirOtter0/OpenClick/releases/tag/v1.2.0), get the program from the [Microsoft Store](https://apps.microsoft.com/detail/9NFZPKCSZ7P6), or [build them yourself](#build-from-source). The extension is not in a browser store. Firefox requires a Mozilla signature for permanent installation in ordinary release builds.
 
 ## OpenClick for Windows
 
@@ -23,7 +23,7 @@ Leave it clicking in one program while you do something else. The window that ge
 
 ![The panel of OpenClick for Windows while it clicks in the game of the checks](docs/images/windows-running-en.png)
 
-1. Download `OpenClick-0.1.0-windows-x64-setup.exe` and open it. It has no signature, so Windows can show a warning. [Check the file](docs/desktop/USER_GUIDE.md#install) and choose **More info → Run anyway**.
+1. Install [OpenClick from the Microsoft Store](https://apps.microsoft.com/detail/9NFZPKCSZ7P6) and open it. The store keeps it up to date.
 2. Open the game in a window of its own. In OpenClick select **Choose where** and click the button of the game. **Try** sends one click.
 3. Select **Start**, close the panel and go on with your work. The panel says whether you can cover or minimize the game. In Edge a part of it has to stay in sight, because Edge puts pages to sleep that nobody can see.
 4. Stop with **Ctrl + Shift + F8** in any program, with the icon next to the clock or in the panel.

@@ -17,4 +17,4 @@ The first version. Leave it clicking in one program while you work in another.
 - English, Spanish and Catalan, light and dark.
 - It installs without administrator rights, makes no connections and writes no log.
 
-The installer has no signature, so Windows can show a warning. There is also a [package for the Microsoft Store](../docs/desktop/STORE.md), which Microsoft is looking at. Macros, pressing keys, updates by itself, macOS and Linux are not part of it. See the [known limits](../docs/KNOWN_ISSUES.md#openclick-for-windows) and [what was tested](../docs/desktop/TEST_REPORT.md).
+It is in the [Microsoft Store](https://apps.microsoft.com/detail/9NFZPKCSZ7P6), which signs and updates it. The installer has no signature, so Windows can show a warning. Macros, pressing keys, updates by itself, macOS and Linux are not part of it. See the [known limits](../docs/KNOWN_ISSUES.md#openclick-for-windows) and [what was tested](../docs/desktop/TEST_REPORT.md).

@@ -1,6 +1,6 @@
 # OpenClick for Windows
 
-An autoclicker that you leave in one program while you work in another. The [user guide](../docs/desktop/USER_GUIDE.md) says how to use it, and the [releases](https://github.com/SirOtter0/OpenClick/releases) have the installer.
+An autoclicker that you leave in one program while you work in another. The [user guide](../docs/desktop/USER_GUIDE.md) says how to use it, and it comes from the [Microsoft Store](https://apps.microsoft.com/detail/9NFZPKCSZ7P6).
 
 | Folder    | What it holds                                                                                                                                  |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |

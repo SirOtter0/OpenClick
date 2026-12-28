@@ -2,7 +2,7 @@
 
 ## 0.1.0 · 27 December 2026
 
-Everything below ran on real Windows desktops, on throwaway machines of GitHub with Windows Server 2025 (build 26100), a screen of 1920 × 1080 and Windows in English. The code is that of [ea5a66e](https://github.com/SirOtter0/OpenClick/commit/ea5a66e9b69a8f11ea3bc7a94944cf158f81965a), and [one workflow run](https://github.com/SirOtter0/OpenClick/actions/runs/52166693388) holds all of it, with its logs. All of its 45 jobs passed the first time. Nobody has tried it on a computer at home yet. See [what was not tested](#not-tested).
+Everything below ran on real Windows desktops, on throwaway machines of GitHub with Windows Server 2025 (build 26100), a screen of 1920 × 1080 and Windows in English. The code is that of [ea5a66e](https://github.com/SirOtter0/OpenClick/commit/ea5a66e9b69a8f11ea3bc7a94944cf158f81965a), and [one workflow run](https://github.com/SirOtter0/OpenClick/actions/runs/52166693388) holds all of it, with its logs. All of its 45 jobs passed the first time. The owner then installed the package of this run from the Microsoft Store on their own computer, which has Smart App Control, and says that it works. No numbers were taken there. See [what was not tested](#not-tested).
 
 The clicks went to a page of the project that counts them like Cookie Clicker, and to two small Windows programs with a button. No check used the real game or a page of somebody else.
 
@@ -89,9 +89,8 @@ Smart App Control was not on in these machines. The example policy for it that c
 
 ## Not tested
 
-- An installation from the Microsoft Store, and a computer with Smart App Control.
-- The real Cookie Clicker, in a browser and on Steam. The owner tries it before the program is published.
-- Computers at home with Windows 10 or 11, laptops on battery, touch screens, a second screen and a scaling of 200 %.
+- The real Cookie Clicker with its counter compared, in a browser and on Steam.
+- Other computers at home with Windows 10 or 11, laptops on battery, touch screens, a second screen and a scaling of 200 %.
 - Windows in other languages. The panel, the icon and the installer were looked at in English, Spanish and Catalan, but on an English Windows or without Windows.
 - The warning that Windows shows for a file without signature, and the reaction of antivirus programs.
 - A computer without WebView2, where the installer has to download it.

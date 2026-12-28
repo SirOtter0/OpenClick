@@ -15,7 +15,7 @@ OpenClick es un autoclicker gratuito que funciona solo en tu ordenador. Existe c
 | **Además**            | Sigue el cursor y graba macros                            | Se detiene desde cualquier programa con un atajo o el icono junto al reloj |
 | **Versión y sistema** | 1.2.0 para Chromium y Firefox de escritorio               | 0.1.0 para Windows 11 y 10                                                 |
 
-Los dos combinan clics y esperas en secuencias, guardan perfiles y hablan español, inglés y catalán. Los archivos están en las [versiones publicadas](https://github.com/SirOtter0/OpenClick/releases), o puedes [compilarlos](#compilar). OpenClick no está en ninguna tienda. Para la instalación permanente en las versiones normales de Firefox hace falta la firma de Mozilla.
+Los dos combinan clics y esperas en secuencias, guardan perfiles y hablan español, inglés y catalán. [Descarga la extensión](https://github.com/SirOtter0/OpenClick/releases/tag/v1.2.0), instala el programa desde la [Microsoft Store](https://apps.microsoft.com/detail/9NFZPKCSZ7P6) o [compílalos](#compilar). La extensión no está en ninguna tienda de extensiones. Para instalarla de forma permanente en las versiones normales de Firefox hace falta la firma de Mozilla.
 
 ## OpenClick para Windows
 
@@ -23,7 +23,7 @@ Déjalo haciendo clic en un programa mientras haces otras cosas. La ventana que 
 
 ![El panel de OpenClick para Windows mientras hace clic en el juego de las pruebas](docs/images/windows-running-es.png)
 
-1. Descarga `OpenClick-0.1.0-windows-x64-setup.exe` y ábrelo. No está firmado, así que Windows puede mostrar un aviso. [Comprueba el archivo](docs/desktop/USER_GUIDE.md#install) y pulsa **Más información → Ejecutar de todas formas**. Si lo bloquea el antivirus, no lo desactives y cuéntalo en una [incidencia](https://github.com/SirOtter0/OpenClick/issues).
+1. Instala [OpenClick desde la Microsoft Store](https://apps.microsoft.com/detail/9NFZPKCSZ7P6) y ábrelo. La tienda lo mantiene actualizado.
 2. Abre el juego en una ventana propia. En OpenClick pulsa **Elegir dónde** y haz clic en el botón del juego. **Probar** envía un solo clic.
 3. Pulsa **Iniciar**, cierra el panel y sigue con lo tuyo. El panel dice si puedes tapar o minimizar el juego.
 4. Detenlo con **Ctrl + Mayús + F8** desde cualquier programa, con el icono junto al reloj o en el panel.

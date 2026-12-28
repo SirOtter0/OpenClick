@@ -27,10 +27,12 @@ The package, the texts and the pictures are ready. [The steps in Spanish](deskto
 - [x] The package installs, clicks, shows its notices, updates and goes away without a trace, and the Windows App Certification Kit passes it.
 - [x] Create the free account for individual developers and reserve the name.
 - [x] Put the three values of _Product identity_ into `desktop/store/identity.json`.
-- [ ] Take the package from the newest run in which every job passes.
+- [x] Take the package from the newest run in which every job passes.
 - [x] Bring the privacy policy to `main`, whose address the store shows.
-- [ ] Send it to a private audience, install it from the store on a computer with Smart App Control and try the real game.
+- [x] Submit it, and install it from the store on a computer with Smart App Control.
+- [ ] Compare the counter of the real game with that of OpenClick.
 - [ ] Open it to everybody.
+- [ ] Merge the branch after that, because its readmes link to the store.
 - [ ] Download it once from outside and compare the digest.
 - [ ] If you like, name the program in the description of the repository too. It speaks only of the extension.
 

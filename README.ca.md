@@ -15,7 +15,7 @@ OpenClick és un autoclicker gratuït que funciona només al teu ordinador. Exis
 | **A més**            | Segueix el cursor i grava macros                                  | S’atura des de qualsevol programa amb una drecera o la icona vora el rellotge |
 | **Versió i sistema** | 1.2.0 per al Chromium i el Firefox d’escriptori                   | 0.1.0 per al Windows 11 i 10                                                  |
 
-Tots dos combinen clics i esperes en seqüències, desen perfils i parlen català, castellà i anglès. Els fitxers són a les [versions publicades](https://github.com/SirOtter0/OpenClick/releases), o els pots [compilar](#compilació). L’OpenClick no és a cap botiga. Per instal·lar l’extensió de manera permanent a les versions habituals del Firefox cal la signatura de Mozilla.
+Tots dos combinen clics i esperes en seqüències, desen perfils i parlen català, castellà i anglès. [Baixa l’extensió](https://github.com/SirOtter0/OpenClick/releases/tag/v1.2.0), instal·la el programa des de la [Microsoft Store](https://apps.microsoft.com/detail/9NFZPKCSZ7P6) o [compila’ls](#compilació). L’extensió no és a cap botiga d’extensions. Per instal·lar-la de manera permanent a les versions habituals del Firefox cal la signatura de Mozilla.
 
 ## OpenClick per al Windows
 
@@ -23,7 +23,7 @@ Deixa’l fent clic en un programa mentre fas altres coses. La finestra que rep 
 
 ![El tauler de l’OpenClick per al Windows mentre fa clic al joc de les proves](docs/images/windows-running-ca.png)
 
-1. Baixa `OpenClick-0.1.0-windows-x64-setup.exe` i obre’l. No està signat, i per això el Windows pot mostrar un avís. [Comprova el fitxer](docs/desktop/USER_GUIDE.md#install) i prem **Més informació → Executa de totes maneres**. Si el bloqueja l’antivirus, no el desactivis i explica-ho en una [incidència](https://github.com/SirOtter0/OpenClick/issues).
+1. Instal·la [l’OpenClick des de la Microsoft Store](https://apps.microsoft.com/detail/9NFZPKCSZ7P6) i obre’l. La botiga el manté actualitzat.
 2. Obre el joc en una finestra pròpia. A l’OpenClick prem **Tria on** i fes clic al botó del joc. **Prova** envia un sol clic.
 3. Prem **Inicia**, tanca el tauler i continua amb la teva feina. El tauler diu si pots tapar o minimitzar el joc.
 4. Atura’l amb **Ctrl + Maj + F8** des de qualsevol programa, amb la icona vora el rellotge o al tauler.

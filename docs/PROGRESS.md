@@ -303,3 +303,5 @@ With both corrections everything ran once more, and all 45 jobs passed the first
 The owner has submitted the package to the Microsoft Store. Microsoft has not decided yet, and nobody has installed it from there.
 
 The owner has published the extension: [OpenClick 1.2.0](https://github.com/SirOtter0/OpenClick/releases/tag/v1.2.0), with the tag on `e7ee6d0`. Its five files were downloaded without an account. Their digests are those of the tested packages, both manifests say 1.2.0 and ask for the same three permissions, and every link in the notes opens.
+
+Microsoft approved the package. The owner installed it from the store on their own computer, which has Smart App Control, and says that it works. The readmes and the guide on this branch now lead to the store. They go to `main` when the store shows OpenClick to everybody, because the link has to open for whoever reads them.
